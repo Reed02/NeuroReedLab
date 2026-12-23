@@ -25,6 +25,8 @@
   /* ── ACTIVE LINK DETECTION ── */
   const page = window.location.pathname.split('/').pop() || 'index.html';
 
+  const inTools = window.location.pathname.includes('/tools/');
+
   function isActive(href) {
     return page === href ? 'class="active"' : '';
   }
@@ -35,7 +37,8 @@
   const navHTML = `
     <nav class="navbar" id="site-navbar">
       <a href="${base}index.html" class="logo">Neuro<em>Reed</em>Lab</a>
-      <ul class="nav-links">
+      <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="nav-links">Menu</button>
+      <ul class="nav-links" id="nav-links">
         <li><a href="${base}index.html" ${isActive('index.html')}>Home</a></li>
         <li><a href="${base}about.html" ${isActive('about.html')}>About</a></li>
         <li class="dropdown">
@@ -44,6 +47,7 @@
             <!-- Project dropdown links are injected by projects.js -->
           </div>
         </li>
+        <li><a href="${base}tools.html" ${inTools ? 'class="active"' : isActive('tools.html')}>AI Tools</a></li>
         <li><a href="${base}blog.html" ${isActive('blog.html')}>Blog</a></li>
         <li><a href="${base}testimonials.html" ${isActive('testimonials.html')}>Testimonials</a></li>
         <li><a href="${base}leave_testimonial.html" ${isActive('leave_testimonial.html')}>Leave a Testimonial</a></li>
@@ -67,6 +71,14 @@
 
   if (navEl)    navEl.outerHTML    = navHTML;
   if (footerEl) footerEl.outerHTML = footerHTML;
+
+  /* ── MENU BUTTON (small screens) ── */
+  const toggle = document.querySelector('.nav-toggle');
+  if (toggle) toggle.addEventListener('click', () => {
+    const open = document.getElementById('site-navbar').classList.toggle('nav-open');
+    toggle.setAttribute('aria-expanded', open);
+    toggle.textContent = open ? 'Close' : 'Menu';
+  });
 
   /* ── TRANSPARENT NAVBAR (index.html only) ── */
   if (page === 'index.html' || page === '') {

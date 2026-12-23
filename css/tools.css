@@ -1,0 +1,39 @@
+/* Styles for tools.html and the pages in /tools/ */
+.tools-list { max-width: 860px; margin: 0 auto; padding: 40px 40px 80px; }
+.tools-list section + section { margin-top: 48px; }
+.tools-list h2, .tool-page h2 { font-family: 'DM Serif Display', serif; font-weight: 400; font-size: 24px; letter-spacing: -0.01em; margin-bottom: 16px; }
+.tools-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 16px; }
+.tool-card { display: flex; flex-direction: column; border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 22px; transition: border-color 0.2s; }
+.tool-card:hover { border-color: var(--border-hover); }
+.tool-card h3 { font-size: 16px; font-weight: 500; margin-bottom: 6px; }
+.tool-card h3 a { color: var(--text-primary); text-decoration: none; }
+.tool-card p { font-size: 14px; color: var(--text-secondary); line-height: 1.6; margin-bottom: 16px; }
+.tool-links { display: flex; align-items: center; justify-content: space-between; margin-top: auto; min-height: 34px; }
+.tool-links a { font-size: 13.5px; font-weight: 500; color: var(--accent); text-decoration: none; }
+.tool-links a:hover { color: var(--accent-dark); }
+.tool-links .tool-go { background: var(--accent-light); color: var(--accent-dark); padding: 7px 16px; border-radius: 99px; }
+.tool-links .tool-go:hover { background: var(--accent-mid); }
+.tool-page { max-width: 720px; margin: 0 auto; padding: 48px 40px 80px; }
+.tool-page h1 { font-family: 'DM Serif Display', serif; font-weight: 400; font-size: 44px; letter-spacing: -0.02em; line-height: 1.1; margin: 18px 0 12px; }
+.tool-page section { margin-top: 40px; }
+.tool-page p, .tool-page li { font-size: 16px; line-height: 1.7; color: #4a4a4a; }
+.tool-page p + p { margin-top: 12px; }
+.tool-page ol, .tool-page ul { padding-left: 22px; }
+.tool-page li { margin-bottom: 8px; }
+.tool-page section a { color: var(--accent); }
+.tool-page code { font-size: 14px; background: var(--bg-surface); padding: 2px 6px; border-radius: 5px; overflow-wrap: anywhere; }
+.tool-page ul + p { margin-top: 14px; }
+.tool-page .tool-lead { font-size: 18px; color: var(--text-secondary); }
+.tool-back { font-size: 14px; color: var(--accent); text-decoration: none; }
+.tool-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 14px; margin: 24px 0 32px; }
+.tool-run { font-size: 15px; font-weight: 500; color: #fff; background: var(--accent); padding: 12px 26px; border-radius: 99px; text-decoration: none; transition: background 0.2s; }
+.tool-run:hover { background: var(--accent-dark); }
+.tool-note { font-size: 13.5px; color: var(--text-secondary); }
+.tool-shot { display: block; width: 100%; height: auto; border: 1px solid var(--border); border-radius: var(--radius-lg); }
+.tool-page .tool-made { margin-top: 40px; padding-top: 20px; border-top: 1px solid var(--border); font-size: 14px; color: var(--text-secondary); }
+.tool-next { display: flex; justify-content: space-between; margin-top: 24px; }
+.tool-next a { font-size: 14px; font-weight: 500; color: var(--accent); text-decoration: none; }
+.tool-next a:first-child::before { content: '\2190  '; }
+.tool-next a:last-child::after { content: '  \2192'; }
+.tools-list a:focus-visible, .tool-page a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 6px; }
+@media (max-width: 640px) { .tools-list, .tool-page { padding-left: 24px; padding-right: 24px; } .tool-page h1 { font-size: 36px; } }

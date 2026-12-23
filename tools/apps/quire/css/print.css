@@ -1,0 +1,13 @@
+/* Print / Save as PDF: only the document title and content. */
+@page { margin: 2.2cm; }
+body { background: #fff !important; color: #000 !important; }
+.sidebar, .topbar, .editor-header, .toolbar, .side-panel, .doc-meta, .toasts, .scrim { display: none !important; }
+.editor-scroll { padding: 0 !important; }
+.doc-page { border: 0 !important; box-shadow: none !important; padding: 0 !important; max-width: none !important; background: none !important; }
+.doc-title-input { color: #000 !important; font-size: 24pt !important; }
+.doc-surface { font-size: 11.5pt !important; line-height: 1.5 !important; color: #000 !important; min-height: 0 !important; }
+.doc-surface p[data-ph].is-empty { display: none; }
+.doc-surface h2 { break-after: avoid; }
+.doc-surface table, .doc-surface blockquote { break-inside: avoid; }
+.doc-surface cite { background: none !important; color: inherit !important; padding: 0 !important; }
+.doc-surface [data-bibliography] { border: 0 !important; padding: 0 !important; }

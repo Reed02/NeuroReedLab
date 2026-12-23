@@ -1,0 +1,801 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<title>Kitchen</title>
+<style>
+  :root {
+    --accent: #94560a;
+    --accent-soft: rgba(148, 86, 10, 0.14);
+    --bg: #f2f2f7;
+    --card: #ffffff;
+    --text: #000000;
+    --secondary: #6e6e73;
+    --sep: rgba(60, 60, 67, 0.18);
+    --fill: #e5e5ea;
+    --orange: #ff9500;
+    --green: #34c759;
+    --red: #ff3b30;
+    --overlay: rgba(0, 0, 0, 0.35);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --accent: #e4a648;
+      --accent-soft: rgba(228, 166, 72, 0.18);
+      --bg: #000000;
+      --card: #1c1c1e;
+      --text: #ffffff;
+      --secondary: #98989f;
+      --sep: rgba(84, 84, 88, 0.6);
+      --fill: #2c2c2e;
+      --orange: #ff9f0a;
+      --green: #30d158;
+      --red: #ff453a;
+      --overlay: rgba(0, 0, 0, 0.6);
+    }
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; background: var(--bg); color: var(--text); }
+  body {
+    font: 17px/1.3 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  button, input, select, textarea { font: inherit; color: inherit; }
+  button { background: none; border: 0; padding: 0; cursor: pointer; }
+  button:disabled { opacity: 0.35; cursor: default; }
+  .wrap { max-width: 680px; margin: 0 auto; padding: 0 16px calc(40px + env(safe-area-inset-bottom)); }
+
+  /* Top bar */
+  .topbar {
+    position: sticky; top: 0; z-index: 5;
+    background: color-mix(in srgb, var(--bg) 85%, transparent);
+    backdrop-filter: saturate(180%) blur(20px);
+    -webkit-backdrop-filter: saturate(180%) blur(20px);
+    padding-top: env(safe-area-inset-top);
+  }
+  .toolbar { max-width: 680px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; height: 44px; padding: 0 12px; }
+  .toolbar .right { display: flex; gap: 6px; }
+  .icon-btn { width: 40px; height: 40px; display: grid; place-items: center; color: var(--accent); border-radius: 20px; position: relative; }
+  .icon-btn svg { width: 24px; height: 24px; }
+  .icon-btn:not(:disabled):active { background: var(--fill); }
+  h1 { font-size: 34px; font-weight: 700; letter-spacing: 0.01em; margin: 4px 0 8px; }
+  .search { position: relative; margin-bottom: 12px; }
+  .search svg { position: absolute; left: 9px; top: 50%; transform: translateY(-50%); width: 17px; height: 17px; color: var(--secondary); }
+  .search input { width: 100%; height: 36px; border: 0; border-radius: 10px; background: var(--fill); padding: 0 10px 0 32px; outline: none; }
+  .search input::placeholder { color: var(--secondary); }
+
+  /* Lists */
+  .section { margin: 0 0 22px; }
+  .sec-head { display: flex; align-items: center; gap: 8px; font-size: 13px; text-transform: uppercase; color: var(--secondary); padding: 0 16px 7px; letter-spacing: 0.01em; }
+  .sec-head .dot { width: 10px; height: 10px; border-radius: 3px; flex: none; }
+  .sec-head .count { font-variant-numeric: tabular-nums; }
+  .sec-head .tag { margin-left: auto; font-size: 11px; text-transform: none; }
+  .sec-foot { font-size: 13px; color: var(--secondary); padding: 7px 16px 0; }
+  .card { background: var(--card); border-radius: 10px; overflow: hidden; }
+  .row { position: relative; min-height: 44px; display: flex; align-items: center; padding: 10px 16px; gap: 10px; }
+  .row + .row::before, .swipe + .swipe::before { content: ""; position: absolute; top: 0; left: 16px; right: 0; border-top: 0.5px solid var(--sep); z-index: 2; }
+  .swipe { position: relative; overflow: hidden; touch-action: pan-y; }
+  .swipe .actions { position: absolute; inset: 0; display: flex; justify-content: space-between; visibility: hidden; }
+  .swipe.reveal .actions { visibility: visible; }
+  .swipe .act { display: flex; align-items: center; padding: 0 20px; color: #fff; font-size: 15px; font-weight: 600; width: 50%; }
+  .swipe .act.lead { background: var(--orange); }
+  .swipe .act.lead.stocked { background: var(--green); }
+  .swipe .act.trail { background: var(--red); justify-content: flex-end; }
+  .swipe .front { position: relative; background: var(--card); transition: transform 0.25s ease; z-index: 1; }
+  .swipe.dragging .front { transition: none; }
+  .item { width: 100%; text-align: left; }
+  .item .main { flex: 1; min-width: 0; }
+  .item .name-line { display: flex; gap: 6px; align-items: baseline; flex-wrap: wrap; }
+  .item .qty { color: var(--secondary); font-size: 15px; }
+  .item .note { color: var(--secondary); font-size: 12px; margin-top: 2px; }
+  .low-badge { font-size: 11px; font-weight: 700; color: var(--orange); background: color-mix(in srgb, var(--orange) 18%, transparent); padding: 3px 8px; border-radius: 99px; flex: none; }
+  .quick-acts { display: none; gap: 4px; flex: none; }
+  .quick-acts button { width: 30px; height: 30px; border-radius: 15px; display: grid; place-items: center; color: var(--secondary); }
+  .quick-acts button:hover { background: var(--fill); }
+  .quick-acts svg { width: 17px; height: 17px; }
+  @media (hover: hover) and (pointer: fine) {
+    .swipe:hover .quick-acts { display: flex; }
+  }
+
+  .stats { display: flex; gap: 24px; align-items: flex-end; }
+  .stat { text-align: left; }
+  .stat .v { font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.15; }
+  .stat .l { font-size: 12px; color: var(--secondary); }
+  .stat.warn .v { color: var(--orange); }
+  .stat.muted .v { color: var(--secondary); }
+  .link { color: var(--accent); }
+  .link.danger { color: var(--red); }
+  .muted-text { color: var(--secondary); }
+
+  .empty { text-align: center; padding: 80px 24px; }
+  .empty svg { width: 56px; height: 56px; color: var(--secondary); }
+  .empty h2 { font-size: 22px; margin: 14px 0 6px; }
+  .empty p { color: var(--secondary); margin: 0 auto 20px; max-width: 340px; font-size: 15px; }
+  .btn-primary { background: var(--accent); color: #fff; font-weight: 600; padding: 10px 18px; border-radius: 12px; }
+  @media (prefers-color-scheme: dark) { .btn-primary { color: #000; } }
+
+  /* Menu */
+  .menu { position: absolute; top: 46px; left: 8px; min-width: 260px; background: color-mix(in srgb, var(--card) 92%, transparent); backdrop-filter: blur(30px); -webkit-backdrop-filter: blur(30px); border-radius: 13px; box-shadow: 0 10px 40px rgba(0,0,0,0.25); overflow: hidden; z-index: 20; display: none; }
+  .menu.open { display: block; }
+  .menu button, .menu label { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 12px; padding: 11px 16px; text-align: left; font-size: 16px; }
+  .menu button + button, .menu label + button, .menu button + label { border-top: 0.5px solid var(--sep); }
+  .menu .div { height: 8px; background: var(--sep); opacity: 0.4; }
+  .menu .check { color: var(--accent); width: 18px; text-align: center; }
+  .menu .sub { font-size: 13px; color: var(--secondary); padding: 8px 16px 4px; border-top: 0.5px solid var(--sep); }
+  .menu select { border: 0; background: var(--fill); border-radius: 8px; padding: 6px 8px; max-width: 170px; }
+
+  /* Sheets */
+  .overlay { position: fixed; inset: 0; background: var(--overlay); z-index: 30; display: none; align-items: flex-end; justify-content: center; }
+  .overlay.open { display: flex; animation: fade 0.2s ease; }
+  @media (min-width: 720px) { .overlay { align-items: center; } }
+  .sheet { background: var(--bg); width: 100%; max-width: 620px; max-height: 92vh; border-radius: 12px 12px 0 0; display: flex; flex-direction: column; animation: up 0.28s cubic-bezier(.2,.8,.2,1); }
+  @media (min-width: 720px) { .sheet { border-radius: 14px; max-height: 86vh; } }
+  .sheet-head { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; height: 54px; padding: 0 16px; flex: none; }
+  .sheet-head .title { font-weight: 600; }
+  .sheet-head .l { justify-self: start; color: var(--accent); }
+  .sheet-head .r { justify-self: end; color: var(--accent); font-weight: 600; }
+  .sheet-body { overflow-y: auto; padding: 8px 16px calc(28px + env(safe-area-inset-bottom)); }
+  @keyframes up { from { transform: translateY(40px); opacity: 0.4; } to { transform: none; opacity: 1; } }
+  @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+
+  .field { width: 100%; border: 0; background: transparent; outline: none; padding: 0; resize: none; }
+  .field::placeholder { color: var(--secondary); opacity: 0.8; }
+  textarea.field { min-height: 24px; line-height: 1.35; }
+  .row select { border: 0; background: transparent; color: var(--secondary); text-align: right; outline: none; max-width: 60%; cursor: pointer; }
+  .row .label { flex: 1; }
+  .row.btn { justify-content: center; color: var(--accent); font-weight: 600; width: 100%; }
+  .row.btn.left { justify-content: flex-start; font-weight: 400; gap: 12px; }
+  .row.btn.left svg { width: 20px; height: 20px; }
+  .row.btn.danger { color: var(--red); font-weight: 400; }
+  .ok { color: var(--green); display: flex; gap: 8px; align-items: center; }
+  .ok svg { width: 20px; height: 20px; flex: none; }
+
+  .switch { position: relative; width: 51px; height: 31px; flex: none; }
+  .switch input { opacity: 0; width: 0; height: 0; }
+  .switch span { position: absolute; inset: 0; background: var(--fill); border-radius: 31px; transition: 0.2s; cursor: pointer; }
+  .switch span::after { content: ""; position: absolute; width: 27px; height: 27px; left: 2px; top: 2px; background: #fff; border-radius: 50%; box-shadow: 0 2px 4px rgba(0,0,0,0.2); transition: 0.2s; }
+  .switch input:checked + span { background: var(--green); }
+  .switch input:checked + span::after { transform: translateX(20px); }
+
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px 16px; }
+  .chip { font-size: 15px; padding: 7px 11px; border-radius: 99px; background: var(--accent-soft); }
+  .chip.have { background: var(--fill); color: var(--secondary); text-decoration: line-through; opacity: 1; }
+  .small-btn { color: var(--accent); flex: none; }
+
+  .preview { font: 12px/1.45 ui-monospace, "SF Mono", Menlo, Consolas, monospace; white-space: pre-wrap; word-break: break-word; padding: 12px 16px; user-select: text; }
+
+  /* Dialog */
+  .dialog { background: var(--card); border-radius: 14px; width: min(300px, 90vw); text-align: center; overflow: hidden; align-self: center; animation: fade 0.15s ease; }
+  .dialog .txt { padding: 20px 16px 16px; }
+  .dialog h3 { margin: 0 0 4px; font-size: 17px; }
+  .dialog p { margin: 0; font-size: 13px; color: var(--secondary); }
+  .dialog .btns { display: grid; grid-template-columns: 1fr 1fr; border-top: 0.5px solid var(--sep); }
+  .dialog .btns button { padding: 12px; color: var(--accent); }
+  .dialog .btns button + button { border-left: 0.5px solid var(--sep); color: var(--red); font-weight: 600; }
+
+  .toast { position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom)); transform: translateX(-50%); background: rgba(40,40,40,0.92); color: #fff; padding: 10px 16px; border-radius: 20px; font-size: 15px; z-index: 50; display: none; }
+  .toast.show { display: block; animation: fade 0.2s ease; }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="toolbar">
+    <button class="icon-btn" id="filterBtn" aria-label="Filter" aria-haspopup="menu"></button>
+    <div class="right">
+      <button class="icon-btn" id="aiBtn" aria-label="Ask AI">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M10 2.5l1.6 4.6a3 3 0 0 0 1.8 1.8L18 10.5l-4.6 1.6a3 3 0 0 0-1.8 1.8L10 18.5l-1.6-4.6a3 3 0 0 0-1.8-1.8L2 10.5l4.6-1.6a3 3 0 0 0 1.8-1.8L10 2.5zM18.5 14l.8 2.2a1.5 1.5 0 0 0 .9.9l2.3.9-2.3.8a1.5 1.5 0 0 0-.9.9l-.8 2.3-.8-2.3a1.5 1.5 0 0 0-.9-.9l-2.3-.8 2.3-.9a1.5 1.5 0 0 0 .9-.9l.8-2.2zM18.5 1.5l.5 1.4a1 1 0 0 0 .6.6l1.4.5-1.4.5a1 1 0 0 0-.6.6l-.5 1.4-.5-1.4a1 1 0 0 0-.6-.6L16 4l1.4-.5a1 1 0 0 0 .6-.6l.5-1.4z"/></svg>
+      </button>
+      <button class="icon-btn" id="addBtn" aria-label="Add Items">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 4.5v15M4.5 12h15"/></svg>
+      </button>
+    </div>
+    <div class="menu" id="menu" role="menu"></div>
+  </div>
+</div>
+
+<div class="wrap">
+  <h1>Kitchen</h1>
+  <div class="search" id="searchWrap">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg>
+    <input id="search" type="search" placeholder="Search your kitchen" autocomplete="off">
+  </div>
+  <div id="main"></div>
+</div>
+
+<!-- Sheets -->
+<div class="overlay" id="addSheet"><div class="sheet" role="dialog" aria-label="Add Items">
+  <div class="sheet-head"><span></span><span class="title">Add Items</span><button class="r" data-close>Done</button></div>
+  <div class="sheet-body">
+    <div class="section">
+      <div class="card">
+        <div class="row"><textarea class="field" id="addText" rows="1" autocapitalize="none" placeholder="e.g. cumin, jasmine rice (10 lb), black beans x3"></textarea></div>
+        <div class="row" id="addQtyRow"><input class="field" id="addQty" placeholder="Amount (optional)"></div>
+        <div class="row"><span class="label">Category</span><select id="addCat"></select></div>
+        <button class="row btn" id="addGo" disabled>Add Item</button>
+      </div>
+      <div class="sec-foot">Separate items with commas or new lines, or paste a whole list. Put amounts in parentheses, like rice (10 lb). Automatic sorts each item into a category; tap an item later to change it.</div>
+    </div>
+    <div class="section hidden" id="addMsgWrap">
+      <div class="card"><div class="row ok"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm-1.3 14.2l-4-4 1.4-1.4 2.6 2.6 5.6-5.6 1.4 1.4-7 7z"/></svg><span id="addMsg"></span></div></div>
+    </div>
+    <div class="section">
+      <div class="sec-head">Quick add common items</div>
+      <div class="card">
+        <div class="row"><span class="label">Show</span><select id="stapleCat"></select></div>
+        <div class="chips" id="chips"></div>
+      </div>
+      <div class="sec-foot">Tap anything you already have.</div>
+    </div>
+  </div>
+</div></div>
+
+<div class="overlay" id="editSheet"><div class="sheet" role="dialog" aria-label="Edit Item">
+  <div class="sheet-head"><button class="l" data-close>Cancel</button><span class="title">Edit Item</span><button class="r" id="editSave">Save</button></div>
+  <div class="sheet-body">
+    <div class="section"><div class="card">
+      <div class="row"><input class="field" id="editName" placeholder="Name"></div>
+      <div class="row"><input class="field" id="editQty" placeholder="Amount (e.g. 2 jars, 5 lb)"></div>
+      <div class="row"><input class="field" id="editNote" placeholder="Note (e.g. top shelf, expires March)"></div>
+      <div class="row"><span class="label">Running low</span><label class="switch"><input type="checkbox" id="editLow"><span></span></label></div>
+    </div></div>
+    <div class="section">
+      <div class="sec-head">Category</div>
+      <div class="card">
+        <div class="row"><span class="label">Category</span><select id="editCat"></select></div>
+        <div class="row"><input class="field" id="newCat" placeholder="New category, e.g. Pet food"><button class="small-btn" id="newCatGo" disabled>Create</button></div>
+      </div>
+    </div>
+    <div class="section"><div class="card"><button class="row btn danger" id="editDelete">Delete Item</button></div></div>
+  </div>
+</div></div>
+
+<div class="overlay" id="aiSheet"><div class="sheet" role="dialog" aria-label="Ask AI">
+  <div class="sheet-head"><span></span><span class="title">Ask AI</span><button class="r" data-close>Done</button></div>
+  <div class="sheet-body">
+    <div class="section">
+      <div class="card">
+        <div class="row"><span class="label">Help with</span><select id="aiReq"></select></div>
+        <div class="row hidden" id="aiCustomRow"><textarea class="field" id="aiCustom" rows="2" placeholder="e.g. What can I bake with this?"></textarea></div>
+      </div>
+      <div class="sec-foot">Your question and your full list are combined into one message.</div>
+    </div>
+    <div class="section">
+      <div class="card">
+        <button class="row btn left" id="aiCopy"></button>
+        <button class="row btn left" id="aiGPT"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M10 14l7-7M11 7h6v6"/></svg>Open in ChatGPT</button>
+        <button class="row btn left" id="aiClaude"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M10 14l7-7M11 7h6v6"/></svg>Open in Claude</button>
+        <button class="row btn left" id="aiShare"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M8 7l4-4 4 4M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>Share…</button>
+      </div>
+      <div class="sec-foot">Opening ChatGPT or Claude also copies the text. If the message box comes up empty, tap it and paste.</div>
+    </div>
+    <div class="section">
+      <div class="sec-head">Preview</div>
+      <div class="card"><div class="preview" id="aiPreview"></div></div>
+    </div>
+  </div>
+</div></div>
+
+<div class="overlay" id="confirm"><div class="dialog" role="alertdialog">
+  <div class="txt"><h3>Delete every item?</h3><p>This can't be undone.</p></div>
+  <div class="btns"><button data-close>Cancel</button><button id="confirmGo">Delete Everything</button></div>
+</div></div>
+
+<input type="file" id="importFile" accept="application/json,.json" class="hidden">
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+  // ---------- Data (from Categorizer.swift) ----------
+  const DEFAULT_CATEGORIES = [
+    { id: "spices", name: "Spices & Herbs", shelfStable: true, colorHex: "C0661C" },
+    { id: "baking", name: "Baking", shelfStable: true, colorHex: "C9A227" },
+    { id: "condiments", name: "Oils, Vinegars & Sauces", shelfStable: true, colorHex: "8A7A1A" },
+    { id: "canned", name: "Canned & Jarred", shelfStable: true, colorHex: "B0413E" },
+    { id: "grains", name: "Grains, Pasta & Bread", shelfStable: true, colorHex: "A07850" },
+    { id: "legumes", name: "Beans & Legumes", shelfStable: true, colorHex: "6D4C41" },
+    { id: "nuts", name: "Nuts, Seeds & Dried Fruit", shelfStable: true, colorHex: "9C6B2F" },
+    { id: "bulk", name: "Bulk Items", shelfStable: true, colorHex: "5B6B73" },
+    { id: "snacks", name: "Snacks & Cereal", shelfStable: true, colorHex: "D1832E" },
+    { id: "drinks", name: "Coffee, Tea & Drinks", shelfStable: true, colorHex: "5D4037" },
+    { id: "fridge", name: "Fridge", shelfStable: false, colorHex: "3B82B0" },
+    { id: "freezer", name: "Freezer", shelfStable: false, colorHex: "5AA3C9" },
+    { id: "produce", name: "Produce", shelfStable: false, colorHex: "3F8F4F" },
+    { id: "other", name: "Other", shelfStable: true, colorHex: "7A7F86" }
+  ];
+
+  const STAPLES = {
+    spices: ["Salt", "Black pepper", "Garlic powder", "Onion powder", "Paprika", "Smoked paprika", "Cumin", "Chili powder", "Oregano", "Basil", "Thyme", "Rosemary", "Bay leaves", "Cinnamon", "Red pepper flakes", "Cayenne", "Turmeric", "Curry powder", "Ground ginger", "Nutmeg", "Italian seasoning", "Coriander"],
+    baking: ["All-purpose flour", "Sugar", "Brown sugar", "Powdered sugar", "Baking soda", "Baking powder", "Vanilla extract", "Cornstarch", "Yeast", "Cocoa powder", "Chocolate chips", "Honey", "Maple syrup"],
+    condiments: ["Olive oil", "Vegetable oil", "Sesame oil", "Balsamic vinegar", "Apple cider vinegar", "Rice vinegar", "Soy sauce", "Hot sauce", "Ketchup", "Mustard", "Mayonnaise", "Worcestershire sauce", "Sriracha", "Fish sauce"],
+    canned: ["Diced tomatoes", "Tomato paste", "Tomato sauce", "Chicken broth", "Vegetable broth", "Coconut milk", "Canned tuna", "Canned black beans", "Canned chickpeas", "Canned corn", "Peanut butter", "Jam", "Salsa"],
+    grains: ["Rice", "Brown rice", "Spaghetti", "Penne", "Rolled oats", "Quinoa", "Couscous", "Bread crumbs", "Ramen noodles", "Tortillas", "Bread", "Egg noodles"],
+    legumes: ["Dried black beans", "Lentils", "Dried chickpeas", "Split peas", "Pinto beans", "Kidney beans"],
+    nuts: ["Almonds", "Walnuts", "Peanuts", "Cashews", "Sunflower seeds", "Chia seeds", "Flax seeds", "Raisins", "Dried cranberries", "Pecans"],
+    bulk: ["Bulk rice", "Bulk oats", "Bulk flour", "Bulk sugar", "Bulk dried beans", "Bulk pasta", "Bulk coffee beans", "Bulk trail mix"],
+    snacks: ["Crackers", "Granola", "Cereal", "Popcorn kernels", "Tortilla chips", "Pretzels", "Granola bars"],
+    drinks: ["Coffee", "Black tea", "Green tea", "Hot cocoa mix", "Sparkling water", "Juice"],
+    fridge: ["Eggs", "Milk", "Butter", "Cheddar cheese", "Parmesan", "Yogurt", "Cream cheese", "Sour cream", "Lemons", "Limes", "Tofu", "Chicken breasts"],
+    freezer: ["Frozen peas", "Frozen corn", "Frozen broccoli", "Frozen berries", "Ground beef", "Chicken thighs", "Frozen pizza", "Ice cream"],
+    produce: ["Onions", "Garlic", "Potatoes", "Carrots", "Celery", "Tomatoes", "Bell peppers", "Bananas", "Apples", "Spinach", "Avocados", "Ginger root"],
+    other: ["Aluminum foil", "Parchment paper", "Plastic wrap", "Zip-top bags"]
+  };
+
+  const STAPLE_LOOKUP = {};
+  for (const [cat, names] of Object.entries(STAPLES)) for (const n of names) STAPLE_LOOKUP[n.toLowerCase()] = cat;
+
+  // Ordered rules: the first one that matches wins.
+  const RULES = [
+    ["freezer", /\bfrozen\b|ice cream|popsicle/i],
+    ["bulk", /\bbulk\b/i],
+    ["canned", /\b(canned|can|cans|tin|tinned|jar|jarred)\b|broth|stock\b|tomato paste|tomato sauce|diced tomato|crushed tomato|coconut milk|\btuna\b|sardine|anchov|salsa|peanut butter|almond butter|\bjam\b|jelly|preserves|pickle|olives|artichoke/i],
+    ["spices", /\b(fennel|mustard|celery|cumin|coriander|caraway|nigella|poppy) seeds?\b/i],
+    ["legumes", /lentil|split pea|\bbeans?\b|chickpea|garbanzo|black-eyed/i],
+    ["nuts", /almond|walnut|pecan|cashew|pistachio|peanut|hazelnut|macadamia|\bseeds?\b|raisin|dried (fruit|cranberr|apricot|mango|cherr|fig)|\bdates\b|prune|trail mix/i],
+    ["baking", /flour|sugar|baking|yeast|vanilla|cornstarch|cocoa powder|chocolate chip|extract|molasses|honey|maple syrup|sprinkles|gelatin|corn syrup|cream of tartar|condensed milk/i],
+    ["spices", /powder|seasoning|\bspice|\bground\b|flakes|paprika|cumin|oregano|basil|thyme|rosemary|\bsage\b|bay lea|cinnamon|cayenne|turmeric|curry|nutmeg|clove|cardamom|allspice|coriander|\bdill\b|tarragon|marjoram|za.?atar|garam masala|chili|chile|peppercorn|black pepper|white pepper|\bsalt\b|\bmsg\b|bouillon|saffron|sumac|star anise|herbes|old bay/i],
+    ["condiments", /\boils?\b|vinegar|sauce|ketchup|mustard|mayo|sriracha|dressing|aioli|relish|miso|tahini|gochujang|harissa|pesto|chutney/i],
+    ["drinks", /coffee|espresso|\btea\b|cocoa mix|hot chocolate|juice|soda|sparkling|seltzer|kombucha|wine|beer|lemonade|drink/i],
+    ["snacks", /cracker|\bchips?\b|pretzel|popcorn|cereal|granola|cookie|candy|\bbars?\b|jerky|rice cake/i],
+    ["grains", /rice|pasta|spaghetti|penne|macaroni|noodle|ramen|\boats?\b|oatmeal|quinoa|couscous|barley|farro|bulgur|bread|tortilla|cornmeal|polenta|grits|orzo|lasagna|fettuccine|linguine|rigatoni|bagel|pita|udon|soba/i],
+    ["fridge", /milk|cheese|butter|yogurt|cream|\beggs?\b|tofu|tempeh|chicken|beef|pork|turkey|bacon|\bham\b|sausage|salmon|\bfish\b|shrimp|hummus|deli|lemon|lime|kimchi|tortellini/i],
+    ["produce", /onion|garlic|potato|carrot|celery|tomato|pepper|apple|banana|orange|berr|grape|spinach|lettuce|kale|cabbage|broccoli|cauliflower|zucchini|squash|cucumber|avocado|mushroom|ginger|cilantro|parsley|scallion|shallot|\bherbs?\b|fruit|vegetable|\bcorn\b|pear|peach|melon|mango/i]
+  ];
+
+  function guessCategory(name) {
+    const n = name.trim().toLowerCase();
+    if (STAPLE_LOOKUP[n]) return STAPLE_LOOKUP[n];
+    for (const [cat, re] of RULES) if (re.test(n)) return cat;
+    return "other";
+  }
+
+  // Splits on new lines, commas and semicolons, keeping commas inside parentheses.
+  function parse(text) {
+    const pieces = [];
+    let current = "", depth = 0;
+    for (const ch of text) {
+      if (ch === "(") { depth++; current += ch; }
+      else if (ch === ")") { depth = Math.max(0, depth - 1); current += ch; }
+      else if (ch === "\n" || ch === "\r") { pieces.push(current); current = ""; depth = 0; }
+      else if (ch === "," || ch === ";") { if (depth > 0) current += ch; else { pieces.push(current); current = ""; } }
+      else current += ch;
+    }
+    pieces.push(current);
+    return pieces.map(parseOne).filter(Boolean);
+  }
+
+  function parseOne(raw) {
+    let s = raw.trim().replace(/^([-*•]+|\d+[.)])\s*/, "").trim();
+    if (!s) return null;
+    let qty = "", m;
+    if ((m = s.match(/^(.*?)\s*\(([^)]*)\)\s*$/i))) { s = m[1].trim(); qty = m[2].trim(); }
+    else if ((m = s.match(/^(.*?)\s+[x×]\s*(\d+)\s*$/i))) { s = m[1].trim(); qty = m[2]; }
+    if (!s) return null;
+    return { name: s.charAt(0).toUpperCase() + s.slice(1), quantity: qty };
+  }
+
+  // ---------- Store (from Models.swift) ----------
+  // Saved in this browser. Use Back Up / Restore in the filter menu to move it somewhere else.
+  const store = {
+    categories: DEFAULT_CATEGORIES.map(c => ({ ...c })),
+    items: []
+  };
+  const uid = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2));
+  const lc = s => s.trim().toLowerCase();
+  const byName = (a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: "base" });
+
+  const SAVE_KEY = "kitchen-inventory";
+  try {
+    const old = JSON.parse(localStorage.getItem(SAVE_KEY));
+    if (old && Array.isArray(old.items) && Array.isArray(old.categories)) { store.items = old.items; store.categories = old.categories; }
+  } catch {}
+  const saveStore = () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify({ categories: store.categories, items: store.items })); } catch {} };
+  const category = id => store.categories.find(c => c.id === id) || store.categories.find(c => c.id === "other");
+  const has = name => store.items.some(i => i.name.toLowerCase() === lc(name));
+  const itemsIn = catID => store.items.filter(i => i.categoryID === catID).sort(byName);
+  const lowCount = () => store.items.filter(i => i.isLow).length;
+
+  function addEntries(entries, categoryID, quantityOverride = "") {
+    const fresh = [], dupes = [];
+    for (const e of entries) {
+      if (has(e.name) || fresh.some(f => f.name.toLowerCase() === e.name.toLowerCase())) { dupes.push(e.name); continue; }
+      fresh.push({
+        id: uid(), name: e.name,
+        categoryID: categoryID || guessCategory(e.name),
+        quantity: quantityOverride || e.quantity,
+        note: "", isLow: false, added: new Date().toISOString()
+      });
+    }
+    store.items.push(...fresh);
+    return { added: fresh.length, duplicates: dupes };
+  }
+
+  function addCategory(raw) {
+    const name = raw.trim();
+    const existing = store.categories.find(c => c.name.toLowerCase() === name.toLowerCase());
+    if (existing) return existing.id;
+    const palette = ["8E5BB5", "C2477A", "2A9D8F", "E07A2F", "4F6BD6", "9A8C3A"];
+    const customCount = store.categories.length - DEFAULT_CATEGORIES.length;
+    const cat = { id: "c_" + uid().replace(/-/g, "").slice(0, 8).toLowerCase(), name, shelfStable: true, colorHex: palette[Math.max(0, customCount) % palette.length] };
+    const otherIdx = store.categories.findIndex(c => c.id === "other");
+    if (otherIdx >= 0) store.categories.splice(otherIdx, 0, cat); else store.categories.push(cat);
+    return cat.id;
+  }
+
+  function exportText(request) {
+    const lines = [];
+    const ask = request.trim();
+    if (ask) lines.push(ask, "");
+    const date = new Date().toLocaleDateString("en-US", { dateStyle: "long" });
+    lines.push(`MY KITCHEN INVENTORY (${date}): ${store.items.length} items`);
+    for (const cat of store.categories) {
+      const list = itemsIn(cat.id);
+      if (!list.length) continue;
+      lines.push("", `${cat.name.toUpperCase()} (${cat.shelfStable ? "shelf-stable" : "perishable"}, ${list.length})`);
+      for (const i of list) {
+        let s = `- ${i.name}`;
+        if (i.quantity) s += ` (${i.quantity})`;
+        if (i.isLow) s += " (running low)";
+        if (i.note) s += ` [${i.note}]`;
+        lines.push(s);
+      }
+    }
+    return lines.join("\n");
+  }
+
+  // ---------- UI state ----------
+  const state = { search: "", lowOnly: false, categoryFilter: null, editingID: null };
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+  const ICON = {
+    filter: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9.5"/><path d="M7 9h10M8.5 12.5h7M10.5 16h3"/></svg>',
+    filterOn: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="currentColor"/><path d="M7 9h10M8.5 12.5h7M10.5 16h3" stroke="var(--bg)" stroke-width="1.8" stroke-linecap="round"/></svg>',
+    basket: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"><path d="M3 10h18l-1.8 9.2a2 2 0 0 1-2 1.8H6.8a2 2 0 0 1-2-1.8L3 10zM7.5 10L11 3.5M16.5 10L13 3.5M9 14v3M12 14v3M15 14v3"/></svg>',
+    copy: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h2"/></svg>',
+    check: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm-1.3 14.2l-4-4 1.4-1.4 2.6 2.6 5.6-5.6 1.4 1.4-7 7z"/></svg>',
+    excl: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.5v.01"/></svg>',
+    ok: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.7 2.7L16 10"/></svg>',
+    trash: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>'
+  };
+
+  // ---------- Main list ----------
+  function visibleGroups() {
+    const q = lc(state.search);
+    return store.categories.map(cat => {
+      if (state.categoryFilter && state.categoryFilter !== cat.id) return null;
+      const list = itemsIn(cat.id).filter(i =>
+        (!state.lowOnly || i.isLow) &&
+        (!q || i.name.toLowerCase().includes(q) || i.note.toLowerCase().includes(q) || cat.name.toLowerCase().includes(q)));
+      return list.length ? { cat, list } : null;
+    }).filter(Boolean);
+  }
+
+  function render() {
+    saveStore();
+    const filtered = state.lowOnly || state.categoryFilter;
+    $("filterBtn").innerHTML = filtered ? ICON.filterOn : ICON.filter;
+    $("aiBtn").disabled = store.items.length === 0;
+    $("searchWrap").classList.toggle("hidden", store.items.length === 0);
+    renderMenu();
+
+    const main = $("main");
+    if (!store.items.length) {
+      main.innerHTML = `<div class="empty">${ICON.basket}<h2>Your kitchen is empty</h2>
+        <p>Add your spices, pantry staples, bulk items and fridge food. Then send the whole list to ChatGPT or Claude.</p>
+        <button class="btn-primary" id="emptyAdd">Add Items</button></div>`;
+      $("emptyAdd").onclick = openAdd;
+      return;
+    }
+
+    const low = lowCount();
+    let html = `<div class="section"><div class="card">
+      <div class="row"><div class="stats">
+        <div class="stat"><div class="v">${store.items.length}</div><div class="l">items</div></div>
+        <div class="stat"><div class="v">${new Set(store.items.map(i => i.categoryID)).size}</div><div class="l">categories</div></div>
+        <button class="stat ${low > 0 ? "warn" : "muted"}" id="lowStat"><div class="v">${low}</div><div class="l">running low</div></button>
+      </div></div>
+      ${filtered ? `<button class="row link" id="clearFilters" style="font-size:15px;width:100%">Clear filters</button>` : ""}
+    </div></div>`;
+
+    const groups = visibleGroups();
+    if (!groups.length) html += `<div class="section"><div class="card"><div class="row muted-text">Nothing matches.</div></div></div>`;
+
+    for (const { cat, list } of groups) {
+      html += `<div class="section"><div class="sec-head">
+          <span class="dot" style="background:#${esc(cat.colorHex)}"></span>
+          <span>${esc(cat.name)}</span><span class="count">${list.length}</span>
+          <span class="tag">${cat.shelfStable ? "Shelf-stable" : "Perishable"}</span>
+        </div><div class="card">`;
+      for (const i of list) {
+        html += `<div class="swipe" data-id="${esc(i.id)}">
+          <div class="actions">
+            <div class="act lead ${i.isLow ? "stocked" : ""}">${i.isLow ? "Stocked" : "Low"}</div>
+            <div class="act trail">Delete</div>
+          </div>
+          <div class="front"><div class="row item" role="button" tabindex="0">
+            <div class="main">
+              <div class="name-line"><span>${esc(i.name)}</span>${i.quantity ? `<span class="qty">${esc(i.quantity)}</span>` : ""}</div>
+              ${i.note ? `<div class="note">${esc(i.note)}</div>` : ""}
+            </div>
+            ${i.isLow ? `<span class="low-badge">LOW</span>` : ""}
+            <span class="quick-acts">
+              <button data-act="low" title="${i.isLow ? "Mark stocked" : "Mark running low"}">${i.isLow ? ICON.ok : ICON.excl}</button>
+              <button data-act="del" title="Delete">${ICON.trash}</button>
+            </span>
+          </div></div></div>`;
+      }
+      html += `</div></div>`;
+    }
+    main.innerHTML = html;
+
+    $("lowStat").onclick = () => { state.lowOnly = !state.lowOnly; render(); };
+    if ($("clearFilters")) $("clearFilters").onclick = () => { state.lowOnly = false; state.categoryFilter = null; render(); };
+    main.querySelectorAll(".swipe").forEach(bindSwipe);
+  }
+
+  function toggleLow(id) { const i = store.items.find(x => x.id === id); if (i) { i.isLow = !i.isLow; render(); } }
+  function deleteItem(id) { store.items = store.items.filter(x => x.id !== id); render(); }
+
+  // Swipe left to delete, swipe right to mark low (like the iPhone app). Tap to edit.
+  function bindSwipe(el) {
+    const id = el.dataset.id;
+    const front = el.querySelector(".front");
+    let startX = 0, startY = 0, dx = 0, tracking = false, horizontal = null;
+
+    el.querySelectorAll(".quick-acts button").forEach(b => b.addEventListener("click", e => {
+      e.stopPropagation();
+      b.dataset.act === "low" ? toggleLow(id) : deleteItem(id);
+    }));
+    const rowEl = el.querySelector(".item");
+    rowEl.addEventListener("click", () => { if (Math.abs(dx) < 6) openEdit(id); });
+    rowEl.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openEdit(id); } });
+
+    el.addEventListener("pointerdown", e => {
+      if (e.pointerType === "mouse" && e.button !== 0) return;
+      tracking = true; horizontal = null; dx = 0; startX = e.clientX; startY = e.clientY;
+    });
+    el.addEventListener("pointermove", e => {
+      if (!tracking) return;
+      const mx = e.clientX - startX, my = e.clientY - startY;
+      if (horizontal === null && (Math.abs(mx) > 8 || Math.abs(my) > 8)) {
+        horizontal = Math.abs(mx) > Math.abs(my);
+        if (horizontal) { el.classList.add("dragging", "reveal"); el.setPointerCapture(e.pointerId); }
+        else tracking = false;
+      }
+      if (horizontal) { dx = mx; front.style.transform = `translateX(${dx}px)`; }
+    });
+    const end = () => {
+      if (!tracking) return;
+      tracking = false;
+      el.classList.remove("dragging");
+      const w = el.offsetWidth;
+      if (horizontal && dx < -Math.min(120, w * 0.35)) {
+        front.style.transform = `translateX(-${w}px)`;
+        setTimeout(() => deleteItem(id), 200);
+      } else if (horizontal && dx > Math.min(120, w * 0.35)) {
+        front.style.transform = "translateX(0)";
+        setTimeout(() => toggleLow(id), 180);
+      } else {
+        front.style.transform = "translateX(0)";
+      }
+      setTimeout(() => { dx = 0; }, 0);
+      setTimeout(() => el.classList.remove("reveal"), 300);
+    };
+    el.addEventListener("pointerup", end);
+    el.addEventListener("pointercancel", end);
+  }
+
+  // ---------- Filter menu ----------
+  function renderMenu() {
+    const used = store.categories.filter(c => store.items.some(i => i.categoryID === c.id));
+    $("menu").innerHTML = `
+      <button id="mLow"><span>Running Low Only</span><span class="check">${state.lowOnly ? "✓" : ""}</span></button>
+      <label><span>Category</span><select id="mCat">
+        <option value="">All Categories</option>
+        ${used.map(c => `<option value="${esc(c.id)}" ${state.categoryFilter === c.id ? "selected" : ""}>${esc(c.name)}</option>`).join("")}
+      </select></label>
+      <div class="div"></div>
+      <button id="mExport" ${store.items.length ? "" : "disabled"}><span>Back Up to File</span></button>
+      <button id="mImport"><span>Restore from File</span></button>
+      <div class="div"></div>
+      <button id="mDelete" class="link danger" ${store.items.length ? "" : "disabled"}><span>Delete Everything</span>${ICON.trash.replace("<svg", '<svg width="18" height="18"')}</button>`;
+    $("mLow").onclick = () => { state.lowOnly = !state.lowOnly; closeMenu(); render(); };
+    $("mCat").onchange = e => { state.categoryFilter = e.target.value || null; closeMenu(); render(); };
+    $("mExport").onclick = () => { closeMenu(); backup(); };
+    $("mImport").onclick = () => { closeMenu(); $("importFile").click(); };
+    $("mDelete").onclick = () => { closeMenu(); openOverlay("confirm"); };
+  }
+  const closeMenu = () => $("menu").classList.remove("open");
+  $("filterBtn").onclick = e => { e.stopPropagation(); $("menu").classList.toggle("open"); };
+  document.addEventListener("click", e => { if (!$("menu").contains(e.target)) closeMenu(); });
+  $("confirmGo").onclick = () => { store.items = []; closeOverlay("confirm"); render(); };
+
+  function backup() {
+    const blob = new Blob([JSON.stringify({ categories: store.categories, items: store.items }, null, 2)], { type: "application/json" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `kitchen-inventory-${new Date().toISOString().slice(0, 10)}.json`;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  }
+  $("importFile").onchange = async e => {
+    const f = e.target.files[0]; e.target.value = "";
+    if (!f) return;
+    try {
+      const data = JSON.parse(await f.text());
+      if (!Array.isArray(data.items)) throw new Error();
+      const cats = Array.isArray(data.categories) ? data.categories : [];
+      for (const d of DEFAULT_CATEGORIES) if (!cats.some(c => c.id === d.id)) cats.push({ ...d });
+      store.categories = cats;
+      store.items = data.items.map(i => ({ id: i.id || uid(), name: i.name || "", categoryID: i.categoryID || "other", quantity: i.quantity || "", note: i.note || "", isLow: !!i.isLow, added: i.added || "" })).filter(i => i.name);
+      render();
+      toast(`Restored ${store.items.length} items`);
+    } catch { toast("That file isn't a kitchen backup"); }
+  };
+
+  // ---------- Overlays ----------
+  function openOverlay(id) { $(id).classList.add("open"); document.body.style.overflow = "hidden"; }
+  function closeOverlay(id) { $(id).classList.remove("open"); if (!document.querySelector(".overlay.open")) document.body.style.overflow = ""; }
+  document.querySelectorAll(".overlay").forEach(o => {
+    o.addEventListener("click", e => { if (e.target === o || e.target.closest("[data-close]")) closeOverlay(o.id); });
+  });
+  document.addEventListener("keydown", e => {
+    if (e.key === "Escape") { const open = [...document.querySelectorAll(".overlay.open")].pop(); if (open) closeOverlay(open.id); closeMenu(); }
+  });
+  let toastTimer;
+  function toast(msg) { const t = $("toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove("show"), 1800); }
+  const autosize = ta => { ta.style.height = "auto"; ta.style.height = Math.min(ta.scrollHeight, 200) + "px"; };
+
+  // ---------- Add sheet ----------
+  function fillCategorySelect(sel, withAuto, value) {
+    sel.innerHTML = (withAuto ? `<option value="auto">Automatic</option>` : "") +
+      store.categories.map(c => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join("");
+    sel.value = value;
+  }
+  $("stapleCat").innerHTML = DEFAULT_CATEGORIES.map(c => `<option value="${c.id}">${esc(c.name)}</option>`).join("");
+  $("stapleCat").value = "spices";
+
+  function openAdd() {
+    fillCategorySelect($("addCat"), true, "auto");
+    $("addText").value = ""; $("addQty").value = "";
+    $("addMsgWrap").classList.add("hidden");
+    updateAddForm(); renderChips();
+    openOverlay("addSheet");
+    setTimeout(() => $("addText").focus(), 50);
+  }
+  function updateAddForm() {
+    const n = parse($("addText").value).length;
+    $("addQtyRow").classList.toggle("hidden", n > 1);
+    $("addGo").textContent = n > 1 ? `Add ${n} Items` : "Add Item";
+    $("addGo").disabled = n === 0;
+    autosize($("addText"));
+  }
+  function showAddMsg(msg) { $("addMsg").textContent = msg; $("addMsgWrap").classList.toggle("hidden", !msg); }
+  function renderChips() {
+    const cat = $("stapleCat").value;
+    $("chips").innerHTML = (STAPLES[cat] || []).map(n => {
+      const h = has(n);
+      return `<button class="chip ${h ? "have" : ""}" data-name="${esc(n)}" ${h ? "disabled" : ""}>${h ? "✓" : "+"} ${esc(n)}</button>`;
+    }).join("");
+    $("chips").querySelectorAll(".chip").forEach(b => b.onclick = () => {
+      const r = addEntries([{ name: b.dataset.name, quantity: "" }], cat);
+      if (r.added) showAddMsg(`Added ${b.dataset.name}`);
+      renderChips(); render();
+    });
+  }
+  function addTyped() {
+    const list = parse($("addText").value);
+    if (!list.length) return;
+    const cat = $("addCat").value;
+    const r = addEntries(list, cat === "auto" ? null : cat, list.length === 1 ? $("addQty").value.trim() : "");
+    const parts = [];
+    if (r.added) parts.push(`Added ${r.added} item${r.added === 1 ? "" : "s"}.`);
+    if (r.duplicates.length) parts.push(`Already had: ${r.duplicates.slice(0, 3).join(", ")}${r.duplicates.length > 3 ? "…" : ""}.`);
+    showAddMsg(parts.join(" "));
+    $("addText").value = ""; $("addQty").value = "";
+    updateAddForm(); renderChips(); render();
+    $("addText").focus();
+  }
+  $("addBtn").onclick = openAdd;
+  $("addText").oninput = updateAddForm;
+  $("addText").onkeydown = e => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); addTyped(); } };
+  $("addQty").onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); addTyped(); } };
+  $("addGo").onclick = addTyped;
+  $("stapleCat").onchange = renderChips;
+
+  // ---------- Edit sheet ----------
+  function openEdit(id) {
+    const i = store.items.find(x => x.id === id);
+    if (!i) return;
+    state.editingID = id;
+    $("editName").value = i.name; $("editQty").value = i.quantity; $("editNote").value = i.note;
+    $("editLow").checked = i.isLow;
+    fillCategorySelect($("editCat"), false, category(i.categoryID).id);
+    $("newCat").value = ""; $("newCatGo").disabled = true;
+    $("editSave").disabled = false;
+    openOverlay("editSheet");
+  }
+  $("editName").oninput = () => { $("editSave").disabled = !$("editName").value.trim(); };
+  $("newCat").oninput = () => { $("newCatGo").disabled = !$("newCat").value.trim(); };
+  $("newCat").onkeydown = e => { if (e.key === "Enter" && $("newCat").value.trim()) $("newCatGo").click(); };
+  $("newCatGo").onclick = () => {
+    const id = addCategory($("newCat").value);
+    fillCategorySelect($("editCat"), false, id);
+    $("newCat").value = ""; $("newCatGo").disabled = true;
+  };
+  $("editSave").onclick = () => {
+    const i = store.items.find(x => x.id === state.editingID);
+    const name = $("editName").value.trim();
+    if (!i || !name) return;
+    Object.assign(i, { name, quantity: $("editQty").value.trim(), note: $("editNote").value.trim(), isLow: $("editLow").checked, categoryID: $("editCat").value });
+    closeOverlay("editSheet"); render();
+  };
+  ["editName", "editQty", "editNote"].forEach(id => $(id).addEventListener("keydown", e => { if (e.key === "Enter") $("editSave").click(); }));
+  $("editDelete").onclick = () => { deleteItem(state.editingID); closeOverlay("editSheet"); };
+
+  // ---------- Ask AI sheet ----------
+  const AI_REQUESTS = [
+    { id: "missing", title: "What am I missing?", prompt: "Below is everything currently in my kitchen. Compared with a well-stocked home kitchen, which staples am I missing? Group them by category and star the 10 most useful to buy first. Items marked (running low) are almost out." },
+    { id: "cook", title: "What can I cook?", prompt: "Below is everything currently in my kitchen. Suggest 5 meals I can make mostly from what I already have. For each one, list the ingredients I have, anything I'd need to buy, and short steps." },
+    { id: "week", title: "Plan a week + grocery list", prompt: "Below is everything currently in my kitchen. Plan 5 dinners for this week that use up what I have, then give me one combined grocery list of what to buy, grouped by store section. Include anything marked (running low)." },
+    { id: "spices", title: "Spice gaps by cuisine", prompt: "Below is everything currently in my kitchen. Look at my spices and seasonings and tell me which cuisines I'm well set up for, and which spices I'd need to add to cook Mexican, Indian, Thai, Italian and Middle Eastern food." },
+    { id: "listOnly", title: "Just the list", prompt: "" },
+    { id: "custom", title: "My own question", prompt: "" }
+  ];
+  $("aiReq").innerHTML = AI_REQUESTS.map(r => `<option value="${r.id}">${esc(r.title)}</option>`).join("");
+  $("aiReq").value = "missing";
+
+  const aiText = () => {
+    const r = AI_REQUESTS.find(x => x.id === $("aiReq").value);
+    return exportText(r.id === "custom" ? $("aiCustom").value : r.prompt);
+  };
+  function setCopied(c) { $("aiCopy").innerHTML = (c ? ICON.check : ICON.copy) + (c ? "Copied" : "Copy to Clipboard"); }
+  function updateAI() {
+    $("aiCustomRow").classList.toggle("hidden", $("aiReq").value !== "custom");
+    $("aiPreview").textContent = aiText();
+    setCopied(false);
+    autosize($("aiCustom"));
+  }
+  async function copyText() {
+    const text = aiText();
+    try { await navigator.clipboard.writeText(text); }
+    catch {
+      const ta = document.createElement("textarea");
+      ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand("copy"); } catch {}
+      ta.remove();
+    }
+    setCopied(true);
+  }
+  function openIn(base) {
+    const text = aiText();
+    // Very long lists can exceed URL limits; then rely on the clipboard only.
+    const url = text.length < 6000 ? `${base}?q=${encodeURIComponent(text)}` : base;
+    window.open(url, "_blank", "noopener");
+    copyText();
+  }
+  $("aiBtn").onclick = () => { updateAI(); openOverlay("aiSheet"); };
+  $("aiReq").onchange = updateAI;
+  $("aiCustom").oninput = updateAI;
+  $("aiCopy").onclick = copyText;
+  $("aiGPT").onclick = () => openIn("https://chatgpt.com/");
+  $("aiClaude").onclick = () => openIn("https://claude.ai/new");
+  $("aiShare").onclick = async () => {
+    if (navigator.share) { try { await navigator.share({ text: aiText() }); } catch {} }
+    else { await copyText(); toast("Sharing isn't available here, so the text was copied"); }
+  };
+
+  // ---------- Search ----------
+  $("search").oninput = e => { state.search = e.target.value; render(); };
+
+  render();
+})();
+</script>
+</body>
+</html>

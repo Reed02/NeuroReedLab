@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Visual Page Editor</title>
+<link rel="stylesheet" href="css/editor.css">
+</head>
+<body>
+
+<!-- ============================== Top toolbar ============================== -->
+<div id="topbar">
+  <h1>Page Editor</h1>
+  <div class="filebtn"><label title="Works in every browser. Read-only — export a ZIP when you're done.">📂 Open Folder<input type="file" id="folderInput" webkitdirectory multiple></label></div>
+  <button id="openFolderEditBtn" title="Open a folder with write access — saving updates the files in place (Chrome/Edge)">📁 Open + Save Access</button>
+  <div class="filebtn"><label title="Add individual files to the project">+ File<input type="file" id="fileInput" multiple></label></div>
+  <button id="newFileBtn" disabled>+ New File</button>
+  <span class="sep"></span>
+  <button id="navToolbarBtn" class="btn-accent" title="Create, detect, and edit navbars for this project">🧭 Navigation</button>
+  <button id="linkFilesToolbarBtn" title="Link CSS and JS files to the open page" disabled>🔗 Link Files</button>
+  <button id="validateBtn" title="Check for broken links, missing files and nav issues before exporting" disabled>✓ Validate</button>
+  <span class="sep"></span>
+  <button id="editToggle" disabled>🔗 Browse Mode</button>
+  <div class="spacer"></div>
+  <span class="status" id="statusText">No files loaded — open a folder to start</span>
+  <span id="dirtyBadge" class="badge" style="display:none;"></span>
+  <button id="helpBtn" title="Help & reference">? Help</button>
+  <button id="saveBtn" class="btn-primary" disabled title="Save or export (Ctrl/Cmd+S)">💾 Save / Export…</button>
+</div>
+
+<div id="main">
+  <!-- ============================== File tree ============================== -->
+  <div id="fileTree">
+    <div id="fileTreeHead">
+      <span class="dim small">Files</span>
+      <span id="fileTreeBreadcrumb">No file open</span>
+    </div>
+    <div id="fileTreeList"><div class="tree-empty">No files yet. Open a folder or add files to get started.</div></div>
+  </div>
+
+  <!-- ============================== Editor ============================== -->
+  <div id="editorArea">
+    <div id="editorTabs">
+      <span class="curFile" id="curFileLabel">No file open</span>
+      <button class="modeBtn active" id="tabVisual" disabled>Visual</button>
+      <button class="modeBtn" id="tabCode" disabled>Code</button>
+      <button id="undoBtn" disabled title="Undo (Ctrl/Cmd+Z)">↶ Undo</button>
+      <button id="redoBtn" disabled title="Redo (Ctrl/Cmd+Shift+Z)">↷ Redo</button>
+      <button id="widthDesktopBtn" class="widthBtn toggled" title="Full width">Desktop</button>
+      <button id="widthTabletBtn" class="widthBtn" title="768px">Tablet</button>
+      <button id="widthMobileBtn" class="widthBtn" title="375px">Mobile</button>
+      <div class="spacer"></div>
+      <button id="deleteFileBtn" disabled>Delete File</button>
+    </div>
+
+    <div id="stage">
+      <div id="placeholder">
+        <div class="welcome">
+          <h2>Welcome to Visual Page Editor</h2>
+          <p class="dim">Edit your HTML, CSS and JS files visually — click to select elements, adjust styles, manage navbars, and save straight back to your project folder.</p>
+          <div class="gs-steps">
+            <div class="gs-step"><div class="gs-num">1</div><div>
+              <strong>Open your project folder</strong>
+              <p>Click <kbd>📁 Open + Save Access</kbd> to open your site's folder with write access, so saving updates your files directly (Chrome/Edge). In Firefox/Safari use <kbd>📂 Open Folder</kbd> and export a ZIP when you're done.</p>
+            </div></div>
+            <div class="gs-step"><div class="gs-num">2</div><div>
+              <strong>Click an HTML file in the file tree</strong>
+              <p>Click any <span class="accent">◆ .html</span> file. <strong>Visual</strong> shows the rendered page with its CSS, JS and images; <strong>Code</strong> shows its source.</p>
+            </div></div>
+            <div class="gs-step"><div class="gs-num">3</div><div>
+              <strong>Switch between Browse and Edit mode</strong>
+              <p><kbd>🔗 Browse Mode</kbd> — links in the preview take you to other pages in your project.<br>
+              <kbd>✏️ Edit Mode: On</kbd> — click any element to select it. A toolbar appears with Edit text, Edit link, Replace image, Parent, Copy, Move, Duplicate and Delete; the right sidebar has all style controls.<br>
+              <strong>Right-click a word</strong> in Edit Mode to add a definition — on the live site the word becomes clickable and opens your definition and links.</p>
+            </div></div>
+            <div class="gs-step"><div class="gs-num">4</div><div>
+              <strong>Edit your navbar</strong>
+              <p>Click <kbd>🧭 Navigation</kbd> anytime. It finds both HTML navs and JS nav files like <code>nav.js</code>. Changing a JS nav file updates every page that loads it.</p>
+            </div></div>
+            <div class="gs-step"><div class="gs-num">5</div><div>
+              <strong>Save your changes</strong>
+              <p>Files with unsaved changes get a <span class="accent">●</span>. Press <kbd>Ctrl/Cmd+S</kbd> or click <kbd>💾 Save / Export…</kbd>. With save access, <strong>Save All Changes to Folder</strong> writes every changed file back; otherwise download a ZIP. If the tab closes by accident, re-open the folder to restore unsaved work.</p>
+            </div></div>
+          </div>
+          <div class="tips">
+            <strong>Quick tips:</strong>
+            <ul>
+              <li>Hover any button for a tooltip.</li>
+              <li><kbd>Ctrl/Cmd+Z</kbd> undoes, <kbd>Ctrl/Cmd+Shift+Z</kbd> redoes — per file, 50 steps.</li>
+              <li><strong>Desktop / Tablet / Mobile</strong> resize the preview.</li>
+              <li><kbd>+ New File</kbd> with a name like <code>about.html</code> makes a page with your CSS/JS (and nav.js) already linked.</li>
+              <li><kbd>? Help</kbd> has the full reference.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+      <div id="frameWrap"><iframe id="previewFrame" title="Page preview"></iframe></div>
+    </div>
+
+    <div id="visualPane"></div>
+
+    <div id="codePane">
+      <div id="codePaneBar"><span class="hint" id="codePaneHint"></span></div>
+      <textarea id="codeTextarea" spellcheck="false"></textarea>
+    </div>
+  </div>
+
+  <!-- ============================== Sidebar ============================== -->
+  <div id="sidebar">
+    <div id="quickStart">
+      <button id="quickStartToggle">⚡ Quick Start ▸</button>
+      <div id="quickStartContent" hidden>
+        <ol>
+          <li>Click <strong>📁 Open + Save Access</strong> to open your project folder</li>
+          <li>Click an <strong>HTML file</strong> in the file tree to preview it</li>
+          <li>Click <strong>🧭 Navigation</strong> to detect and edit your navbar</li>
+          <li>Toggle <strong>✏️ Edit Mode</strong> to click and style any element</li>
+          <li>Click <strong>✓ Validate</strong>, then <strong>💾 Save</strong> (or Ctrl/Cmd+S)</li>
+        </ol>
+        <hr>
+        <strong>Browse Mode</strong> — click links to move around the site<br>
+        <strong>Edit Mode</strong> — click any element to style, move, or edit it<br>
+        <strong>CSS/JS files</strong> — color pickers and sliders in the Visual tab
+      </div>
+    </div>
+
+    <div class="sidebar-section-head">📁 Project</div>
+    <div id="navDetectBanner" class="banner" style="display:none;">
+      <span id="navDetectBannerText"></span>
+      <button id="navDetectBannerEdit" class="small">Edit</button>
+    </div>
+    <div class="toolgroup">
+      <button id="navbarBtn" class="bold" disabled>🧭 Build / Edit Navbar…</button>
+      <button id="linkFilesBtn" disabled>🔗 Link CSS / JS to this page…</button>
+    </div>
+    <div class="hint small">Link Files attaches stylesheets and scripts to the current HTML page.</div>
+
+    <div class="sidebar-section-head mt">📄 Current Page</div>
+    <div id="selInfo">Nothing selected — turn on Edit Mode and click an element</div>
+    <div id="selNote" class="warnNote" style="display:none;"></div>
+
+    <div id="styleControls" style="display:none;">
+      <div class="vgroup-title">Text</div>
+      <div class="stylerow">
+        <select id="styleFontFamily">
+          <option value="">Default font</option>
+          <option value="Arial, Helvetica, sans-serif">Arial</option>
+          <option value="'Helvetica Neue', Helvetica, sans-serif">Helvetica</option>
+          <option value="Georgia, serif">Georgia</option>
+          <option value="'Times New Roman', Times, serif">Times New Roman</option>
+          <option value="'Courier New', Courier, monospace">Courier New</option>
+          <option value="Verdana, Geneva, sans-serif">Verdana</option>
+          <option value="'Trebuchet MS', sans-serif">Trebuchet MS</option>
+          <option value="system-ui, sans-serif">System UI</option>
+          <option value="'JetBrains Mono', monospace">Mono (JetBrains)</option>
+        </select>
+      </div>
+      <div class="stylerow"><span class="prop">Size</span><input type="range" id="styleFontSize" min="8" max="96" step="1"><span class="valOut" id="styleFontSizeOut">--</span></div>
+      <div class="stylerow">
+        <span class="prop">Color</span><input type="color" id="styleColor">
+        <span class="prop narrow">BG</span><input type="color" id="styleBgColor">
+        <button id="styleBgClearBtn" title="Remove background color">✕</button>
+      </div>
+      <div class="stylerow">
+        <button id="styleBoldBtn" title="Bold"><b>B</b></button>
+        <button id="styleItalicBtn" title="Italic"><i>I</i></button>
+        <button id="styleUnderlineBtn" title="Underline"><u>U</u></button>
+      </div>
+      <div class="stylerow">
+        <span class="prop">Align</span>
+        <button id="alignLeftBtn" title="Align left">⟸</button>
+        <button id="alignCenterBtn" title="Align center">↔</button>
+        <button id="alignRightBtn" title="Align right">⟹</button>
+        <button id="alignJustifyBtn" title="Justify">≡</button>
+      </div>
+
+      <div class="vgroup-title">Spacing</div>
+      <div class="stylerow"><span class="prop">Margin</span><input type="range" id="styleMargin" min="0" max="100"><span class="valOut" id="styleMarginOut"></span></div>
+      <div class="stylerow"><span class="prop">Padding</span><input type="range" id="stylePadding" min="0" max="100"><span class="valOut" id="stylePaddingOut"></span></div>
+      <div class="stylerow"><span class="prop">Item gap</span><input type="range" id="styleGap" min="0" max="120"><span class="valOut" id="styleGapOut"></span></div>
+
+      <div class="vgroup-title">Size</div>
+      <div class="sizeRow"><span class="prop">Width</span><input type="range" id="styleWidthSlider" min="0" max="1200" step="1"><input type="text" id="styleWidth" placeholder="auto"><span class="computed" id="styleWidthComputed"></span></div>
+      <div class="sizeRow"><span class="prop">Height</span><input type="range" id="styleHeightSlider" min="0" max="800" step="1"><input type="text" id="styleHeight" placeholder="auto"><span class="computed" id="styleHeightComputed"></span></div>
+      <div class="stylerow"><button id="styleSizeResetBtn">Reset size to auto</button><button id="styleSizeFullBtn">Full width</button></div>
+
+      <div class="vgroup-title">Position &amp; Move</div>
+      <div class="stylerow">
+        <span class="prop">Type</span>
+        <select id="stylePosition">
+          <option value="static">Static — normal page flow</option>
+          <option value="relative">Relative — nudge from normal spot</option>
+          <option value="absolute">Absolute — exact spot on page (draggable)</option>
+          <option value="fixed">Fixed — stays on screen while scrolling</option>
+          <option value="sticky">Sticky — scrolls then locks in place</option>
+        </select>
+      </div>
+      <div id="posOffsetGroup" style="display:none;">
+        <div class="sizeRow"><span class="prop">Top</span><input type="range" id="styleTopSlider" min="-200" max="2000" step="1"><input type="text" id="styleTop" placeholder="auto"></div>
+        <div class="sizeRow"><span class="prop">Left</span><input type="range" id="styleLeftSlider" min="-200" max="2000" step="1"><input type="text" id="styleLeft" placeholder="auto"></div>
+        <div class="sizeRow"><span class="prop">Right</span><input type="range" id="styleRightSlider" min="-200" max="2000" step="1"><input type="text" id="styleRight" placeholder="auto"></div>
+        <div class="sizeRow"><span class="prop">Bottom</span><input type="range" id="styleBottomSlider" min="-200" max="2000" step="1"><input type="text" id="styleBottom" placeholder="auto"></div>
+        <div class="stylerow"><span class="prop">Z-index</span><input type="range" id="styleZIndex" min="-10" max="100"><span class="valOut" id="styleZIndexOut"></span></div>
+        <div class="stylerow"><button id="styleCenterAbsoluteBtn">Center on page</button><button id="styleResetPositionBtn">Clear offsets</button></div>
+        <p class="hint">Drag the element directly in the canvas while Absolute/Fixed is set.</p>
+      </div>
+
+      <div class="vgroup-title">Border &amp; Shape</div>
+      <div class="stylerow">
+        <span class="prop">Sides</span>
+        <button id="borderTopBtn" title="Top border">Top</button>
+        <button id="borderRightBtn" title="Right border">Right</button>
+        <button id="borderBottomBtn" title="Bottom border">Bottom</button>
+        <button id="borderLeftBtn" title="Left border">Left</button>
+      </div>
+      <p class="hint">Click a side to turn its border on/off. Thickness, style and color apply to the sides that are on.</p>
+      <div class="stylerow"><span class="prop">Thickness</span><input type="range" id="styleBorderWidth" min="0" max="20"><span class="valOut" id="styleBorderWidthOut"></span></div>
+      <div class="stylerow">
+        <span class="prop">Style</span>
+        <select id="styleBorderStyle">
+          <option value="solid">Solid</option><option value="dashed">Dashed</option><option value="dotted">Dotted</option>
+          <option value="double">Double</option><option value="none">None</option>
+        </select>
+        <input type="color" id="styleBorderColor">
+      </div>
+      <div class="stylerow"><span class="prop">Roundness</span><input type="range" id="styleRadius" min="0" max="100"><span class="valOut" id="styleRadiusOut"></span></div>
+      <p class="hint">Tip: high roundness + extra horizontal padding turns square nav buttons into pills.</p>
+
+      <div id="listGroup" style="display:none;">
+        <div class="vgroup-title">List style</div>
+        <div class="stylerow">
+          <select id="styleListType">
+            <option value="disc">• Disc (bullet)</option><option value="circle">○ Circle</option><option value="square">▪ Square</option>
+            <option value="decimal">1. Decimal</option><option value="lower-roman">i. Lower roman</option><option value="upper-roman">I. Upper roman</option>
+            <option value="lower-alpha">a. Lower alpha</option><option value="upper-alpha">A. Upper alpha</option><option value="none">None</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="imageGroup" style="display:none;">
+        <div class="vgroup-title">Image</div>
+        <div class="stylerow"><span class="prop">Width</span><input type="range" id="styleImgWidth" min="10" max="100"><span class="valOut" id="styleImgWidthOut"></span></div>
+        <div class="stylerow"><button id="imgAlignLeftBtn">Left</button><button id="imgAlignCenterBtn">Center</button><button id="imgAlignRightBtn">Right</button><button id="imgResetBtn">Reset</button></div>
+        <div class="stylerow"><button id="imgAddHeaderBtn">+ Header text</button><button id="imgAddFooterBtn">+ Caption</button></div>
+        <div class="stylerow"><button id="imgRemoveHeaderBtn">Remove header</button><button id="imgRemoveFooterBtn">Remove caption</button></div>
+      </div>
+
+      <div id="navGroup" style="display:none;">
+        <div class="vgroup-title">Navigation (this item)</div>
+        <p class="hint">These apply only to the selected nav item — <span id="navGroupSelLabel" class="accent"></span> — not the whole navbar.</p>
+        <div class="toolgroup">
+          <button id="makeDropdownBtn">+ Add Dropdown to This Item</button>
+          <button id="addDropdownItemBtn" style="display:none;">+ Add Item to This Dropdown</button>
+        </div>
+        <p class="hint">Once a dropdown exists, click a link inside it to edit it, or use Duplicate/Delete/Move in its toolbar.</p>
+      </div>
+
+      <div class="vgroup-title">Clean up</div>
+      <div class="toolgroup">
+        <button id="styleToCssBtn" disabled title="Turn this element's own styles into a CSS class rule in a stylesheet">🧹 Move styles to stylesheet…</button>
+      </div>
+      <p class="hint">Changes above are saved on the element itself. This moves them into a reusable CSS class instead.</p>
+    </div>
+
+    <div class="sidebar-section-head mt">✏️ Insert</div>
+    <div class="toolgroup">
+      <button id="insertTextBtn" disabled>+ Text block</button>
+      <button id="insertImageBtn" disabled>+ Image</button>
+      <button id="insertLinkBtn" disabled>+ Link</button>
+      <button id="insertBulletListBtn" disabled>+ Bulleted list</button>
+      <button id="insertNumberListBtn" disabled>+ Numbered list</button>
+    </div>
+    <div class="sidebar-section-head mt">📋 Clipboard</div>
+    <div id="clipboardStatus" class="hint small">Nothing copied yet — select an element and click Copy in its toolbar.</div>
+    <div class="toolgroup">
+      <button id="pasteAfterBtn" disabled>Paste after selected</button>
+      <button id="pasteTopBtn" disabled>Paste at top of page</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============================== Floating UI ============================== -->
+<div id="floatToolbar"></div>
+<div id="defContextMenu"></div>
+<div id="defPanel">
+  <div class="defResize"></div>
+  <div class="defHead"><h3>📖 Definition</h3><button id="defCloseBtn" title="Close">✕</button></div>
+  <div class="defBody">
+    <label>Term</label>
+    <input type="text" id="defTermInput" placeholder="e.g. EEG">
+    <label>Definition</label>
+    <textarea id="defTextInput" placeholder="Explain it in your own words..."></textarea>
+    <label>Links <span class="normalcase">(optional — for when it leads down a rabbit hole)</span></label>
+    <div id="defLinksList"></div>
+    <button id="defAddLinkBtn" class="full">+ Add link</button>
+    <p class="defHint">On the live site this word is underlined and clickable — visitors click it to open this definition and its links.</p>
+  </div>
+  <div class="defFoot">
+    <button id="defRemoveBtn" class="danger" style="display:none;">Remove highlight</button>
+    <div class="spacer"></div>
+    <button id="defCancelBtn">Cancel</button>
+    <button id="defSaveBtn" class="btn-primary">Save</button>
+  </div>
+</div>
+
+<!-- ============================== Modals ============================== -->
+<div id="validatePanel" class="modalOverlay">
+  <div class="box wide scroll">
+    <h3>Project Validation</h3>
+    <div id="validateResults"></div>
+    <div class="row">
+      <button id="validateCloseBtn">Close</button>
+      <button id="validateExportBtn" class="btn-primary">Export anyway (ZIP)</button>
+    </div>
+  </div>
+</div>
+
+<div id="linkFilesPanel" class="modalOverlay">
+  <div class="box">
+    <h3>Link CSS / JS files to this page</h3>
+    <p class="note">Check a file to add a &lt;link&gt;/&lt;script&gt; tag for it; uncheck to remove it. Applies to <span id="linkFilesCurName" class="accent"></span>.</p>
+    <div id="linkFilesList" class="scrollList"></div>
+    <div class="row">
+      <button id="linkFilesCancelBtn">Close</button>
+      <button id="linkFilesApplyBtn" class="btn-primary">Apply</button>
+    </div>
+  </div>
+</div>
+
+<div id="navbarPanel" class="modalOverlay">
+  <div class="box wider scroll">
+    <div class="boxHead">
+      <h3>Navbar Manager</h3>
+      <button id="navHelpToggle" class="small">? What is a navbar?</button>
+    </div>
+    <div id="navHelpBox" class="infoBox" style="display:none;">
+      A <strong>navbar</strong> is the menu at the top of every page with links to your other pages. This tool handles two kinds:<br>
+      <strong class="accent">① HTML nav</strong> — written inside each page as a <code>&lt;nav&gt;</code>. Easy to see, but every page is updated separately.<br>
+      <strong class="accent">② JS nav file</strong> — a script (like <code>js/nav.js</code>) that holds the navbar and <em>injects</em> it into every page that loads it. Change it once, it updates everywhere.
+    </div>
+    <div class="navStep">
+      <div class="navStepHead"><span class="navStepNum">1</span><span>Navbars found in this project</span><button id="navScanBtn" class="small push">Scan / Refresh</button></div>
+      <div id="navDetectedList"><p class="hint">Click "Scan / Refresh" to detect navbars.</p></div>
+    </div>
+    <div class="navStep" id="navEditStep" style="display:none;">
+      <div class="navStepHead"><span class="navStepNum">2</span><span id="navEditStepTitle">Editing nav items</span></div>
+      <p id="navbarSubtitle" class="note"></p>
+      <div id="navbarList" class="scrollList"></div>
+      <button id="navbarAddCustomBtn" class="full">+ Add a link to the navbar</button>
+      <p class="hint small">Check the box to include a link. Edit its label, pick a project page or type a URL, and use ↑/↓ to reorder.</p>
+      <div class="row">
+        <button id="navbarCancelBtn">Close without saving</button>
+        <button id="navbarApplyBtn" class="btn-primary">Save navbar changes</button>
+      </div>
+    </div>
+    <div class="navStep">
+      <div class="navStepHead"><span class="navStepNum dimmed">3</span><span>Create a new JS nav file</span></div>
+      <p class="hint small">Creates a <code>nav.js</code>-style file linking all your pages. Then use <strong>Link CSS / JS</strong> on each page to attach it.</p>
+      <div class="inline">
+        <input type="text" id="navNewJsPath" class="input" value="js/nav.js" placeholder="e.g. js/nav.js">
+        <button id="navSrcNewJsBtn">Create file</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="dropdownItemPanel" class="modalOverlay">
+  <div class="box">
+    <h3>Add item to this dropdown</h3>
+    <p class="note">Adding a link inside the dropdown on <span id="dropdownItemTarget" class="accent"></span>.</p>
+    <label>Label text</label>
+    <input type="text" id="dropdownItemLabel" placeholder="e.g. Sub Page">
+    <label>Links to</label>
+    <select id="dropdownItemPageSelect" class="input"></select>
+    <div class="row">
+      <button id="dropdownItemCancelBtn">Close</button>
+      <button id="dropdownItemAddBtn" class="btn-primary">+ Add Item</button>
+    </div>
+  </div>
+</div>
+
+<div id="newFilePanel" class="modalOverlay">
+  <div class="box">
+    <h3>Create a New File</h3>
+    <p class="note" id="newFileContextNote"></p>
+    <label>Folder</label>
+    <select id="newFileFolderSelect" class="input"></select>
+    <div id="newFileCustomFolderWrap" style="display:none;">
+      <label>New folder name</label>
+      <input type="text" id="newFileCustomFolder" placeholder="e.g. blog, css, images/icons">
+    </div>
+    <label>File name</label>
+    <input type="text" id="newFileNameInput" placeholder="e.g. about.html, style.css, main.js">
+    <div id="newFilePathPreview" class="pathPreview">→ (enter a file name above)</div>
+    <p id="newFileWarn" class="note warnText" style="display:none;"></p>
+    <div class="row">
+      <button id="newFileCancelBtn">Cancel</button>
+      <button id="newFileCreateBtn" class="btn-primary">Create File</button>
+    </div>
+  </div>
+</div>
+
+<div id="savePanel" class="modalOverlay">
+  <div class="box">
+    <h3>Save / Export</h3>
+    <div id="folderAccessBanner" class="banner" style="display:none;">
+      ✓ Folder access granted — <span id="folderAccessName"></span><br>
+      <span class="dim">Changes save straight back to your folder. Files you deleted in the editor are removed too.</span>
+    </div>
+    <div id="noFolderAccessBanner" class="infoBox">
+      No folder access. Use <strong>📁 Open + Save Access</strong> (Chrome/Edge) so saves update files in place — or use the export options below.
+    </div>
+    <div class="row left" id="saveAllToFolderRow" style="display:none;">
+      <button id="saveAllToFolderBtn" class="btn-primary grow">💾 Save All Changes to Folder</button>
+      <button id="saveCurrentToFolderBtn" class="grow">Save This File to Folder</button>
+    </div>
+    <hr>
+    <label>Download the current file (optionally renamed)</label>
+    <input type="text" id="saveFileName">
+    <div class="row">
+      <button id="saveCurrentSameBtn">Download This File</button>
+      <button id="saveCurrentAsBtn">Download As…</button>
+    </div>
+    <label>Export the entire project as a ZIP</label>
+    <div class="row left">
+      <button id="saveAllZipBtn" class="grow">Download as ZIP</button>
+    </div>
+    <div class="row"><button id="saveCancelBtn">Close</button></div>
+  </div>
+</div>
+
+<div id="helpModal" class="modalOverlay">
+  <div class="box help">
+    <div class="hdr">
+      <h3>Visual Page Editor — Help &amp; Reference</h3>
+      <button id="helpCloseBtn">✕ Close</button>
+    </div>
+    <div id="helpTabs">
+      <button class="active" data-tab="start">Getting Started</button>
+      <button data-tab="editing">Editing</button>
+      <button data-tab="styles">Styles &amp; Layout</button>
+      <button data-tab="navbar">Navbar</button>
+      <button data-tab="saving">Saving</button>
+    </div>
+    <div id="helpBody">
+      <div data-panel="start">
+        <h4>1 — Open your project</h4><ul>
+          <li><span class="hl">📁 Open + Save Access</span> (Chrome/Edge) — opens your folder with write access so saving updates files directly.</li>
+          <li><span class="hl">📂 Open Folder</span> — works in every browser; export a ZIP to save.</li>
+          <li><span class="hl">+ File</span> — add individual files.</li></ul>
+        <h4>2 — Open a page</h4><ul>
+          <li>Click any <code>◆ .html</code> file. Visual renders it with its CSS, JS, images and fonts; Code shows the source.</li></ul>
+        <h4>3 — Browse vs Edit mode</h4><ul>
+          <li><code>🔗 Browse Mode</code> — links move between pages in your project, like a real browser.</li>
+          <li><code>✏️ Edit Mode</code> — click any element to select it; use the floating toolbar and right sidebar to change it.</li></ul>
+        <h4>4 — Responsive preview</h4><ul><li>Desktop / Tablet / Mobile resize the preview.</li></ul>
+        <h4>5 — Undo / Redo</h4><ul><li><kbd>Ctrl/Cmd+Z</kbd> undo, <kbd>Ctrl/Cmd+Shift+Z</kbd> (or <kbd>Ctrl+Y</kbd>) redo. Per file, up to 50 steps. A whole slider drag counts as one step.</li></ul>
+      </div>
+      <div data-panel="editing" hidden>
+        <h4>Selecting elements</h4><ul>
+          <li>Turn on Edit Mode and click anything — heading, image, link, nav item…</li>
+          <li>A teal outline and floating toolbar appear; the sidebar shows style controls. <strong>⬑ Parent</strong> selects the surrounding element.</li>
+          <li>An <span class="hl">orange</span> outline means that part is created by a script (like nav.js) — edit the script instead, since changes there aren't saved.</li></ul>
+        <h4>Floating toolbar</h4><ul>
+          <li><strong>Edit text</strong> — type directly on the page. Click elsewhere when done.</li>
+          <li><strong>Edit link</strong> — pick a project page or type any URL.</li>
+          <li><strong>Replace image</strong> — pick an image; it's added to your project as a real file.</li>
+          <li><strong>Copy</strong> — then open another page and Paste from the sidebar.</li>
+          <li><strong>Move up / down</strong>, <strong>Duplicate</strong>, <strong>Delete</strong> (Ctrl/Cmd+Z to undo).</li></ul>
+        <h4>Drag to reorder</h4><ul>
+          <li>Select an element, then drag it onto another element.</li>
+          <li>Absolute/Fixed elements can be dragged anywhere on the page.</li></ul>
+        <h4>Insert</h4><ul><li>Select an element, then use the sidebar's Insert section to add text, an image, a link, or a list after it.</li></ul>
+      </div>
+      <div data-panel="styles" hidden>
+        <h4>Text</h4><ul><li>Font, size, color, background (BG), bold/italic/underline, alignment.</li></ul>
+        <h4>Spacing</h4><ul>
+          <li><strong>Margin</strong> — space outside. <strong>Padding</strong> — space inside.</li>
+          <li><strong>Item gap</strong> — space between children (turns the element into a row if it isn't flex/grid yet).</li></ul>
+        <h4>Size &amp; position</h4><ul>
+          <li>Sliders for pixels + text fields for any CSS value (auto, 50%, 100vw…). "computed" shows the actual size.</li>
+          <li>Static, Relative, Absolute (draggable), Fixed, Sticky — with Top/Left/Right/Bottom and "Center on page".</li></ul>
+        <h4>Border &amp; shape</h4><ul><li>Toggle sides, then set thickness, style, color and roundness.</li></ul>
+        <h4>Move styles to stylesheet</h4><ul>
+          <li>Style changes are saved on the element itself (<code>style="…"</code>). <strong>🧹 Move styles to stylesheet</strong> turns them into a CSS class rule in a stylesheet and gives the element that class.</li></ul>
+        <h4>CSS &amp; JS visual editors</h4><ul>
+          <li>Open a .css file → Visual tab shows colors as pickers and sizes as sliders, with a live preview.</li>
+          <li>Open a .js file → Visual tab finds animation numbers and colors.</li></ul>
+      </div>
+      <div data-panel="navbar" hidden>
+        <h4>Two kinds of navbar</h4><ul>
+          <li><strong>HTML nav</strong> — inside each page. <strong>JS injector</strong> — a .js file (like nav.js) that adds the nav to every page that loads it.</li></ul>
+        <h4>Navbar Manager</h4><ul>
+          <li>Click <span class="hl">🧭 Navigation</span> — no file needs to be open. It scans automatically; click <strong>Edit</strong> on a result.</li>
+          <li>Each row is one link: include it, rename it, pick a page or type a URL, reorder with ↑/↓, remove with ✕. Dropdowns inside items are kept.</li>
+          <li><strong>Save navbar changes</strong> — for JS navs this rewrites the .js file and every page updates.</li></ul>
+        <h4>Dropdowns</h4><ul><li>In Edit Mode, select a nav item, then <strong>+ Add Dropdown</strong> in the sidebar.</li></ul>
+        <h4>Navbar on a new page</h4><ul>
+          <li><kbd>+ New File</kbd> adds the nav placeholders automatically if a nav.js exists — or use <strong>Link CSS / JS</strong> and check nav.js.</li>
+          <li>The editor also sets <code>window.SITE_BASE</code> to the right number of <code>../</code> for the page's folder, so one nav.js works from any page.</li></ul>
+      </div>
+      <div data-panel="saving" hidden>
+        <h4>Save to your folder (best)</h4><ul>
+          <li>Open with <span class="hl">📁 Open + Save Access</span>, then press <kbd>Ctrl/Cmd+S</kbd> or <span class="hl">💾 Save / Export…</span> → <strong>Save All Changes to Folder</strong>.</li>
+          <li>Only changed files are written. Files you deleted in the editor are removed from the folder. Chrome or Edge only.</li></ul>
+        <h4>Download as ZIP</h4><ul><li><span class="hl">💾 Save / Export…</span> → <strong>Download as ZIP</strong>, then unzip over your project folder. Works in every browser.</li></ul>
+        <h4>Unsaved changes</h4><ul>
+          <li>Changed files get a <span class="hl">●</span> and the toolbar shows how many are unsaved. The browser warns you before closing the tab.</li>
+          <li>Unsaved work is also kept in this browser as a backup: if the tab crashes, open the same folder again and you'll be offered to restore it.</li></ul>
+        <h4>What gets saved</h4><ul>
+          <li>Only your edits. Anything the page's own scripts add while it runs in the preview (a nav from nav.js, open menus, animation styles) is left out automatically.</li>
+          <li>CSS/JS edits go to their own files; images you add become files in your images folder.</li></ul>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="js/01-zip-and-file-model.js"></script>
+<script src="js/02-dom-refs.js"></script>
+<script src="js/03-import-and-file-tree.js"></script>
+<script src="js/04-canvas-editing.js"></script>
+<script src="js/05-style-panel.js"></script>
+<script src="js/06-css-js-visual-editors.js"></script>
+<script src="js/07-linking-and-navbar.js"></script>
+<script src="js/08-guards-toolbar-export.js"></script>
+<script src="js/09-definitions-feature.js"></script>
+<script src="js/10-site-templates.js"></script>
+</body>
+</html>

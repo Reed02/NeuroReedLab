@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Asset Photo Organizer</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<style>
+  :root{
+    --ink:#1b1f1c;
+    --paper:#f6f5f1;
+    --panel:#ffffff;
+    --line:#d8d5cc;
+    --accent:#2f6d4f;
+    --accent-dim:#e4efe8;
+    --amber:#a5691f;
+    --amber-dim:#f5ecdd;
+    --mono: 'IBM Plex Mono','SFMono-Regular',Consolas,monospace;
+    --sans: 'IBM Plex Sans','Inter',-apple-system,sans-serif;
+  }
+  @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap');
+  *{box-sizing:border-box;}
+  body{
+    margin:0; background:var(--paper); color:var(--ink);
+    font-family:var(--sans); line-height:1.4;
+  }
+  .wrap{max-width:1000px;margin:0 auto;padding:32px 24px 80px;}
+  header{border-bottom:2px solid var(--ink); padding-bottom:16px; margin-bottom:28px; display:flex; justify-content:space-between; align-items:flex-end; gap:16px; flex-wrap:wrap;}
+  h1{font-size:22px; margin:0 0 4px; letter-spacing:-0.01em;}
+  .eyebrow{font-family:var(--mono); font-size:11px; text-transform:uppercase; letter-spacing:0.12em; color:var(--accent); margin:0 0 6px;}
+  .sub{font-size:13px; color:#6b6a63; max-width:480px;}
+  .stepnum{font-family:var(--mono); font-size:12px; color:#8a897f; letter-spacing:0.08em;}
+
+  .panel{background:var(--panel); border:1px solid var(--line); border-radius:3px; padding:20px 22px; margin-bottom:20px;}
+  .panel h2{font-size:14px; margin:0 0 4px; display:flex; align-items:baseline; gap:8px;}
+  .panel .desc{font-size:12.5px; color:#6b6a63; margin:0 0 14px;}
+
+  .dropzone{
+    border:1.5px dashed var(--line); border-radius:3px; padding:22px;
+    text-align:center; cursor:pointer; font-size:13px; color:#6b6a63;
+    transition:border-color .15s, background .15s;
+  }
+  .dropzone:hover, .dropzone.drag{border-color:var(--accent); background:var(--accent-dim); color:var(--ink);}
+  .dropzone input{display:none;}
+  .filename{font-family:var(--mono); font-size:12px; margin-top:8px; color:var(--accent);}
+
+  table.taglist{width:100%; border-collapse:collapse; font-size:12.5px; margin-top:12px;}
+  table.taglist th{text-align:left; font-family:var(--mono); font-size:10.5px; text-transform:uppercase; letter-spacing:0.06em; color:#8a897f; border-bottom:1px solid var(--line); padding:6px 8px;}
+  table.taglist td{padding:6px 8px; border-bottom:1px solid #ece9e1; font-family:var(--mono);}
+
+  .btn{
+    font-family:var(--sans); font-weight:600; font-size:13px; padding:10px 18px;
+    border-radius:3px; border:1px solid var(--ink); background:var(--ink); color:var(--paper);
+    cursor:pointer; transition:opacity .15s;
+  }
+  .btn:hover{opacity:.85;}
+  .btn:disabled{opacity:.35; cursor:not-allowed;}
+  .btn.secondary{background:transparent; color:var(--ink);}
+
+  .tagcard{border:1px solid var(--line); border-radius:3px; margin-bottom:10px; overflow:hidden;}
+  .tagcard-head{
+    display:flex; align-items:center; justify-content:space-between;
+    padding:10px 14px; background:#efede6; cursor:pointer; user-select:none;
+  }
+  .tagcard-head .id{font-family:var(--mono); font-weight:600; font-size:13px;}
+  .tagcard-head .desc{font-size:12px; color:#6b6a63; margin-left:10px;}
+  .status-dots{display:flex; gap:5px; margin-left:auto; margin-right:14px;}
+  .dot{width:8px;height:8px;border-radius:50%; background:var(--line);}
+  .dot.filled{background:var(--accent);}
+  .chevron{font-family:var(--mono); font-size:11px; color:#8a897f;}
+
+  .tagcard-body{padding:14px; display:none; grid-template-columns:1fr 1fr 1fr; gap:12px;}
+  .tagcard-body.open{display:grid;}
+  .slot{border:1px dashed var(--line); border-radius:3px; padding:10px; text-align:center; min-height:130px; display:flex; flex-direction:column; justify-content:center; align-items:center; gap:6px; cursor:pointer; position:relative;}
+  .slot:hover{border-color:var(--accent);}
+  .slot.filled{border-style:solid; border-color:var(--accent);}
+  .slot label{font-family:var(--mono); font-size:10px; text-transform:uppercase; letter-spacing:0.06em; color:#8a897f;}
+  .slot img{max-width:100%; max-height:70px; border-radius:2px; object-fit:cover;}
+  .slot .placeholder{font-size:11px; color:#8a897f;}
+  .slot input{display:none;}
+  .slot .remove{position:absolute; top:4px; right:4px; font-family:var(--mono); font-size:10px; color:#a5691f; background:var(--amber-dim); border-radius:2px; padding:1px 5px; cursor:pointer;}
+
+  .searchbox{width:100%; padding:8px 10px; font-family:var(--mono); font-size:12.5px; border:1px solid var(--line); border-radius:3px; margin-bottom:12px; background:var(--panel);}
+
+  .progressbar{height:5px; background:var(--line); border-radius:3px; overflow:hidden; margin-top:10px;}
+  .progressbar-fill{height:100%; background:var(--accent); width:0%; transition:width .2s;}
+
+  footer .note{font-size:11.5px; color:#8a897f; margin-top:6px;}
+  .hidden{display:none !important;}
+  .badge{font-family:var(--mono); font-size:10px; padding:2px 7px; border-radius:10px; background:var(--accent-dim); color:var(--accent); font-weight:600;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div>
+      <p class="eyebrow">Equipment audit helper</p>
+      <h1>Asset Photo Organizer</h1>
+      <p class="sub">Match tag photos to asset numbers and export one folder per tag — asset tag, location, and serial number photos, correctly named. Runs entirely in your browser; nothing is uploaded anywhere.</p>
+    </div>
+  </header>
+
+  <div class="panel" id="panel-step1">
+    <h2><span class="stepnum">01</span> Load asset list</h2>
+    <p class="desc">Upload the audit spreadsheet (.xlsx, .xls, or .csv). It needs one column with the asset tag numbers — the tool will ask you which column if it's not obvious.</p>
+    <div class="dropzone" id="dz-sheet">
+      <div>Drop spreadsheet here, or click to browse</div>
+      <input type="file" id="file-sheet" accept=".xlsx,.xls,.csv">
+      <div class="filename" id="sheet-filename"></div>
+    </div>
+    <div id="column-picker" class="hidden" style="margin-top:12px;">
+      <label style="font-size:12.5px; color:#6b6a63;">Which column holds the asset tag number? &nbsp;</label>
+      <select id="column-select" style="font-family:var(--mono); font-size:12.5px; padding:5px 8px; border:1px solid var(--line); border-radius:3px;"></select>
+    </div>
+  </div>
+
+  <div class="panel hidden" id="panel-step2">
+    <h2><span class="stepnum">02</span> Assign photos <span class="badge" id="progress-badge">0 / 0 tags photographed</span></h2>
+    <p class="desc">Expand a tag and drop in its photos. Each tag needs an Asset Tag photo, Location photo, and Serial Number photo (up to 3; fewer is fine).</p>
+    <input class="searchbox" id="search" placeholder="Filter by tag number or description…">
+    <div id="tagcards"></div>
+  </div>
+
+  <div class="panel hidden" id="panel-step3">
+    <h2><span class="stepnum">03</span> Export</h2>
+    <p class="desc">Builds a ZIP with one folder per asset tag, photos renamed by role.</p>
+    <button class="btn" id="btn-export" disabled>Generate ZIP</button>
+    <div class="progressbar hidden" id="export-progress"><div class="progressbar-fill" id="export-progress-fill"></div></div>
+    <footer><p class="note" id="export-note"></p></footer>
+  </div>
+
+</div>
+
+<script>
+let tags = []; // {id, desc, photos: {asset:null, location:null, serial:null}}
+let sheetRows = [];
+let sheetHeaders = [];
+
+const $ = sel => document.querySelector(sel);
+
+// ---------- Step 1: spreadsheet ----------
+const dzSheet = $('#dz-sheet');
+const fileSheet = $('#file-sheet');
+
+['dragover','dragleave','drop'].forEach(evt=>{
+  dzSheet.addEventListener(evt, e=>{
+    e.preventDefault();
+    if(evt==='dragover') dzSheet.classList.add('drag');
+    else dzSheet.classList.remove('drag');
+    if(evt==='drop' && e.dataTransfer.files.length){
+      fileSheet.files = e.dataTransfer.files;
+      handleSheet(e.dataTransfer.files[0]);
+    }
+  });
+});
+dzSheet.addEventListener('click', ()=>fileSheet.click());
+fileSheet.addEventListener('change', e=>{ if(e.target.files[0]) handleSheet(e.target.files[0]); });
+
+function handleSheet(file){
+  $('#sheet-filename').textContent = file.name;
+  const reader = new FileReader();
+  reader.onload = e => {
+    const data = new Uint8Array(e.target.result);
+    const wb = XLSX.read(data, {type:'array'});
+    const ws = wb.Sheets[wb.SheetNames[0]];
+    const json = XLSX.utils.sheet_to_json(ws, {header:1, defval:''});
+    if(!json.length) return;
+    sheetHeaders = json[0].map(h=>String(h).trim());
+    sheetRows = json.slice(1).filter(r=>r.some(c=>String(c).trim()!==''));
+    populateColumnPicker();
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+function populateColumnPicker(){
+  const picker = $('#column-picker');
+  const select = $('#column-select');
+  select.innerHTML = '';
+  sheetHeaders.forEach((h,i)=>{
+    const opt = document.createElement('option');
+    opt.value = i; opt.textContent = h || `Column ${i+1}`;
+    select.appendChild(opt);
+  });
+  // guess best column: header containing "tag" or "asset"
+  let guess = sheetHeaders.findIndex(h => /tag|asset/i.test(h));
+  if(guess<0) guess = 0;
+  select.value = guess;
+  picker.classList.remove('hidden');
+  select.onchange = buildTagsFromColumn;
+  buildTagsFromColumn();
+}
+
+function buildTagsFromColumn(){
+  const colIdx = parseInt($('#column-select').value);
+  // try to find a description column (name/description/equipment) for display only
+  let descIdx = sheetHeaders.findIndex(h => /description|equipment|name|model/i.test(h));
+  tags = sheetRows.map(r=>({
+    id: String(r[colIdx]).trim(),
+    desc: descIdx>=0 ? String(r[descIdx]||'').trim() : '',
+    photos: {asset:null, location:null, serial:null}
+  })).filter(t=>t.id);
+  // dedupe
+  const seen = new Set();
+  tags = tags.filter(t=> seen.has(t.id) ? false : (seen.add(t.id), true));
+  renderTagCards();
+  $('#panel-step2').classList.remove('hidden');
+  $('#panel-step3').classList.remove('hidden');
+  updateProgress();
+}
+
+// ---------- Step 2: tag cards ----------
+const roleLabels = {asset:'Asset Tag', location:'Location', serial:'Serial Number'};
+
+function renderTagCards(filter=''){
+  const container = $('#tagcards');
+  container.innerHTML = '';
+  const f = filter.trim().toLowerCase();
+  tags.forEach((tag, idx)=>{
+    if(f && !tag.id.toLowerCase().includes(f) && !tag.desc.toLowerCase().includes(f)) return;
+    const card = document.createElement('div');
+    card.className = 'tagcard';
+
+    const head = document.createElement('div');
+    head.className = 'tagcard-head';
+    head.innerHTML = `
+      <div><span class="id">${escapeHtml(tag.id)}</span><span class="desc">${escapeHtml(tag.desc)}</span></div>
+      <div class="status-dots">
+        <div class="dot ${tag.photos.asset?'filled':''}" title="Asset Tag"></div>
+        <div class="dot ${tag.photos.location?'filled':''}" title="Location"></div>
+        <div class="dot ${tag.photos.serial?'filled':''}" title="Serial Number"></div>
+      </div>
+      <div class="chevron">▾</div>
+    `;
+    const body = document.createElement('div');
+    body.className = 'tagcard-body';
+
+    ['asset','location','serial'].forEach(role=>{
+      const slot = document.createElement('div');
+      slot.className = 'slot' + (tag.photos[role] ? ' filled' : '');
+      slot.innerHTML = tag.photos[role]
+        ? `<img src="${tag.photos[role].url}"><label>${roleLabels[role]}</label><span class="remove">remove</span>`
+        : `<div class="placeholder">＋ drop / click</div><label>${roleLabels[role]}</label>`;
+      const input = document.createElement('input');
+      input.type = 'file'; input.accept = 'image/jpeg,image/jpg';
+      input.onchange = e => { if(e.target.files[0]) assignPhoto(idx, role, e.target.files[0]); };
+      slot.appendChild(input);
+
+      slot.addEventListener('click', e=>{
+        if(e.target.classList.contains('remove')){
+          tag.photos[role] = null;
+          renderTagCards($('#search').value);
+          updateProgress();
+          e.stopPropagation();
+          return;
+        }
+        input.click();
+      });
+      ['dragover','dragleave','drop'].forEach(evt=>{
+        slot.addEventListener(evt, e=>{
+          e.preventDefault(); e.stopPropagation();
+          if(evt==='drop' && e.dataTransfer.files.length){
+            assignPhoto(idx, role, e.dataTransfer.files[0]);
+          }
+        });
+      });
+      body.appendChild(slot);
+    });
+
+    head.addEventListener('click', ()=>{
+      body.classList.toggle('open');
+      head.querySelector('.chevron').textContent = body.classList.contains('open') ? '▴' : '▾';
+    });
+
+    card.appendChild(head);
+    card.appendChild(body);
+    container.appendChild(card);
+  });
+}
+
+function assignPhoto(idx, role, file){
+  const url = URL.createObjectURL(file);
+  tags[idx].photos[role] = {file, url};
+  renderTagCards($('#search').value);
+  // re-open the card the user was editing
+  const cards = document.querySelectorAll('.tagcard');
+  updateProgress();
+}
+
+$('#search').addEventListener('input', e => renderTagCards(e.target.value));
+
+function updateProgress(){
+  const done = tags.filter(t=>t.photos.asset||t.photos.location||t.photos.serial).length;
+  $('#progress-badge').textContent = `${done} / ${tags.length} tags photographed`;
+  $('#btn-export').disabled = done === 0;
+}
+
+function escapeHtml(s){
+  return String(s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+// ---------- Step 3: export ----------
+$('#btn-export').addEventListener('click', async ()=>{
+  const zip = new JSZip();
+  const progressWrap = $('#export-progress');
+  const fill = $('#export-progress-fill');
+  progressWrap.classList.remove('hidden');
+  $('#export-note').textContent = 'Reading files…';
+
+  const toInclude = tags.filter(t=>t.photos.asset||t.photos.location||t.photos.serial);
+  let done = 0;
+
+  for(const tag of toInclude){
+    const folder = zip.folder(sanitize(tag.id));
+    for(const role of ['asset','location','serial']){
+      const p = tag.photos[role];
+      if(!p) continue;
+      const buf = await p.file.arrayBuffer();
+      const ext = (p.file.name.split('.').pop() || 'jpg').toLowerCase();
+      const roleTag = {asset:'AssetTag', location:'Location', serial:'SerialNumber'}[role];
+      folder.file(`${sanitize(tag.id)}_${roleTag}.${ext}`, buf);
+    }
+    done++;
+    fill.style.width = Math.round((done/toInclude.length)*100) + '%';
+  }
+
+  $('#export-note').textContent = 'Zipping…';
+  const blob = await zip.generateAsync({type:'blob'}, meta=>{
+    fill.style.width = meta.percent.toFixed(0) + '%';
+  });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'asset-audit-photos.zip';
+  a.click();
+  $('#export-note').textContent = `Done — ${toInclude.length} tag folders exported.`;
+});
+
+function sanitize(s){
+  return String(s).trim().replace(/[\/\\:*?"<>|]/g,'-');
+}
+</script>
+</body>
+</html>

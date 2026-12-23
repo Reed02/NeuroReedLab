@@ -1,0 +1,100 @@
+[
+  {
+    "slug": "adaptive-tutor",
+    "name": "Adaptive Tutor",
+    "cat": "Research and writing",
+    "desc": "A math tutor that watches how you work and changes the difficulty to match.",
+    "runs": true
+  },
+  {
+    "slug": "fieldnotes",
+    "name": "Fieldnotes",
+    "cat": "Research and writing",
+    "desc": "A research notebook with notes, equations, plots, a word bank and a roadmap in one page.",
+    "runs": true
+  },
+  {
+    "slug": "quire",
+    "name": "Quire",
+    "cat": "Research and writing",
+    "desc": "A writing workspace for proposals, papers and letters that keeps your sources and citations together.",
+    "runs": true
+  },
+  {
+    "slug": "tailor",
+    "name": "Tailor",
+    "cat": "Research and writing",
+    "desc": "A resume builder that helps you shape one honest resume for each job.",
+    "runs": false
+  },
+  {
+    "slug": "inboxpilot",
+    "name": "InboxPilot",
+    "cat": "Everyday tools",
+    "desc": "Sorts Gmail and Outlook messages on your own computer and waits for your approval before it changes anything.",
+    "runs": false
+  },
+  {
+    "slug": "creature-trainer",
+    "name": "Creature Trainer",
+    "cat": "Learning games",
+    "desc": "Learn PyTorch by teaching a small creature new tricks.",
+    "runs": true
+  },
+  {
+    "slug": "sprout-valley",
+    "name": "Sprout Valley",
+    "cat": "Learning games",
+    "desc": "Learn Python by programming a farm drone.",
+    "runs": true
+  },
+  {
+    "slug": "oop-quest",
+    "name": "OOP Quest",
+    "cat": "Learning games",
+    "desc": "Learn object oriented programming in Python, one room at a time.",
+    "runs": true
+  },
+  {
+    "slug": "twin-rivers",
+    "name": "Twin Rivers",
+    "cat": "Learning games",
+    "desc": "Practice a full first course in differential equations.",
+    "runs": true
+  },
+  {
+    "slug": "site-editor",
+    "name": "Site Editor",
+    "cat": "Everyday tools",
+    "desc": "Edit a plain HTML website by clicking on it.",
+    "runs": true
+  },
+  {
+    "slug": "bindery",
+    "name": "Bindery",
+    "cat": "Everyday tools",
+    "desc": "Put PDFs and images together into one PDF.",
+    "runs": true
+  },
+  {
+    "slug": "splitter",
+    "name": "Splitter",
+    "cat": "Everyday tools",
+    "desc": "Pull pages out of PDFs and save them as new files.",
+    "runs": true
+  },
+  {
+    "slug": "photo-organizer",
+    "name": "Asset Photo Organizer",
+    "cat": "Everyday tools",
+    "desc": "Match equipment photos to asset numbers and get neatly named folders back.",
+    "runs": true
+  },
+  {
+    "slug": "kitchen",
+    "name": "Kitchen",
+    "cat": "Everyday tools",
+    "desc": "Keep track of what food you have and ask an AI what to cook with it.",
+    "runs": true
+  }
+]

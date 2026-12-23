@@ -1,0 +1,1197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Creature Trainer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Nunito:wght@400;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* Layout: header + level trail, then two columns: creature side (story, scene, brain view + loss, console) | code side (editor, cheat sheet). Stacks under 980px. */
+:root {
+  --dusk: #e9e4f2;
+  --paper: #fdfbff;
+  --ink: #2d2838;
+  --plum: #6b4fb8;
+  --berry: #d8457b;
+  --mint: #3f9f7f;
+  --honey: #e2a52c;
+  --night: #221e2c;
+  --muted: #6d6680;
+  --line: #d4cce4;
+  --danger: #c0412f;
+  --font-display: "Pixelify Sans", ui-monospace, monospace;
+  --font-body: "Nunito", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-code: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body {
+  background: var(--dusk);
+  background-image: radial-gradient(circle at 1px 1px, rgba(107,79,184,.10) 1px, transparent 0);
+  background-size: 14px 14px;
+  color: var(--ink); font: 15px/1.5 var(--font-body);
+}
+button { font: inherit; color: inherit; cursor: pointer; }
+button:focus-visible, textarea:focus-visible, select:focus-visible { outline: 3px solid var(--honey); outline-offset: 2px; }
+.app { max-width: 1360px; margin: 0 auto; padding: 16px; display: flex; flex-direction: column; gap: 14px; }
+
+header.top { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.brand { display: flex; align-items: center; gap: 10px; }
+.brand canvas { width: 44px; height: 44px; image-rendering: pixelated; }
+.brand h1 { font: 700 28px/1 var(--font-display); margin: 0; color: var(--plum); letter-spacing: .5px; }
+.brand p { margin: 2px 0 0; font-size: 13px; color: var(--muted); }
+.top .spacer { flex: 1; }
+.chip-status { font-size: 13px; font-weight: 700; border-radius: 99px; padding: 4px 11px; border: 1px solid var(--line); background: var(--paper); display: flex; align-items: center; gap: 6px; }
+.chip-status i { width: 8px; height: 8px; border-radius: 50%; background: var(--honey); display: inline-block; }
+.chip-status.ready i { background: var(--mint); }
+.chip-status.bad i { background: var(--danger); }
+.star-total { font: 600 15px var(--font-display); background: var(--paper); border: 2px solid var(--line); border-radius: 10px; padding: 6px 12px; font-variant-numeric: tabular-nums; }
+.star-total b { color: var(--honey); }
+.btn { border: 2px solid var(--line); background: var(--paper); border-radius: 10px; padding: 7px 14px; font-weight: 700; }
+.btn:hover { border-color: var(--plum); }
+.btn.ghost { background: transparent; }
+.btn.primary { background: var(--plum); border-color: #553d97; color: #fff; box-shadow: 0 3px 0 #45307e; }
+.btn.primary:hover { background: #7558c4; }
+.btn.primary:active { transform: translateY(2px); box-shadow: 0 1px 0 #45307e; }
+.btn.danger { color: var(--danger); }
+.btn:disabled { opacity: .45; cursor: not-allowed; }
+
+.trail { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; }
+.trail button { flex: 0 0 auto; min-width: 92px; border: 2px solid var(--line); background: var(--paper); border-radius: 12px; padding: 6px 10px; display: grid; justify-items: center; }
+.trail .n { font: 700 16px var(--font-display); }
+.trail .s { font-size: 11px; letter-spacing: 1px; color: var(--line); }
+.trail .s i { font-style: normal; color: var(--honey); }
+.trail .c { font-size: 10.5px; color: var(--muted); white-space: nowrap; }
+.trail button[aria-current="true"] { border-color: var(--plum); box-shadow: 0 0 0 2px var(--plum) inset; }
+.trail button:disabled { opacity: .5; cursor: not-allowed; }
+
+.main { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 14px; align-items: start; }
+@media (max-width: 980px) { .main { grid-template-columns: 1fr; } }
+.panel { background: var(--paper); border: 2px solid var(--line); border-radius: 14px; }
+
+.level { padding: 14px 16px; display: grid; gap: 8px; }
+.level .row { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.level h2 { font: 700 22px/1.1 var(--font-display); margin: 0; text-wrap: balance; }
+.chip { font-size: 12px; font-weight: 800; padding: 2px 9px; border-radius: 99px; background: #ece5fb; color: var(--plum); border: 1px solid #d6cbf3; }
+.story { margin: 0; max-width: 68ch; }
+.goal { display: flex; gap: 10px; align-items: flex-start; background: #fff4dd; border: 1px solid #efd9a6; border-radius: 10px; padding: 8px 12px; }
+.goal strong { font-family: var(--font-display); color: #9a6a12; white-space: nowrap; }
+.notes { border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: 13.5px; }
+.notes th, .notes td { border: 1px solid var(--line); padding: 2px 10px; text-align: center; }
+.notes th { background: #f3eefb; font-weight: 700; }
+.hint { font-size: 13.5px; background: #f1ecfb; border-left: 4px solid var(--plum); padding: 8px 12px; border-radius: 6px; white-space: pre-wrap; margin: 0; font-family: var(--font-body); }
+.hint[hidden] { display: none; }
+.linkish { background: none; border: 0; padding: 0; color: var(--plum); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+.meta { display: flex; gap: 6px 16px; flex-wrap: wrap; font-size: 13px; color: var(--muted); }
+.meta span { white-space: nowrap; }
+.meta b { color: var(--ink); }
+
+.lab { padding: 12px; display: grid; gap: 10px; }
+.scene { position: relative; display: flex; justify-content: center; background: #cfc3ee; border-radius: 10px; overflow: hidden; }
+.scene canvas { display: block; image-rendering: pixelated; image-rendering: crisp-edges; max-width: 100%; }
+.scene .tag { position: absolute; left: 10px; top: 8px; font: 700 13px var(--font-display); color: #fff; background: rgba(34,30,44,.55); border-radius: 6px; padding: 2px 8px; }
+.charts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+@media (max-width: 520px) { .charts { grid-template-columns: 1fr; } }
+.chart { background: #faf8fe; border: 1px solid var(--line); border-radius: 10px; padding: 8px; display: grid; gap: 4px; }
+.chart h3 { margin: 0; font: 700 13px var(--font-display); color: var(--muted); display: flex; justify-content: space-between; gap: 8px; }
+.chart h3 span { font-family: var(--font-code); font-weight: 600; color: var(--ink); font-size: 12px; font-variant-numeric: tabular-nums; }
+.chart canvas { width: 100%; aspect-ratio: 1 / 1; display: block; }
+.chart.loss canvas { aspect-ratio: 1 / 1; }
+
+.console { background: var(--night); color: #e3dcef; font: 13px/1.55 var(--font-code); border-radius: 10px; padding: 10px 12px; height: 150px; overflow: auto; }
+.console div { white-space: pre-wrap; word-break: break-word; }
+.console .warn { color: #f2c46b; }
+.console .err { color: #ff9c86; }
+.console .ok { color: #9fe3c4; font-weight: 600; }
+.console .sys { color: #8f879f; }
+.console .help { color: #cfc7dd; padding-left: 14px; }
+
+.code { overflow: hidden; }
+.toolbar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding: 10px 12px; border-bottom: 2px solid var(--line); }
+.toolbar .spacer { flex: 1; }
+.editor { position: relative; background: var(--night); height: 470px; overflow: auto; font: 14px/22px var(--font-code); tab-size: 4; }
+.editor-inner { display: flex; min-height: 100%; }
+.gutter { flex: 0 0 auto; padding: 12px 8px 12px 12px; text-align: right; color: #645c75; user-select: none; font-variant-numeric: tabular-nums; min-width: 40px; }
+.gutter div { height: 22px; }
+.codearea { position: relative; flex: 1; min-width: 0; }
+.codearea pre, .codearea textarea { margin: 0; padding: 12px 12px 40px 6px; font: inherit; white-space: pre; border: 0; tab-size: 4; letter-spacing: 0; }
+.codearea pre { position: absolute; inset: 0 auto auto 0; color: #ece6f6; pointer-events: none; min-width: 100%; }
+.codearea textarea { position: relative; display: block; width: 100%; background: transparent; color: transparent; caret-color: #ffd36b; resize: none; overflow: hidden; outline: none; }
+.codearea textarea::selection { background: rgba(255, 211, 107, .25); color: transparent; }
+.linehl { position: absolute; left: 0; right: 0; height: 22px; background: rgba(255,120,100,.16); border-left: 3px solid #ff7b63; pointer-events: none; display: none; }
+.tok-k { color: #f0a868; } .tok-s { color: #b5d982; } .tok-n { color: #e8c66a; } .tok-c { color: #857c96; font-style: italic; }
+.tok-b { color: #c6a7e8; } .tok-g { color: #7fd0e0; }
+
+.cheat { padding: 12px 14px 14px; display: grid; gap: 8px; border-top: 2px solid var(--line); }
+.cheat h3 { margin: 0; font: 700 17px var(--font-display); color: var(--plum); }
+.cheat ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 6px 14px; }
+.cheat li { font-size: 13px; line-height: 1.4; }
+.cheat code { font: 600 12.5px var(--font-code); color: #5a3fa6; background: #efe9fb; padding: 1px 5px; border-radius: 4px; }
+.cheat .new { font-size: 10px; font-weight: 800; background: var(--honey); color: #3a2a00; border-radius: 4px; padding: 0 4px; margin-left: 4px; vertical-align: 1px; }
+.cheat p { font-size: 12.5px; color: var(--muted); margin: 0; }
+
+.modal-back { position: fixed; inset: 0; background: rgba(34, 30, 44, .45); display: grid; place-items: center; padding: 16px; z-index: 10; }
+.modal-back[hidden] { display: none; }
+.modal { background: var(--paper); border: 3px solid var(--plum); border-radius: 16px; padding: 20px 22px; max-width: 560px; width: 100%; display: grid; gap: 12px; box-shadow: 0 10px 0 rgba(0,0,0,.12); max-height: calc(100% - 32px); overflow: auto; }
+.modal h2 { margin: 0; font: 700 26px var(--font-display); color: var(--plum); text-wrap: balance; }
+.modal.warnm { border-color: var(--danger); }
+.modal.warnm h2 { color: var(--danger); }
+.stars { display: grid; gap: 6px; }
+.stars div { display: flex; gap: 10px; align-items: center; font-variant-numeric: tabular-nums; }
+.stars .st { font-size: 22px; color: #d8d2e4; width: 24px; text-align: center; }
+.stars .st.on { color: var(--honey); }
+.modal pre { background: var(--night); color: #ece6f6; font: 13px/1.5 var(--font-code); padding: 12px; border-radius: 10px; overflow: auto; margin: 0; }
+.modal .actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div class="brand">
+      <canvas id="logo" width="16" height="16" aria-hidden="true"></canvas>
+      <div>
+        <h1>Creature Trainer</h1>
+        <p>Teach Mochi new tricks with PyTorch</p>
+      </div>
+    </div>
+    <div class="spacer"></div>
+    <span class="chip-status" id="engine"><i></i><span>Python: loading…</span></span>
+    <div class="star-total" id="starTotal">★ 0 / 24</div>
+    <button class="btn ghost danger" id="resetAll" type="button">Reset progress</button>
+  </header>
+
+  <nav class="trail" id="trail" aria-label="Levels"></nav>
+
+  <div class="main">
+    <section class="panel" aria-label="Mochi">
+      <div class="level">
+        <div class="row"><h2 id="lvTitle">Level</h2><span class="chip" id="lvConcept"></span></div>
+        <p class="story" id="lvStory"></p>
+        <div class="goal"><strong>Goal</strong><span id="lvGoal"></span></div>
+        <div id="lvTable"></div>
+        <div class="meta" id="lvMeta"></div>
+        <div><button class="linkish" id="hintBtn" type="button">Show a hint</button></div>
+        <p class="hint" id="lvHint" hidden></p>
+      </div>
+      <div class="lab">
+        <div class="scene" id="sceneBox"><canvas id="scene"></canvas><span class="tag" id="sceneTag">Meadow</span></div>
+        <div class="charts">
+          <div class="chart"><h3 id="vizTitle">Brain view <span id="vizNote"></span></h3><canvas id="viz" aria-label="What Mochi's brain predicts"></canvas></div>
+          <div class="chart loss"><h3>Loss <span id="lossNote">no training yet</span></h3><canvas id="loss" aria-label="Loss over training steps"></canvas></div>
+        </div>
+        <div class="console" id="console" role="log" aria-live="polite"></div>
+      </div>
+    </section>
+
+    <section class="panel code" aria-label="Code">
+      <div class="toolbar">
+        <button class="btn primary" id="runBtn" type="button" title="Ctrl/⌘ + Enter">▶ Train</button>
+        <button class="btn" id="stopBtn" type="button" disabled>■ Stop</button>
+        <div class="spacer"></div>
+        <button class="btn ghost" id="resetCode" type="button">Reset code</button>
+      </div>
+      <div class="editor" id="editor">
+        <div class="editor-inner">
+          <div class="gutter" id="gutter"></div>
+          <div class="codearea">
+            <div class="linehl" id="linehl"></div>
+            <pre id="hl" aria-hidden="true"></pre>
+            <textarea id="src" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" wrap="off" aria-label="Python code"></textarea>
+          </div>
+        </div>
+      </div>
+      <div class="cheat">
+        <h3>PyTorch pocket guide</h3>
+        <p>This is a small PyTorch that runs in your browser, with the same names and error messages as the real one. Ctrl/⌘ + Enter in the editor starts training.</p>
+        <ul id="cheat"></ul>
+      </div>
+    </section>
+  </div>
+</div>
+
+<div class="modal-back" id="modalBack" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle" id="modal"></div>
+</div>
+
+<script>
+// ---------- Level metadata (story, starter code, stars) ----------
+const API = [
+  ['torch.tensor(data)', 'Make a tensor from a list (or list of lists).', 1],
+  ['t.shape', 'The size of each dimension, like torch.Size([3, 4]).', 1],
+  ['t.sum(dim=...)', 'Add values up. dim=0 collapses rows, dim=1 collapses columns.', 1],
+  ['t.argmax()', 'Index of the biggest value.', 1],
+  ['t[i], t[:, j]', 'Pick a row, or a column.', 1],
+  ['torch.tensor(1.0, requires_grad=True)', 'A number PyTorch tracks so it can compute gradients.', 2],
+  ['loss.backward()', 'Fill in .grad for every tracked tensor the loss depends on.', 2],
+  ['w.grad', 'How much the loss changes when w grows a little.', 2],
+  ['with torch.no_grad():', 'Update weights without recording the update itself.', 2],
+  ['w.grad.zero_()', 'Clear the gradient. Otherwise backward() adds onto the old one.', 2],
+  ['nn.Linear(in, out)', 'A layer that computes x @ W.T + b.', 3],
+  ['nn.MSELoss()', 'Mean squared error, for predicting numbers.', 3],
+  ['torch.optim.SGD(params, lr=...)', 'Gradient descent on all of a model’s parameters.', 3],
+  ['opt.zero_grad() · opt.step()', 'Clear old gradients · apply one update.', 3],
+  ['class Brain(nn.Module)', 'Your own model. Call super().__init__() first, then define forward(self, x).', 4],
+  ['nn.BCEWithLogitsLoss()', 'Loss for yes/no answers, taking raw scores (logits).', 4],
+  ['torch.sigmoid(x)', 'Squash a score into a probability between 0 and 1.', 4],
+  ['nn.Sequential(...)', 'Stack layers that run one after another.', 5],
+  ['nn.ReLU() · nn.Tanh()', 'Activations that let a network bend its decision boundary.', 5],
+  ['nn.CrossEntropyLoss()', 'Loss for picking one of several classes. Targets are class numbers (long).', 6],
+  ['logits.argmax(dim=1)', 'The predicted class for each row.', 6],
+  ['torch.softmax(x, dim=1)', 'Turn class scores into probabilities.', 6],
+  ['torch.optim.Adam(params, lr=...)', 'An optimizer that adapts the step size for each weight.', 7],
+  ['X.mean(dim=0) · X.std(dim=0)', 'Per-feature average and spread, for scaling inputs.', 7],
+  ['torch.randperm(n)', 'A shuffled list of indices, handy for mini-batches.', 8],
+  ['loss.item()', 'The loss as a plain Python number, for printing.', 3],
+];
+
+const LEVELS = [
+  {
+    id: 1, title: 'Berry Basket', concept: 'tensors', scene: 'bushes',
+    story: 'Mochi kept notes on how many berries she picked from her four favorite bushes over three days. Turn her notes into a tensor so she can do some sums.',
+    goal: 'Make basket with shape [3, 4], then per_day (berries picked each day) and best_bush (the index of the bush with the most berries overall).',
+    table: true,
+    hint: 'basket.sum(dim=1) adds across each row, giving one total per day. basket.sum(dim=0) adds down each column, giving one total per bush. Then .argmax() gives the index of the biggest one.',
+    starter:
+`import torch
+
+# Mochi's notes: one row per day, one column per bush.
+basket = torch.tensor([[3, 1, 4, 1]])   # add Tuesday and Wednesday
+
+print(basket.shape)
+
+per_day = None     # total berries each day
+best_bush = None   # index of the bush with the most berries
+`,
+    stars: (r, code) => [
+      ['No for loops', !/\bfor\b/.test(code)],
+      ['6 lines of code or fewer', codeLines(code) <= 6],
+    ],
+  },
+  {
+    id: 2, title: 'First Hop', concept: 'autograd', scene: 'flower',
+    story: 'Mochi wants to hop onto a flower 7 m away. Her hop distance is w × effort, and her effort is always 2. Instead of doing the math, let gradients find w.',
+    goal: 'Train w with loss.backward() until the loss is under 0.01.',
+    hint: 'Inside the loop, after computing loss:\n    loss.backward()\n    with torch.no_grad():\n        w -= 0.01 * w.grad\n    w.grad.zero_()\nThen try a bigger learning rate than 0.01.',
+    starter:
+`import torch
+import meadow
+
+x, y = meadow.load()   # effort 2.0, distance 7.0
+w = torch.tensor(1.0, requires_grad=True)
+
+for step in range(20):
+    distance = w * x
+    loss = (distance - y) ** 2
+    # 1. compute gradients:  loss.backward()
+    # 2. inside torch.no_grad(), nudge w:  w -= 0.01 * w.grad
+    # 3. reset the gradient:  w.grad.zero_()
+    print(step, round(loss.item(), 4), round(w.item(), 4))
+`,
+    stars: (r) => [
+      ['12 training steps or fewer', r.steps <= 12],
+      ['Final loss under 0.000001', r.metric < 1e-6],
+    ],
+  },
+  {
+    id: 3, title: 'Gap Jumper', concept: 'training loop', scene: 'stream',
+    story: 'A stream cuts through the meadow. Mochi practiced 40 jumps and wrote down how wide each gap was and how much power it took. Teach her brain the pattern.',
+    goal: 'Train nn.Linear(1, 1) so Mochi clears all 8 test gaps (each within 0.3 of the power needed).',
+    hint: 'The loop needs three more lines: opt.zero_grad(), loss.backward(), opt.step(). If the loss falls too slowly, raise lr or train for more steps.',
+    starter:
+`import torch
+import torch.nn as nn
+import meadow
+
+X, y = meadow.load()      # X: gap widths (40, 1)   y: power needed (40, 1)
+brain = nn.Linear(1, 1)
+opt = torch.optim.SGD(brain.parameters(), lr=0.01)
+loss_fn = nn.MSELoss()
+
+for step in range(100):
+    pred = brain(X)
+    loss = loss_fn(pred, y)
+    # clear old gradients, backpropagate, then take an optimizer step
+`,
+    stars: (r) => [
+      ['150 training steps or fewer', r.steps <= 150],
+      ['Every jump within 0.1', r.metric < 0.1],
+    ],
+  },
+  {
+    id: 4, title: 'Picky Eater', concept: 'nn.Module', scene: 'berries',
+    story: 'Some berries give Mochi a tummy ache. She recorded how red and how big each berry was, and whether it was safe. Build her brain as your own nn.Module.',
+    goal: 'Write class Brain(nn.Module) and score 95% on test day. Mochi eats a berry when brain(x) is above 0, so return raw scores (logits).',
+    hint: 'In __init__: self.layer = nn.Linear(2, 1). In forward: return self.layer(x). Then copy the optimizer and loop from Gap Jumper, using BCEWithLogitsLoss.',
+    starter:
+`import torch
+import torch.nn as nn
+import meadow
+
+X, y = meadow.load()   # X: (120, 2) redness and size   y: (120, 1), 1 = safe
+
+class Brain(nn.Module):
+    def __init__(self):
+        super().__init__()
+        # one Linear layer: 2 features in, 1 score out
+
+    def forward(self, x):
+        # return one score per berry
+        pass
+
+brain = Brain()
+loss_fn = nn.BCEWithLogitsLoss()
+# make an optimizer and a training loop like last level
+`,
+    stars: (r) => [
+      ['100% on test day', r.metric >= 1],
+      ['100 training steps or fewer', r.steps <= 100],
+    ],
+  },
+  {
+    id: 5, title: 'Swirly Patch', concept: 'hidden layers', scene: 'berries',
+    story: 'In this patch the safe berries grow in the middle and the bad ones grow in a ring around them. Run the starter code and watch the brain view: a single straight line can’t separate them.',
+    goal: 'Score 95% on test day.',
+    hint: 'Put a hidden layer and an activation in the middle:\n    nn.Sequential(nn.Linear(2, 16), nn.ReLU(), nn.Linear(16, 1))\nA larger lr (like 0.5) helps it learn faster.',
+    starter:
+`import torch
+import torch.nn as nn
+import meadow
+
+X, y = meadow.load()
+brain = nn.Sequential(
+    nn.Linear(2, 1),
+)
+opt = torch.optim.SGD(brain.parameters(), lr=0.1)
+loss_fn = nn.BCEWithLogitsLoss()
+
+for step in range(300):
+    loss = loss_fn(brain(X), y)
+    opt.zero_grad()
+    loss.backward()
+    opt.step()
+`,
+    stars: (r) => [
+      ['100% on test day', r.metric >= 1],
+      ['300 training steps or fewer', r.steps <= 300],
+    ],
+  },
+  {
+    id: 6, title: 'Three Flavors', concept: 'multi-class', scene: 'sort',
+    story: 'Mochi is sorting berries into sweet, sour and bitter baskets. Each berry now has one of three labels: 0, 1 or 2.',
+    goal: 'Give 3 scores per berry, train with CrossEntropyLoss, and score 90% on test day.',
+    hint: 'The last layer needs 3 outputs: nn.Linear(16, 3). CrossEntropyLoss takes the raw scores and the long labels as they are.',
+    starter:
+`import torch
+import torch.nn as nn
+import meadow
+
+X, y = meadow.load()   # y holds class numbers 0, 1, 2 (dtype long)
+print(X.shape, y.shape, y[:10])
+
+brain = nn.Sequential(nn.Linear(2, 16), nn.ReLU(), nn.Linear(16, 1))  # how many outputs?
+loss_fn = nn.CrossEntropyLoss()
+# optimizer + training loop
+`,
+    stars: (r) => [
+      ['99% or better on test day', r.metric >= 0.99],
+      ['150 training steps or fewer', r.steps <= 150],
+    ],
+  },
+  {
+    id: 7, title: 'Mushroom Weather', concept: 'scaling + Adam', scene: 'mushrooms',
+    story: 'Mushrooms sprout only when the weather is just right. Mochi logged temperature in °F and humidity in %, raw numbers in the tens and hundreds. The starter code learns almost nothing. Big inputs make plain SGD struggle.',
+    goal: 'Score 95% on test day. Mochi feeds brain the raw readings, so do any scaling inside forward.',
+    hint: 'Store X.mean(dim=0) and X.std(dim=0) in your Brain and compute (x - self.mean) / self.std at the top of forward. Switching to torch.optim.Adam(..., lr=0.05) helps too.',
+    starter:
+`import torch
+import torch.nn as nn
+import meadow
+
+X, y = meadow.load()   # X: (200, 2) [temp °F, humidity %]   y: 1 = sprouts
+print(X[:3])
+
+class Brain(nn.Module):
+    def __init__(self):
+        super().__init__()
+        self.net = nn.Sequential(nn.Linear(2, 16), nn.ReLU(), nn.Linear(16, 1))
+
+    def forward(self, x):
+        return self.net(x)
+
+brain = Brain()
+opt = torch.optim.SGD(brain.parameters(), lr=0.1)
+loss_fn = nn.BCEWithLogitsLoss()
+
+for step in range(300):
+    loss = loss_fn(brain(X), y)
+    opt.zero_grad()
+    loss.backward()
+    opt.step()
+`,
+    stars: (r) => [
+      ['99% or better on test day', r.metric >= 0.99],
+      ['300 training steps or fewer', r.steps <= 300],
+    ],
+  },
+  {
+    id: 8, title: 'Spiral Grove', concept: 'putting it together', scene: 'sort',
+    story: 'Deep in the grove, three kinds of berries grow along twisting spiral arms. Use everything you’ve learned.',
+    goal: 'Score 90% on test day.',
+    hint: 'Try two hidden layers of 32 with ReLU, Adam with lr=0.02, and a few hundred steps. Watch the brain view: if the spirals are still blurry, train longer.',
+    starter:
+`import torch
+import torch.nn as nn
+import meadow
+
+X, y = meadow.load()   # (300, 2) points, labels 0, 1, 2
+`,
+    stars: (r) => [
+      ['99% or better on test day', r.metric >= 0.99],
+      ['600 training steps or fewer', r.steps <= 600],
+    ],
+  },
+];
+
+const SOLUTIONS = {};
+function codeLines(code) {
+  return code.split('\n').filter((l) => l.trim() && !l.trim().startsWith('#')).length;
+}
+
+Object.assign(SOLUTIONS, {"1": "import torch\n\nbasket = torch.tensor([[3, 1, 4, 1],\n                       [5, 9, 2, 6],\n                       [5, 3, 5, 8]])\nper_day = basket.sum(dim=1)\nbest_bush = basket.sum(dim=0).argmax()\n", "2": "import torch\nimport meadow\n\nx, y = meadow.load()\nw = torch.tensor(1.0, requires_grad=True)\n\nfor step in range(12):\n    loss = (w * x - y) ** 2\n    loss.backward()\n    with torch.no_grad():\n        w -= 0.1 * w.grad\n    w.grad.zero_()\n", "3": "import torch\nimport torch.nn as nn\nimport meadow\n\nX, y = meadow.load()\nbrain = nn.Linear(1, 1)\nopt = torch.optim.SGD(brain.parameters(), lr=0.1)\nloss_fn = nn.MSELoss()\n\nfor step in range(150):\n    loss = loss_fn(brain(X), y)\n    opt.zero_grad()\n    loss.backward()\n    opt.step()\n", "4": "import torch\nimport torch.nn as nn\nimport meadow\n\nX, y = meadow.load()\n\nclass Brain(nn.Module):\n    def __init__(self):\n        super().__init__()\n        self.layer = nn.Linear(2, 1)\n\n    def forward(self, x):\n        return self.layer(x)\n\nbrain = Brain()\nopt = torch.optim.SGD(brain.parameters(), lr=0.5)\nloss_fn = nn.BCEWithLogitsLoss()\n\nfor step in range(100):\n    loss = loss_fn(brain(X), y)\n    opt.zero_grad()\n    loss.backward()\n    opt.step()\n", "5": "import torch\nimport torch.nn as nn\nimport meadow\n\nX, y = meadow.load()\nbrain = nn.Sequential(\n    nn.Linear(2, 16),\n    nn.ReLU(),\n    nn.Linear(16, 1),\n)\nopt = torch.optim.SGD(brain.parameters(), lr=0.5)\nloss_fn = nn.BCEWithLogitsLoss()\n\nfor step in range(300):\n    loss = loss_fn(brain(X), y)\n    opt.zero_grad()\n    loss.backward()\n    opt.step()\n", "6": "import torch\nimport torch.nn as nn\nimport meadow\n\nX, y = meadow.load()\nbrain = nn.Sequential(nn.Linear(2, 16), nn.ReLU(), nn.Linear(16, 3))\nopt = torch.optim.SGD(brain.parameters(), lr=0.5)\nloss_fn = nn.CrossEntropyLoss()\n\nfor step in range(150):\n    loss = loss_fn(brain(X), y)\n    opt.zero_grad()\n    loss.backward()\n    opt.step()\n", "7": "import torch\nimport torch.nn as nn\nimport meadow\n\nX, y = meadow.load()\n\nclass Brain(nn.Module):\n    def __init__(self, mean, std):\n        super().__init__()\n        self.mean = mean\n        self.std = std\n        self.net = nn.Sequential(nn.Linear(2, 16), nn.ReLU(), nn.Linear(16, 1))\n\n    def forward(self, x):\n        x = (x - self.mean) / self.std\n        return self.net(x)\n\nbrain = Brain(X.mean(dim=0), X.std(dim=0))\nopt = torch.optim.Adam(brain.parameters(), lr=0.05)\nloss_fn = nn.BCEWithLogitsLoss()\n\nfor step in range(300):\n    loss = loss_fn(brain(X), y)\n    opt.zero_grad()\n    loss.backward()\n    opt.step()\n", "8": "import torch\nimport torch.nn as nn\nimport meadow\n\nX, y = meadow.load()\nbrain = nn.Sequential(\n    nn.Linear(2, 32), nn.ReLU(),\n    nn.Linear(32, 32), nn.ReLU(),\n    nn.Linear(32, 3),\n)\nopt = torch.optim.Adam(brain.parameters(), lr=0.02)\nloss_fn = nn.CrossEntropyLoss()\n\nfor step in range(600):\n    loss = loss_fn(brain(X), y)\n    opt.zero_grad()\n    loss.backward()\n    opt.step()\n"});
+const VIZ_DEFAULT_DATA = {"1":{"kind":"basket"},"2":{"kind":"parabola","x":2,"y":7},"3":{"kind":"regress","x":[3.927,2.097,3.016,3.072,1.252,0.773,2.61,0.927,1.838,3.614,3.553,0.915,0.788,1.279,3.398,0.587,1.288,0.875,0.947,2.332,1.142,1.933,3.066,3.03,1.953,3.251,2.504,3.394,1.371,1.792,2.531,3.811,2.664,2.161,1.378,1.485,1.255,3.952,3.603,3.631],"y":[7.544,4.352,6.002,6.218,2.905,2.058,5.297,2.305,3.94,7.088,7.042,2.133,2.096,2.951,6.952,1.65,2.792,2.122,2.287,4.733,2.553,4.046,6.003,6.146,3.99,6.498,5.187,6.744,3.179,3.857,5.226,7.387,5.293,4.446,3.091,3.351,2.758,7.659,7.019,7.198]},"4":{"kind":"binary","pts":[[1.84,1.487,0],[0.928,-1.09,0],[-0.677,0.855,1],[1.227,-1.933,0],[-1.333,1.582,1],[-1.528,0.621,1],[-0.681,0.582,1],[1.449,0.326,0],[-0.435,-0.711,0],[0.486,0.513,0],[0.145,-0.967,0],[-1.281,0.274,1],[-1.599,0.391,1],[1.207,1.312,0],[-0.991,-0.341,1],[1.694,-0.6,0],[1.966,-1.2,0],[1.363,-1.836,0],[1.655,1.985,0],[-1.283,0.091,1],[-1.841,-0.486,1],[0.499,-1.662,0],[-1.384,-1.961,0],[1.254,-1.025,0],[-1.711,0.484,1],[0.87,0.522,0],[0.19,0.138,0],[0.878,-0.759,0],[1.371,0.775,0],[1.433,1.562,0],[1.359,0.077,0],[0.089,0.935,1],[0.316,-1.888,0],[1.668,-1.204,0],[-0.062,-0.19,0],[-1.627,0.313,1],[0.361,1.252,1],[0.449,-0.774,0],[0.26,1.837,1],[0.547,1.375,1],[-1.955,0.758,1],[-0.675,-1.289,0],[-1.657,-1.156,1],[1.195,-1.667,0],[-1.199,-1.781,0],[0.025,-1.084,0],[0.123,-1.049,0],[-1.214,-0.048,1],[-1.713,1.538,1],[0.25,-0.419,0],[0.199,1.789,1],[-0.023,-0.423,0],[-1.133,-0.478,1],[1.095,0.452,0],[-0.897,1.594,1],[-1.467,-0.577,1],[-0.163,-1.956,0],[0.243,-0.292,0],[-1.882,-0.605,1],[1.528,-1.85,0],[1.191,-0.77,0],[0.738,0.701,0],[-1.952,-0.248,1],[-1.524,1.198,1],[-0.043,-0.526,0],[1.25,1.289,0],[-1.727,-1.621,1],[-0.237,-0.29,0],[1.889,0.685,0],[1.846,0.473,0],[-1.065,0.27,1],[-1.36,0.337,1],[-1.429,1.723,1],[-0.787,1.577,1],[-1.015,1.294,1],[1.312,0.981,0],[0.299,-1.417,0],[-1.046,-1.87,0],[1.722,-1.488,0],[0.863,-1.997,0],[-0.861,0.413,1],[-1.269,-1.721,0],[1.583,-0.852,0],[-1.974,0.818,1],[1.957,0.181,0],[-1.859,-0.33,1],[0.437,-1.021,0],[-0.332,0.966,1],[1.801,0.075,0],[1.924,-1.53,0],[1.714,-0.119,0],[-0.254,1.567,1],[-0.119,-1.769,0],[-0.194,-0.92,0],[-1.812,-0.734,1],[1.599,1.237,0],[1.134,-0.444,0],[1.817,1.393,0],[1.276,0.174,0],[0.565,-1.472,0],[-1.784,0.039,1],[1.78,0.302,0],[1.152,1.018,0],[1.778,-0.894,0],[-0.011,1.699,1],[-0.68,0.792,1],[-0.35,-1.387,0],[-1.187,-0.561,1],[-1.885,1.527,1],[-0.579,-1.037,0],[1.201,-1.977,0],[1.048,-0.2,0],[-1.64,-0.409,1],[1.944,-1.842,0],[-0.864,-1.287,0],[0.367,-1.204,0],[1.394,-0.542,0],[1.801,-1.514,0],[-1.081,-1.893,0],[-1.822,-1.266,1]],"rng":[-2.2,2.2,-2.2,2.2],"labels":["red","size"]},"5":{"kind":"binary","pts":[[-0.512,0.713,1],[2.025,-0.636,0],[0.036,-0.31,1],[0.894,1.486,0],[0.003,-0.348,1],[-0.85,-1.326,0],[0.171,0.307,1],[-1.373,1.188,0],[0.338,-0.313,1],[0.318,2.21,0],[-0.753,-0.639,1],[0.923,-2.069,0],[-0.003,0.526,1],[2.24,-0.012,0],[0.465,0.417,1],[0.206,-2.14,0],[0.87,-0.13,1],[-0.198,-2.271,0],[-0.384,-0.079,1],[0.123,-1.875,0],[0.288,-0.556,1],[-1.594,-1.012,0],[0.25,-0.93,1],[-0.709,-2.126,0],[-0.108,0.061,1],[-0.134,1.692,0],[0.098,0.081,1],[0.381,-1.819,0],[0.849,-0.175,1],[1.937,0.176,0],[0.179,0.067,1],[-0.93,1.98,0],[-0.69,0.218,1],[1.16,-1.563,0],[0.586,0.298,1],[-1.226,1.567,0],[-0.108,0.971,1],[1.463,-0.775,0],[0.359,0.206,1],[1.858,-1.035,0],[0.245,0.427,1],[-1.171,1.846,0],[0.237,0.066,1],[0.203,2.19,0],[-0.079,0.091,1],[2.045,-0.039,0],[-0.156,-0.142,1],[1.085,-1.282,0],[-0.197,-0.446,1],[-2.111,-0.47,0],[0.47,0.028,1],[-0.564,-1.488,0],[-0.672,-0.357,1],[-0.03,-1.491,0],[0.525,-0.667,1],[-1.086,-1.783,0],[-0.226,0.266,1],[-1,-1.264,0],[0.124,-0.316,1],[-0.139,1.641,0],[-0.016,0.084,1],[0.959,-1.881,0],[0.895,0.201,1],[-1.878,-0.778,0],[0.325,-0.128,1],[-0.786,1.872,0],[-0.777,0.293,1],[-1.83,0.268,0],[0.469,0.077,1],[-0.691,2.033,0],[0.201,0.403,1],[1.746,0.83,0],[0.007,0.029,1],[-0.903,-2.003,0],[0.605,0.394,1],[-0.161,-1.827,0],[-0.708,0.231,1],[-1.101,1.041,0],[0.732,-0.603,1],[-1.185,1.576,0],[-0.536,-0.274,1],[1.108,-1.473,0],[0.463,0.321,1],[-0.659,-1.965,0],[-0.1,-0.016,1],[-1.372,-1.823,0],[-0.667,0.093,1],[1.805,-0.153,0],[-0.274,0.063,1],[-1.525,-0.133,0],[-0.24,-0.618,1],[-0.181,2.274,0],[-0.131,0.162,1],[1.482,-0.902,0],[-0.205,0.037,1],[-1.929,1.251,0],[-0.4,0.224,1],[-0.741,1.557,0],[0.833,0.077,1],[0.526,-1.411,0],[-0.644,0.331,1],[-1.831,0.315,0],[-0.235,0.104,1],[-1.472,-0.952,0],[-0.286,-0.178,1],[1.481,-0.101,0],[-0.013,0.002,1],[1.215,1.287,0],[-0.924,0.307,1],[-0.756,1.419,0],[-0.182,-0.053,1],[2.24,-0.514,0],[-0.057,-0.223,1],[0.173,-1.921,0],[0.15,0.044,1],[1.296,-0.856,0],[0.052,0.014,1],[1.711,0.686,0],[0.167,-0.05,1],[0.119,-1.599,0],[-0.811,0.232,1],[0.436,1.774,0],[-0.32,-0.069,1],[-1.893,-0.401,0],[0.274,-0.238,1],[-1.342,1.259,0],[0.261,-0.398,1],[-0.09,-1.961,0],[-0.508,0.651,1],[1.699,1.171,0],[-0.47,0.115,1],[0.894,1.541,0],[-0.441,0.67,1],[1.319,1.202,0],[0.579,-0.644,1],[-1.228,1.033,0],[0.107,0.264,1],[-1.616,-1.427,0],[-0.341,-0.843,1],[0.351,-1.697,0],[-0.09,-0.056,1],[1.664,0.892,0],[-0.285,-0.037,1],[1.356,0.762,0],[0.608,-0.093,1],[1.949,-0.035,0],[0.387,0.293,1],[-1.528,0.44,0],[0.335,-0.807,1],[-1.927,-1.217,0],[-0.718,-0.234,1],[-1.539,-0.403,0],[0.106,-0.257,1],[0.381,2.112,0],[-0.033,0.128,1],[0.515,1.374,0],[0.848,-0.444,1],[1.355,-1.213,0],[0.191,-0.001,1],[-1.47,-1.258,0]],"rng":[-2.6,2.6,-2.6,2.6],"labels":["x","y"]},"6":{"kind":"multi","pts":[[-1.563,-1.943,0],[2.487,-0.775,1],[0.074,1.146,2],[-0.987,-1.747,0],[1.808,0.332,1],[-0.359,1.713,2],[-1.735,-1.53,0],[1.291,-1.304,1],[-0.27,1.327,2],[-1.39,-0.326,0],[1.713,-0.691,1],[0.125,1.012,2],[-1.426,-0.844,0],[1.282,-1.129,1],[0.344,2.052,2],[-1.893,-0.675,0],[0.847,-1.271,1],[-0.257,1.432,2],[-1.088,-0.637,0],[1.315,-0.46,1],[0.27,1.082,2],[-1.031,-0.61,0],[1.935,-0.207,1],[0.816,1.054,2],[-0.695,-1.082,0],[0.829,-0.756,1],[-0.213,0.997,2],[-1.791,-0.973,0],[0.803,-1.783,1],[-0.149,1.071,2],[-1.975,-1.349,0],[1.12,-0.943,1],[0.516,1.647,2],[-1.419,-1.472,0],[1.215,-1.526,1],[0.155,0.988,2],[-0.893,-1.624,0],[1.569,-0.665,1],[-0.237,2.145,2],[-1.421,-1.043,0],[1.261,-1.327,1],[0.264,0.995,2],[-0.94,-0.632,0],[0.786,-0.773,1],[-0.232,1.245,2],[-1.321,-0.756,0],[1.876,-0.947,1],[-0.069,1.595,2],[-1.339,-0.93,0],[1.706,-0.278,1],[-0.772,1.164,2],[-1.044,-1.262,0],[1.374,-1.801,1],[0.287,0.752,2],[-1.289,-1.031,0],[1.536,-0.288,1],[-0.646,1.068,2],[-1.437,-0.819,0],[1.158,-0.598,1],[-0.184,0.983,2],[-1.262,-1.519,0],[0.77,-0.459,1],[0.345,1.012,2],[-0.371,-0.553,0],[1.04,0.122,1],[-0.506,1.375,2],[-1.165,-1.106,0],[1.566,-1.202,1],[0.202,0.066,2],[-1.063,-1.287,0],[1.9,-1.023,1],[-0.14,1.756,2],[-0.693,-0.541,0],[0.696,-0.681,1],[0.411,0.939,2],[-0.634,-0.783,0],[1.876,-0.549,1],[-0.526,1.156,2],[-1.415,-1.082,0],[1.085,-0.636,1],[0.054,1.546,2],[-1.123,0.066,0],[1.985,-0.996,1],[0.014,1.215,2],[-1.724,-0.223,0],[1.438,-0.991,1],[1.33,1.226,2],[-0.87,-0.629,0],[1.693,-1.138,1],[0.337,1.869,2],[-1.909,-1.505,0],[1.404,-0.317,1],[0.405,2.407,2],[-0.266,-1.573,0],[1.506,-0.663,1],[0.227,0.784,2],[-0.88,-1.484,0],[1.541,-0.847,1],[-0.058,0.904,2],[-1.866,-0.498,0],[1.516,-0.824,1],[-0.097,1.307,2],[-1.578,-0.49,0],[1.47,-0.778,1],[0.062,0.542,2],[-1.848,-0.869,0],[1.784,-1.187,1],[0.264,1.832,2],[-1.934,-0.859,0],[0.96,-0.416,1],[0.723,1.488,2],[-0.678,-1.427,0],[2.043,-2.073,1],[-0.524,1.323,2],[-1.316,-1.253,0],[1.071,-0.267,1],[1.349,1.599,2],[-0.756,-1.151,0],[0.967,-1.217,1],[-0.216,1.357,2],[-1.49,-0.637,0],[0.697,-0.483,1],[0.13,1.141,2],[-0.837,-0.379,0],[1.893,-1.145,1],[-0.988,1.18,2],[-1.291,-0.869,0],[0.634,-0.921,1],[0.547,1.831,2],[-2.012,-1.522,0],[1.208,-0.738,1],[0.054,1.661,2],[-1.645,-0.264,0],[1.105,0.525,1],[0.502,2.186,2],[-1.246,0.234,0],[1.389,-0.272,1],[0.019,2.095,2],[-1.916,-1.426,0],[1.056,-0.731,1],[-0.424,2.187,2],[-1.61,-0.903,0],[1.835,-0.614,1],[0.371,0.646,2],[-1.263,-1.077,0],[0.906,-0.747,1],[0.133,2.49,2],[-1.015,-1.268,0],[1.642,-0.923,1],[0.272,0.816,2]],"rng":[-3,3,-3,3],"labels":["sweet","sour"]},"7":{"kind":"binary","pts":[[103.06,67.49,0],[68.776,34.353,0],[44.647,99.88,0],[87.803,28.761,0],[76.608,72.333,1],[98.475,31.633,0],[56.942,22.792,0],[76.284,92.588,1],[86.417,18.26,0],[61.046,12.268,0],[46.264,51.835,0],[45.735,30.704,0],[52.018,45.133,0],[94.9,27.37,0],[55.406,33.355,0],[85.986,33.368,0],[77.639,79.556,1],[98.435,80.791,0],[103.322,69.05,0],[82.775,80.931,1],[69.786,80.813,1],[96.27,53.668,0],[59.005,41.198,0],[77.873,58.777,1],[86.676,70.051,1],[100.558,96.399,0],[35.947,43.042,0],[78.253,29.415,0],[61.977,86.785,1],[81.92,88.459,1],[99.262,92.478,0],[95.555,91.994,0],[97.824,93.33,0],[66.219,77.835,1],[103.459,68.813,0],[65.03,12.767,0],[44.226,11.33,0],[45.469,5.039,0],[62.91,33.947,0],[101.456,19.622,0],[41.484,90.366,0],[99.525,53.659,0],[72.733,37.086,0],[62.784,31.805,0],[42.141,97.775,0],[95.718,86.977,0],[45.366,65.506,0],[39.249,72.939,0],[39.894,62.857,0],[46.133,97.984,0],[98.877,45.417,0],[99.377,79.286,0],[47.439,86.661,0],[96.454,29.158,0],[81.86,33.977,0],[36.858,48.596,0],[44.486,82.537,0],[84.035,27.827,0],[63.243,11.21,0],[60.005,62.134,1],[93.125,97.201,0],[96.317,60.388,0],[91.801,38.77,0],[97.244,23.481,0],[62.668,26.702,0],[61.326,63.605,1],[100.447,8.738,0],[75.762,25.745,0],[92.437,75.541,0],[102.803,96.668,0],[80.368,29.656,0],[53.603,15.27,0],[97.579,46.422,0],[44.82,25.963,0],[44.501,10.305,0],[87.338,49.5,0],[56.073,36.044,0],[74.708,11.725,0],[64.162,88.508,1],[62.945,35.674,0],[45.345,33.795,0],[43.254,8.314,0],[43.417,99.058,0],[102.027,9.139,0],[59.719,15.88,0],[59.496,62.733,1],[51.832,47.315,0],[47.341,53.856,0],[45.47,35.381,0],[63.942,31.132,0],[69.301,79.045,1],[65.393,85.596,1],[46.811,72.53,0],[93,95.416,0],[83.29,34.826,0],[83.341,64.831,1],[62.938,62.038,1],[38.215,5.825,0],[47.804,92.233,0],[36.422,29.392,0],[88.596,88.713,0],[64.144,53.184,1],[98.51,32.325,0],[42.363,31.223,0],[85.68,36.165,0],[75.27,12.016,0],[92.88,96.309,0],[98.015,19.786,0],[102.348,89.338,0],[50.758,44.84,0],[46.126,40.003,0],[88.628,13.818,0],[81.127,80.381,1],[38.77,20.329,0],[80.069,6.209,0],[86.216,22.005,0],[58.582,82.723,1],[36.031,83.909,0],[59.927,62.529,1],[55.486,59.743,1],[65.93,63.304,1],[35.088,74.649,0],[68.312,68.545,1],[65.33,16.877,0],[103.442,73.366,0],[103.083,68.812,0],[90.307,84.394,0],[89.434,25.143,0],[53.09,41.717,0],[37.758,23.541,0],[60.733,19.639,0],[83.537,36.08,0],[94.345,6.978,0],[38.568,22.715,0],[89.582,26.181,0],[86.953,34.129,0],[91.103,51.175,0],[48.714,91.676,0],[104.951,91.95,0],[66.137,60.311,1],[61.941,58.326,1],[99.788,17.112,0],[38.644,34.828,0],[37.695,92.594,0],[69.656,84.264,1],[38.821,48.285,0],[91.132,5.531,0],[89.013,95.548,0],[94.134,18.849,0],[69.389,52.937,1],[68.737,84.484,1],[56.992,23.043,0],[100.531,58.134,0],[81.495,56.668,1],[77.621,16.139,0],[42.911,18.789,0],[66.5,10.905,0],[94.912,18.514,0],[93.826,70.106,0],[47.667,31.149,0],[79.351,98.877,0],[61.078,27.768,0],[48.369,80.656,0],[44.905,11.059,0],[81.68,75.645,1],[48.43,52.939,0],[35.09,42.492,0],[37.156,60.135,0],[63.854,56.649,1],[98.476,44.533,0],[51.096,11.222,0],[73.058,63.874,1],[89.376,45.514,0],[62.249,58.584,1],[85.998,33.387,0],[46.907,22.04,0],[66.238,55.328,1],[55.477,81.898,1],[46.517,51.587,0],[104.159,23.922,0],[37.702,80.361,0],[87.505,17.571,0],[41.499,13.988,0],[71.138,17.934,0],[90.411,29.535,0],[78.819,78.055,1],[52.089,6.72,0],[42.009,41.746,0],[94.28,53.812,0],[58.988,53.695,1],[80.762,28.03,0],[93.949,87.378,0],[75.35,22.544,0],[91.823,26.384,0],[76.205,72.703,1],[54.541,14.61,0],[63.131,14.338,0],[99.596,79.548,0],[72.953,28.168,0],[59.208,88.168,1]],"rng":[30,110,0,105],"labels":["temp °F","humidity %"]},"8":{"kind":"multi","pts":[[0.312,0.317,0],[-0.604,0.016,1],[0.306,-0.521,2],[0.242,-1.964,0],[1.692,1.309,1],[-0.141,-0.384,2],[-0.573,0.986,0],[-0.63,-0.003,1],[-2.104,0.393,2],[0.358,0.237,0],[-0.68,-0.033,1],[0.272,-0.536,2],[0.245,0.066,0],[0.028,-1.22,1],[0.712,1.22,2],[-0.041,-2.024,0],[1.401,-0.884,1],[1.144,0.243,2],[-0.373,0.833,0],[0.285,-1.322,1],[-1.574,1.19,2],[0.451,0.168,0],[1.543,1.461,1],[-0.013,-0.437,2],[-0.215,-2.093,0],[-0.407,0.192,1],[-1.829,0.92,2],[-1.508,-0.152,0],[-0.283,-1.094,1],[0.226,-0.567,2],[-1.455,-0.009,0],[-0.602,0.143,1],[-0.047,1.612,2],[-1.052,0.737,0],[-0.553,0.186,1],[-0.154,-0.27,2],[0.348,0.071,0],[1.046,-1.232,1],[-0.989,1.494,2],[0.187,-2.056,0],[-0.664,-0.326,1],[0.112,-0.496,2],[0.315,-0.02,0],[-0.184,-1.115,1],[0.768,-0.254,2],[0.53,-1.973,0],[-0.135,-1.112,1],[-0.579,1.726,2],[-0.816,-1.731,0],[-0.661,-0.683,1],[0.028,-0.576,2],[-1.344,-1.075,0],[-0.134,-1.108,1],[0.777,1.146,2],[-0.69,-1.837,0],[-0.187,0.198,1],[-0.038,-0.374,2],[-0.543,0.91,0],[1.783,-0.319,1],[0.579,-0.458,2],[0.276,0.066,0],[1.707,1.185,1],[0.795,-0.261,2],[0.358,0.29,0],[-0.582,0.141,1],[0.555,1.414,2],[-1.114,0.54,0],[-0.541,0.118,1],[0.962,0.593,2],[-1.017,-1.478,0],[-0.588,0.145,1],[-0.065,1.657,2],[-0.379,0.935,0],[1.196,-0.996,1],[-1.92,0.693,2],[0.094,-2.06,0],[-0.214,0.231,1],[-0.517,1.696,2],[0.327,0.149,0],[-0.661,-0.136,1],[-0.102,-0.434,2],[0.285,0.651,0],[1.026,-1.102,1],[0.824,-0.306,2],[0,0.763,0],[1.801,0.64,1],[0.214,1.603,2],[0.44,0.353,0],[-0.307,0.234,1],[0.57,-0.479,2],[-0.507,0.888,0],[1.753,0.916,1],[0.496,-0.495,2],[0.283,0.027,0],[1.589,1.219,1],[0.041,1.709,2],[-0.595,-1.865,0],[-0.656,-0.616,1],[-1.8,0.973,2],[0.088,0.858,0],[1.876,0.936,1],[0.429,1.449,2],[-0.925,-1.545,0],[-0.332,-1.146,1],[-0.298,1.64,2],[-1.365,-1.026,0],[-0.675,-0.543,1],[-0.506,1.638,2],[-0.563,0.899,0],[-0.716,0.025,1],[0.288,1.567,2],[0.289,0.451,0],[1.519,-0.643,1],[-0.93,1.518,2],[-1.222,0.416,0],[1.803,-0.159,1],[0.544,-0.357,2],[0.1,-2.116,0],[1.854,0.62,1],[1.017,0.992,2],[-0.735,0.815,0],[1.474,1.402,1],[-0.06,-0.28,2],[0.338,0.082,0],[-0.605,-0.563,1],[-0.882,1.526,2],[-1.041,0.771,0],[1.809,0.684,1],[0.316,1.437,2],[-0.761,0.831,0],[1.932,0.152,1],[0.206,-0.554,2],[0.097,0.738,0],[-0.273,0.214,1],[-1.886,0.871,2],[-1.141,0.562,0],[1.792,1.078,1],[-1.278,1.457,2],[-0.806,0.825,0],[-0.341,0.235,1],[1.034,0.868,2],[-1.452,-0.761,0],[-0.299,-1.005,1],[-0.173,-0.305,2],[0.402,0.208,0],[0.106,-1.186,1],[0.359,-0.542,2],[-1.161,0.415,0],[-0.453,-0.893,1],[1.079,0.801,2],[0.417,0.474,0],[-0.149,0.277,1],[-1.31,1.377,2],[0.181,-1.99,0],[-0.893,-0.388,1],[-2.047,0.503,2],[-0.339,0.888,0],[-0.205,0.219,1],[0.254,-0.512,2],[-0.258,0.948,0],[1.694,-0.513,1],[-1.658,0.954,2],[-1.53,-0.23,0],[1.182,-0.949,1],[-1.636,1.169,2],[0.338,0.05,0],[-0.159,0.301,1],[-2.08,0.623,2],[-0.834,0.783,0],[-0.799,-0.366,1],[0.084,1.587,2],[-0.748,0.803,0],[-0.695,-0.008,1],[1.035,0.576,2],[-0.301,0.967,0],[1.366,-0.83,1],[-1.062,1.556,2],[0.25,-2.091,0],[-0.192,-1.221,1],[-0.885,1.53,2],[-1.476,-0.412,0],[-0.241,0.233,1],[-0.049,1.682,2],[-0.422,0.954,0],[-0.268,-1.178,1],[0.233,-0.57,2],[0.059,-2.084,0],[-0.686,-0.031,1],[-0.063,-0.447,2],[0.303,0.415,0],[-0.724,-0.693,1],[0.161,-0.548,2],[0.446,0.217,0],[-0.154,0.253,1],[-1.042,1.552,2],[-1.399,-0.891,0],[-0.123,0.241,1],[-1.924,0.757,2],[-0.863,0.735,0],[-0.655,-0.219,1],[1.052,0.698,2],[-0.171,0.886,0],[0.764,-1.185,1],[1.025,0.361,2],[-0.455,-1.961,0],[-0.643,-0.742,1],[-1.646,1.15,2],[-0.234,0.861,0],[0.813,-1.298,1],[0.776,-0.396,2],[-0.362,-1.915,0],[-0.679,-0.335,1],[-0.539,1.712,2],[-0.992,-1.572,0],[0.491,-1.288,1],[0.116,-0.518,2],[-0.251,0.856,0],[1.286,1.708,1],[1.114,0.317,2],[-0.745,-1.715,0],[-0.225,0.276,1],[0.751,-0.348,2],[0.4,0.246,0],[1.644,-0.574,1],[0.424,-0.607,2],[-0.975,-1.459,0],[-0.396,0.224,1],[0.47,1.451,2],[-1.178,-1.287,0],[1.932,0.584,1],[1.006,0.823,2],[-0.093,-1.963,0],[-0.455,-0.926,1],[-1.928,0.74,2],[-0.093,-2.04,0],[-0.658,-0.117,1],[0.906,-0.394,2],[-0.453,-1.969,0],[-0.129,0.266,1],[-0.415,1.67,2],[-0.814,-1.647,0],[1.872,0,1],[0.585,-0.575,2],[-0.53,0.881,0],[1.856,0.45,1],[-1.212,1.456,2],[-0.76,0.804,0],[-0.714,-0.186,1],[0.598,-0.605,2],[-1.026,-1.601,0],[-0.452,0.129,1],[-0.029,-0.468,2],[-1.416,-0.192,0],[1.714,-0.408,1],[-1.37,1.44,2],[0.384,0.197,0],[-0.411,0.211,1],[0.003,-0.356,2],[-1.5,-0.442,0],[0.867,-1.21,1],[0.799,-0.282,2],[-1.12,-1.366,0],[0.02,-1.153,1],[1.025,0.559,2],[-1.439,-0.817,0],[0.365,-1.334,1],[0.045,-0.462,2],[-1.519,-0.418,0],[-0.404,0.3,1],[-2.025,0.526,2],[-1.143,-1.262,0],[1.115,-1.007,1],[0.177,-0.508,2],[0.298,0.496,0],[1.592,-0.688,1],[0.275,-0.618,2],[-1.52,-0.347,0],[1.848,0.554,1],[-0.069,-0.306,2],[-1.535,-0.398,0],[1.321,-0.991,1],[0.29,-0.576,2],[0.107,0.825,0],[1.449,1.58,1],[-0.143,-0.262,2],[0.317,0.003,0],[0.284,-1.25,1],[-1.567,1.244,2],[-1.256,-1.229,0],[-0.314,0.203,1],[-2.113,0.368,2],[-0.735,-1.706,0],[-0.65,-0.66,1],[-0.42,1.724,2],[0.375,0.207,0],[-0.736,-0.041,1],[-0.173,1.676,2],[0.256,0.492,0],[-0.718,-0.346,1],[1.058,0.273,2]],"rng":[-2.5,2.5,-2.5,2.5],"labels":["x","y"]}};
+
+const WORKER_SRC = "// Tensor math kernels used by the Python torch-lite (runs inside the worker).\n// Every tensor is a contiguous Float64Array plus a shape array.\nconst K = (() => {\n  const numel = (s) => { let n = 1; for (let i = 0; i < s.length; i++) n *= s[i]; return n; };\n  const strides = (s) => { const st = new Array(s.length); let acc = 1; for (let i = s.length - 1; i >= 0; i--) { st[i] = acc; acc *= s[i]; } return st; };\n  const arr = (s) => Array.from(s);\n\n  function bshape(sa, sb) {\n    const n = Math.max(sa.length, sb.length), out = new Array(n);\n    for (let i = 0; i < n; i++) {\n      const da = i - (n - sa.length) >= 0 ? sa[i - (n - sa.length)] : 1;\n      const db = i - (n - sb.length) >= 0 ? sb[i - (n - sb.length)] : 1;\n      if (da !== db && da !== 1 && db !== 1) throw new Error(`RuntimeError: The size of tensor a (${da}) must match the size of tensor b (${db}) at non-singleton dimension ${i}`);\n      out[i] = Math.max(da, db);\n    }\n    return out;\n  }\n  // strides of `s` viewed inside broadcast shape `out` (0 for broadcast dims)\n  function bstrides(s, out) {\n    const st = strides(s), res = new Array(out.length).fill(0), off = out.length - s.length;\n    for (let i = 0; i < s.length; i++) res[i + off] = s[i] === 1 ? 0 : st[i];\n    return res;\n  }\n  const BIN = {\n    add: (x, y) => x + y, sub: (x, y) => x - y, mul: (x, y) => x * y, div: (x, y) => x / y,\n    pow: (x, y) => Math.pow(x, y), max: (x, y) => (x > y ? x : y), min: (x, y) => (x < y ? x : y),\n    gt: (x, y) => (x > y ? 1 : 0), lt: (x, y) => (x < y ? 1 : 0), ge: (x, y) => (x >= y ? 1 : 0),\n    le: (x, y) => (x <= y ? 1 : 0), eq: (x, y) => (x === y ? 1 : 0), ne: (x, y) => (x !== y ? 1 : 0),\n    and: (x, y) => (x && y ? 1 : 0), or: (x, y) => (x || y ? 1 : 0),\n  };\n  function binary(op, a, sa, b, sb) {\n    sa = arr(sa); sb = arr(sb);\n    const f = BIN[op];\n    const na = a.length, nb = b.length;\n    if (sa.length === sb.length && sa.every((v, i) => v === sb[i])) {\n      const o = new Float64Array(na);\n      for (let i = 0; i < na; i++) o[i] = f(a[i], b[i]);\n      return { d: o, s: sa };\n    }\n    const out = bshape(sa, sb);\n    const n = numel(out), o = new Float64Array(n);\n    if (nb === 1 && out.length === sa.length && numel(sa) === n) { const y = b[0]; for (let i = 0; i < n; i++) o[i] = f(a[i], y); return { d: o, s: out }; }\n    if (na === 1 && out.length === sb.length && numel(sb) === n) { const x = a[0]; for (let i = 0; i < n; i++) o[i] = f(x, b[i]); return { d: o, s: out }; }\n    const stA = bstrides(sa, out), stB = bstrides(sb, out), nd = out.length;\n    const idx = new Array(nd).fill(0);\n    let ia = 0, ib = 0;\n    for (let i = 0; i < n; i++) {\n      o[i] = f(a[ia], b[ib]);\n      for (let d = nd - 1; d >= 0; d--) {\n        idx[d]++; ia += stA[d]; ib += stB[d];\n        if (idx[d] < out[d]) break;\n        ia -= stA[d] * out[d]; ib -= stB[d] * out[d]; idx[d] = 0;\n      }\n    }\n    return { d: o, s: out };\n  }\n  const UN = {\n    neg: (x) => -x, exp: Math.exp, log: Math.log, abs: Math.abs, sqrt: Math.sqrt,\n    relu: (x) => (x > 0 ? x : 0), step: (x) => (x > 0 ? 1 : 0), sign: Math.sign,\n    sigmoid: (x) => (x >= 0 ? 1 / (1 + Math.exp(-x)) : Math.exp(x) / (1 + Math.exp(x))),\n    tanh: Math.tanh, trunc: Math.trunc, round: Math.round, floor: Math.floor, ceil: Math.ceil,\n    isnan: (x) => (Number.isNaN(x) ? 1 : 0), not: (x) => (x ? 0 : 1), bool: (x) => (x ? 1 : 0),\n  };\n  function unary(op, a) { const f = UN[op], o = new Float64Array(a.length); for (let i = 0; i < a.length; i++) o[i] = f(a[i]); return o; }\n  function clamp(a, lo, hi) { const o = new Float64Array(a.length); for (let i = 0; i < a.length; i++) { let x = a[i]; if (lo !== null && lo !== undefined && x < lo) x = lo; if (hi !== null && hi !== undefined && x > hi) x = hi; o[i] = x; } return o; }\n  function clampMask(a, lo, hi) { const o = new Float64Array(a.length); for (let i = 0; i < a.length; i++) { const x = a[i]; o[i] = (lo !== null && lo !== undefined && x < lo) || (hi !== null && hi !== undefined && x > hi) ? 0 : 1; } return o; }\n\n  // Sum a broadcast gradient back down to `target` shape.\n  function sumTo(g, sg, target) {\n    sg = arr(sg); target = arr(target);\n    if (sg.length === target.length && sg.every((v, i) => v === target[i])) return g;\n    const o = new Float64Array(numel(target));\n    const st = bstrides(target, sg), nd = sg.length, idx = new Array(nd).fill(0);\n    let it = 0;\n    for (let i = 0; i < g.length; i++) {\n      o[it] += g[i];\n      for (let d = nd - 1; d >= 0; d--) {\n        idx[d]++; it += st[d];\n        if (idx[d] < sg[d]) break;\n        it -= st[d] * sg[d]; idx[d] = 0;\n      }\n    }\n    return o;\n  }\n  function broadcastTo(a, sa, target) {\n    sa = arr(sa); target = arr(target);\n    const n = numel(target), o = new Float64Array(n);\n    const st = bstrides(sa, target), nd = target.length, idx = new Array(nd).fill(0);\n    let ia = 0;\n    for (let i = 0; i < n; i++) {\n      o[i] = a[ia];\n      for (let d = nd - 1; d >= 0; d--) {\n        idx[d]++; ia += st[d];\n        if (idx[d] < target[d]) break;\n        ia -= st[d] * target[d]; idx[d] = 0;\n      }\n    }\n    return o;\n  }\n  // reduce over one dim (or all if dim === null). op: sum | max | min | argmax | argmin\n  function reduce(op, a, sa, dim, keepdim) {\n    sa = arr(sa);\n    if (dim === null || dim === undefined) {\n      let v;\n      if (op === 'sum') { v = 0; for (let i = 0; i < a.length; i++) v += a[i]; }\n      else if (op === 'max' || op === 'min') { v = a[0]; for (let i = 1; i < a.length; i++) v = op === 'max' ? (a[i] > v || Number.isNaN(a[i]) ? a[i] : v) : (a[i] < v ? a[i] : v); }\n      else { let bi = 0; for (let i = 1; i < a.length; i++) if (op === 'argmax' ? a[i] > a[bi] : a[i] < a[bi]) bi = i; v = bi; }\n      return { d: new Float64Array([v]), s: keepdim ? sa.map(() => 1) : [] };\n    }\n    const outer = numel(sa.slice(0, dim)), len = sa[dim], inner = numel(sa.slice(dim + 1));\n    const o = new Float64Array(outer * inner);\n    for (let p = 0; p < outer; p++) for (let q = 0; q < inner; q++) {\n      const base = p * len * inner + q;\n      let v;\n      if (op === 'sum') { v = 0; for (let k = 0; k < len; k++) v += a[base + k * inner]; }\n      else if (op === 'max' || op === 'min') { v = a[base]; for (let k = 1; k < len; k++) { const x = a[base + k * inner]; if (op === 'max' ? x > v : x < v) v = x; } }\n      else { let bi = 0, bv = a[base]; for (let k = 1; k < len; k++) { const x = a[base + k * inner]; if (op === 'argmax' ? x > bv : x < bv) { bv = x; bi = k; } } v = bi; }\n      o[p * inner + q] = v;\n    }\n    const s = sa.slice(); if (keepdim) s[dim] = 1; else s.splice(dim, 1);\n    return { d: o, s };\n  }\n  function matmul2d(a, sa, b, sb) {\n    sa = arr(sa); sb = arr(sb);\n    const [n, k] = sa, [k2, m] = sb;\n    if (k !== k2) throw new Error(`RuntimeError: mat1 and mat2 shapes cannot be multiplied (${n}x${k} and ${k2}x${m})`);\n    const o = new Float64Array(n * m);\n    for (let i = 0; i < n; i++) {\n      const ro = i * m, ra = i * k;\n      for (let p = 0; p < k; p++) {\n        const av = a[ra + p]; if (av === 0) continue;\n        const rb = p * m;\n        for (let j = 0; j < m; j++) o[ro + j] += av * b[rb + j];\n      }\n    }\n    return { d: o, s: [n, m] };\n  }\n  function permute(a, sa, perm) {\n    sa = arr(sa); perm = arr(perm);\n    const nd = sa.length, st = strides(sa), out = perm.map((p) => sa[p]), pst = perm.map((p) => st[p]);\n    const n = a.length, o = new Float64Array(n), idx = new Array(nd).fill(0);\n    let ia = 0;\n    for (let i = 0; i < n; i++) {\n      o[i] = a[ia];\n      for (let d = nd - 1; d >= 0; d--) {\n        idx[d]++; ia += pst[d];\n        if (idx[d] < out[d]) break;\n        ia -= pst[d] * out[d]; idx[d] = 0;\n      }\n    }\n    return { d: o, s: out };\n  }\n  // spec: list per dim of {k:'i',v} | {k:'l', v:[indices]} (list keeps dim)\n  function index(a, sa, spec) {\n    sa = arr(sa);\n    const st = strides(sa);\n    const lists = [], outShape = [];\n    for (let d = 0; d < sa.length; d++) {\n      const sp = d < spec.length ? spec[d] : null;\n      if (!sp) { const l = []; for (let i = 0; i < sa[d]; i++) l.push(i); lists.push(l); outShape.push(sa[d]); continue; }\n      const kind = sp.k;\n      if (kind === 'i') {\n        let v = sp.v; if (v < 0) v += sa[d];\n        if (v < 0 || v >= sa[d]) throw new Error(`IndexError: index ${sp.v} is out of bounds for dimension ${d} with size ${sa[d]}`);\n        lists.push([v]);\n      } else {\n        const l = arr(sp.v).map((v) => {\n          const w = v < 0 ? v + sa[d] : v;\n          if (w < 0 || w >= sa[d]) throw new Error(`IndexError: index ${v} is out of bounds for dimension ${d} with size ${sa[d]}`);\n          return w;\n        });\n        lists.push(l); outShape.push(l.length);\n      }\n    }\n    const n = lists.reduce((x, l) => x * l.length, 1);\n    const o = new Float64Array(n), map = new Int32Array(n), nd = lists.length, idx = new Array(nd).fill(0);\n    for (let i = 0; i < n; i++) {\n      let src = 0;\n      for (let d = 0; d < nd; d++) src += lists[d][idx[d]] * st[d];\n      o[i] = a[src]; map[i] = src;\n      for (let d = nd - 1; d >= 0; d--) { idx[d]++; if (idx[d] < lists[d].length) break; idx[d] = 0; }\n    }\n    return { d: o, s: outShape, map };\n  }\n  function scatterAdd(g, map, n) { const o = new Float64Array(n); for (let i = 0; i < g.length; i++) o[map[i]] += g[i]; return o; }\n  function scatterSet(a, map, vals) { // in place; vals broadcast already to map length\n    for (let i = 0; i < map.length; i++) a[map[i]] = vals.length === 1 ? vals[0] : vals[i];\n  }\n  function cat(datas, shapes, dim) {\n    datas = arr(datas); shapes = arr(shapes).map(arr);\n    const s0 = shapes[0];\n    for (const s of shapes) {\n      if (s.length !== s0.length) throw new Error(`RuntimeError: Tensors must have same number of dimensions: got ${s0.length} and ${s.length}`);\n      for (let d = 0; d < s.length; d++) if (d !== dim && s[d] !== s0[d]) throw new Error(`RuntimeError: Sizes of tensors must match except in dimension ${dim}. Expected size ${s0[d]} but got size ${s[d]} for tensor number ${shapes.indexOf(s)} in the list.`);\n    }\n    const out = s0.slice(); out[dim] = shapes.reduce((x, s) => x + s[dim], 0);\n    const outer = numel(s0.slice(0, dim)), inner = numel(s0.slice(dim + 1));\n    const o = new Float64Array(numel(out));\n    let off = 0;\n    const rowOut = out[dim] * inner;\n    datas.forEach((a, t) => {\n      const len = shapes[t][dim] * inner;\n      for (let p = 0; p < outer; p++) o.set(a.subarray(p * len, p * len + len), p * rowOut + off);\n      off += len;\n    });\n    return { d: o, s: out };\n  }\n  function sliceDim(g, sg, dim, start, len) {\n    sg = arr(sg);\n    const outer = numel(sg.slice(0, dim)), inner = numel(sg.slice(dim + 1)), row = sg[dim] * inner;\n    const o = new Float64Array(outer * len * inner);\n    for (let p = 0; p < outer; p++) o.set(g.subarray(p * row + start * inner, p * row + (start + len) * inner), p * len * inner);\n    return o;\n  }\n  // fused losses: return loss and gradient wrt input\n  function crossEntropy(x, sx, t) {\n    sx = arr(sx);\n    const [n, c] = sx;\n    const g = new Float64Array(n * c);\n    let loss = 0;\n    for (let i = 0; i < n; i++) {\n      const ti = t[i];\n      if (ti < 0 || ti >= c || ti !== Math.floor(ti)) throw new Error(`IndexError: Target ${ti} is out of bounds.`);\n      let m = -Infinity; for (let j = 0; j < c; j++) m = Math.max(m, x[i * c + j]);\n      let s = 0; for (let j = 0; j < c; j++) s += Math.exp(x[i * c + j] - m);\n      const lse = m + Math.log(s);\n      loss += lse - x[i * c + ti];\n      for (let j = 0; j < c; j++) g[i * c + j] = (Math.exp(x[i * c + j] - lse) - (j === ti ? 1 : 0)) / n;\n    }\n    return { loss: loss / n, g };\n  }\n  function bceLogits(x, y) {\n    const n = x.length, g = new Float64Array(n);\n    let loss = 0;\n    for (let i = 0; i < n; i++) {\n      const v = x[i];\n      loss += Math.max(v, 0) - v * y[i] + Math.log1p(Math.exp(-Math.abs(v)));\n      g[i] = (UN.sigmoid(v) - y[i]) / n;\n    }\n    return { loss: loss / n, g };\n  }\n  // optimizers (in place)\n  function sgdStep(p, g, buf, lr, momentum, wd, first) {\n    for (let i = 0; i < p.length; i++) {\n      let d = g[i] + wd * p[i];\n      if (momentum) { buf[i] = first ? d : momentum * buf[i] + d; d = buf[i]; }\n      p[i] -= lr * d;\n    }\n  }\n  function adamStep(p, g, m, v, lr, b1, b2, eps, wd, t) {\n    const c1 = 1 - Math.pow(b1, t), c2 = 1 - Math.pow(b2, t);\n    for (let i = 0; i < p.length; i++) {\n      const d = g[i] + wd * p[i];\n      m[i] = b1 * m[i] + (1 - b1) * d;\n      v[i] = b2 * v[i] + (1 - b2) * d * d;\n      p[i] -= lr * (m[i] / c1) / (Math.sqrt(v[i] / c2) + eps);\n    }\n  }\n  // RNG\n  let rs = 0x2f6b1d;\n  function seed(s) { rs = (s ^ 0x9e3779b9) >>> 0; next(); }\n  function next() { rs |= 0; rs = (rs + 0x6d2b79f5) | 0; let t = Math.imul(rs ^ (rs >>> 15), 1 | rs); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }\n  function rand(n, lo = 0, hi = 1) { const o = new Float64Array(n); for (let i = 0; i < n; i++) o[i] = lo + (hi - lo) * next(); return o; }\n  function randn(n) { const o = new Float64Array(n); for (let i = 0; i < n; i++) { const u = Math.max(next(), 1e-12), v = next(); o[i] = Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); } return o; }\n  function randint(n, lo, hi) { const o = new Float64Array(n); for (let i = 0; i < n; i++) o[i] = lo + Math.floor(next() * (hi - lo)); return o; }\n  function randperm(n) { const o = new Float64Array(n); for (let i = 0; i < n; i++) o[i] = i; for (let i = n - 1; i > 0; i--) { const j = Math.floor(next() * (i + 1)); const t = o[i]; o[i] = o[j]; o[j] = t; } return o; }\n\n  return {\n    numel, binary, unary, clamp, clampMask, sumTo, broadcastTo, reduce, matmul2d, permute, index, scatterAdd, scatterSet,\n    cat, sliceDim, crossEntropy, bceLogits, sgdStep, adamStep, seed, rand, randn, randint, randperm,\n    zeros: (n) => new Float64Array(n), full: (n, v) => new Float64Array(n).fill(v),\n    fromList: (l) => Float64Array.from(l), toList: (a) => Array.from(a), get: (a, i) => a[i],\n    copy: (a) => a.slice(), copyInto: (dst, src) => { if (src.length === 1 && dst.length > 1) dst.fill(src[0]); else dst.set(src); },\n    fill: (a, v) => { a.fill(v); }, len: (a) => a.length,\n    arange: (start, end, step) => { const n = Math.max(0, Math.ceil((end - start) / step)); const o = new Float64Array(n); for (let i = 0; i < n; i++) o[i] = start + i * step; return o; },\n    linspace: (a, b, n) => { const o = new Float64Array(n); for (let i = 0; i < n; i++) o[i] = n === 1 ? a : a + (b - a) * i / (n - 1); return o; },\n    anyNaN: (a) => { for (let i = 0; i < a.length; i++) if (Number.isNaN(a[i]) || !Number.isFinite(a[i])) return true; return false; },\n  };\n})();\n\nconst TORCH_SRC = \"# A small, teaching-sized PyTorch. Same names and error messages as the real one,\\n# with the number crunching done by JavaScript kernels (js.K).\\nimport sys, math, types, builtins\\nimport js\\nfrom pyodide.ffi import to_js, JsException\\n\\nK = js.K\\n_hooks = {\\\"backward\\\": None, \\\"warn\\\": None}\\n_state = {\\\"grad\\\": True}\\n\\n\\ndef _S(shape):\\n    return to_js(list(shape))\\n\\n\\ndef _call(fn, *args):\\n    try:\\n        return fn(*args)\\n    except JsException as e:\\n        msg = str(e)\\n        for prefix in (\\\"Error: \\\", \\\"JsException: \\\"):\\n            if msg.startswith(prefix):\\n                msg = msg[len(prefix):]\\n        kind, _, text = msg.partition(\\\": \\\")\\n        exc = {\\\"RuntimeError\\\": RuntimeError, \\\"IndexError\\\": IndexError, \\\"ValueError\\\": ValueError}.get(kind)\\n        if exc is None:\\n            raise RuntimeError(msg) from None\\n        raise exc(text) from None\\n\\n\\nclass dtype:\\n    def __init__(self, name, is_float):\\n        self.name, self.is_floating_point = name, is_float\\n    def __repr__(self):\\n        return \\\"torch.\\\" + self.name\\n\\n\\nfloat32 = dtype(\\\"float32\\\", True)\\nint64 = dtype(\\\"int64\\\", False)\\nbool_ = dtype(\\\"bool\\\", False)\\nlong = int64\\nfloat = float32\\nfloat64 = double = float32\\nint32 = int = int64\\n\\n\\ndef _promote(a, b):\\n    if a.is_floating_point or b.is_floating_point:\\n        return float32\\n    if a is bool_ and b is bool_:\\n        return bool_\\n    return int64\\n\\n\\nclass Size(tuple):\\n    def __repr__(self):\\n        return \\\"torch.Size([\\\" + \\\", \\\".join(str(builtins.int(x)) for x in self) + \\\"])\\\"\\n    __str__ = __repr__\\n    def numel(self):\\n        n = 1\\n        for x in self:\\n            n *= x\\n        return n\\n\\n\\nclass no_grad:\\n    def __enter__(self):\\n        self.prev = _state[\\\"grad\\\"]\\n        _state[\\\"grad\\\"] = False\\n    def __exit__(self, *a):\\n        _state[\\\"grad\\\"] = self.prev\\n        return False\\n    def __call__(self, fn):\\n        def wrapper(*a, **k):\\n            with no_grad():\\n                return fn(*a, **k)\\n        return wrapper\\n\\n\\nclass enable_grad(no_grad):\\n    def __enter__(self):\\n        self.prev = _state[\\\"grad\\\"]\\n        _state[\\\"grad\\\"] = True\\n\\n\\ndef is_grad_enabled():\\n    return _state[\\\"grad\\\"]\\n\\n\\n_GRAD_NAMES = {\\n    \\\"add\\\": \\\"AddBackward0\\\", \\\"sub\\\": \\\"SubBackward0\\\", \\\"mul\\\": \\\"MulBackward0\\\", \\\"div\\\": \\\"DivBackward0\\\",\\n    \\\"pow\\\": \\\"PowBackward0\\\", \\\"mm\\\": \\\"MmBackward0\\\", \\\"neg\\\": \\\"NegBackward0\\\", \\\"exp\\\": \\\"ExpBackward0\\\",\\n    \\\"log\\\": \\\"LogBackward0\\\", \\\"relu\\\": \\\"ReluBackward0\\\", \\\"sigmoid\\\": \\\"SigmoidBackward0\\\", \\\"tanh\\\": \\\"TanhBackward0\\\",\\n    \\\"sum\\\": \\\"SumBackward1\\\", \\\"mean\\\": \\\"MeanBackward1\\\", \\\"view\\\": \\\"ViewBackward0\\\", \\\"t\\\": \\\"PermuteBackward0\\\",\\n    \\\"index\\\": \\\"IndexBackward0\\\", \\\"cat\\\": \\\"CatBackward0\\\", \\\"ce\\\": \\\"NllLossBackward0\\\", \\\"bce\\\": \\\"BinaryCrossEntropyWithLogitsBackward0\\\",\\n    \\\"abs\\\": \\\"AbsBackward0\\\", \\\"sqrt\\\": \\\"SqrtBackward0\\\", \\\"max\\\": \\\"MaxBackward1\\\", \\\"clamp\\\": \\\"ClampBackward1\\\",\\n}\\n\\n\\nclass Tensor:\\n    __array_priority__ = 1000\\n\\n    def __init__(self, d, shape, dt=float32, requires_grad=False, parents=(), back=None, op=\\\"\\\"):\\n        self._d = d\\n        self.shape = Size(builtins.int(s) for s in shape)\\n        self.dtype = dt\\n        self.requires_grad = requires_grad\\n        self.grad = None\\n        self._parents = parents\\n        self._back = back\\n        self._op = op\\n        self._sjs = None\\n\\n    # ----- basics -----\\n    @property\\n    def _s(self):\\n        if self._sjs is None:\\n            self._sjs = _S(self.shape)\\n        return self._sjs\\n\\n    @property\\n    def is_leaf(self):\\n        return not self._parents\\n\\n    @property\\n    def grad_fn(self):\\n        return None if self.is_leaf else _GradFn(_GRAD_NAMES.get(self._op, \\\"Backward0\\\"))\\n\\n    @property\\n    def data(self):\\n        return Tensor(self._d, self.shape, self.dtype)\\n\\n    @data.setter\\n    def data(self, other):\\n        self._d = K.copy(other._d)\\n        self.shape = other.shape\\n        self._sjs = None\\n\\n    @property\\n    def ndim(self):\\n        return len(self.shape)\\n\\n    @property\\n    def T(self):\\n        return self.t() if self.ndim == 2 else self.permute(*reversed(range(self.ndim)))\\n\\n    def dim(self):\\n        return len(self.shape)\\n\\n    def numel(self):\\n        return self.shape.numel()\\n\\n    def size(self, dim=None):\\n        return self.shape if dim is None else self.shape[dim]\\n\\n    def __len__(self):\\n        if not self.shape:\\n            raise TypeError(\\\"len() of a 0-d tensor\\\")\\n        return self.shape[0]\\n\\n    def __iter__(self):\\n        if not self.shape:\\n            raise TypeError(\\\"iteration over a 0-d tensor\\\")\\n        for i in range(self.shape[0]):\\n            yield self[i]\\n\\n    def __hash__(self):\\n        return id(self)\\n\\n    def item(self):\\n        if self.numel() != 1:\\n            raise RuntimeError(f\\\"a Tensor with {self.numel()} elements cannot be converted to Scalar\\\")\\n        v = K.get(self._d, 0)\\n        if self.dtype is bool_:\\n            return bool(v)\\n        if not self.dtype.is_floating_point:\\n            return builtins.int(v)\\n        return v\\n\\n    def tolist(self):\\n        flat = list(K.toList(self._d).to_py())\\n        if self.dtype is bool_:\\n            flat = [bool(v) for v in flat]\\n        elif not self.dtype.is_floating_point:\\n            flat = [builtins.int(v) for v in flat]\\n\\n        def build(off, dims):\\n            if not dims:\\n                return flat[off], off + 1\\n            out = []\\n            for _ in range(dims[0]):\\n                v, off = build(off, dims[1:])\\n                out.append(v)\\n            return out, off\\n        return build(0, list(self.shape))[0]\\n\\n    def __float__(self):\\n        return builtins.float(self.item())\\n\\n    def __int__(self):\\n        return builtins.int(self.item())\\n\\n    def __index__(self):\\n        if self.dtype.is_floating_point:\\n            raise TypeError(\\\"only integer tensors of a single element can be converted to an index\\\")\\n        return builtins.int(self.item())\\n\\n    def __bool__(self):\\n        if self.numel() != 1:\\n            raise RuntimeError(\\\"Boolean value of Tensor with more than one value is ambiguous\\\")\\n        return bool(K.get(self._d, 0))\\n\\n    def __format__(self, spec):\\n        if self.numel() == 1 and spec:\\n            return format(self.item(), spec)\\n        return repr(self)\\n\\n    def detach(self):\\n        return Tensor(self._d, self.shape, self.dtype)\\n\\n    def clone(self):\\n        return _make(K.copy(self._d), self.shape, (self,), lambda g: (g,), \\\"clone\\\", self.dtype)\\n\\n    def requires_grad_(self, flag=True):\\n        if flag and not self.dtype.is_floating_point:\\n            raise RuntimeError(\\\"only Tensors of floating point dtype can require gradients\\\")\\n        self.requires_grad = flag\\n        return self\\n\\n    def zero_(self):\\n        K.fill(self._d, 0)\\n        return self\\n\\n    def fill_(self, v):\\n        K.fill(self._d, builtins.float(v))\\n        return self\\n\\n    def backward(self, gradient=None):\\n        if not self.requires_grad:\\n            raise RuntimeError(\\\"element 0 of tensors does not require grad and does not have a grad_fn\\\")\\n        if gradient is None and self.numel() != 1:\\n            raise RuntimeError(\\\"grad can be implicitly created only for scalar outputs\\\")\\n        if _hooks[\\\"backward\\\"] and self.numel() == 1:\\n            _hooks[\\\"backward\\\"](self)\\n        _backward(self, gradient)\\n\\n    # dtype conversions\\n    def float(self):\\n        return self if self.dtype is float32 else Tensor(K.copy(self._d), self.shape, float32)\\n    double = float\\n\\n    def long(self):\\n        return Tensor(K.unary(\\\"trunc\\\", self._d), self.shape, int64)\\n    int = long\\n\\n    def bool(self):\\n        return Tensor(K.unary(\\\"bool\\\", self._d), self.shape, bool_)\\n\\n    def to(self, *args, **kw):\\n        for a in list(args) + list(kw.values()):\\n            if isinstance(a, dtype):\\n                return {float32: self.float, int64: self.long, bool_: self.bool}[a]()\\n        return self\\n\\n    def type(self, dt=None):\\n        if dt is None:\\n            return {float32: \\\"torch.FloatTensor\\\", int64: \\\"torch.LongTensor\\\", bool_: \\\"torch.BoolTensor\\\"}[self.dtype]\\n        return self.to(dt)\\n\\n    def cpu(self):\\n        return self\\n    cuda = cpu\\n\\n    def numpy(self):\\n        raise RuntimeError(\\\"NumPy isn't available in Mochi's meadow. Use .tolist() or .item() instead.\\\")\\n\\n    # ----- arithmetic -----\\n    def __add__(self, o): return _binary(self, o, \\\"add\\\")\\n    def __radd__(self, o): return _binary(_t(o), self, \\\"add\\\")\\n    def __sub__(self, o): return _binary(self, o, \\\"sub\\\")\\n    def __rsub__(self, o): return _binary(_t(o), self, \\\"sub\\\")\\n    def __mul__(self, o): return _binary(self, o, \\\"mul\\\")\\n    def __rmul__(self, o): return _binary(_t(o), self, \\\"mul\\\")\\n    def __truediv__(self, o): return _binary(self, o, \\\"div\\\")\\n    def __rtruediv__(self, o): return _binary(_t(o), self, \\\"div\\\")\\n    def __neg__(self): return _unary(self, \\\"neg\\\")\\n    def __pos__(self): return self\\n    def __abs__(self): return self.abs()\\n    def __matmul__(self, o): return matmul(self, o)\\n    def __rmatmul__(self, o): return matmul(_t(o), self)\\n\\n    def __pow__(self, p):\\n        if isinstance(p, Tensor):\\n            if p.numel() != 1:\\n                raise RuntimeError(\\\"Mochi's PyTorch supports tensor ** number only\\\")\\n            p = p.item()\\n        a = self\\n        out = Tensor(K.binary(\\\"pow\\\", a._d, a._s, K.full(1, p), _S(())).d, a.shape, a.dtype if (builtins.float(p).is_integer() and p >= 0) else float32)\\n        return _attach(out, (a,), lambda g: (g * (a ** (p - 1)) * p,), \\\"pow\\\")\\n\\n    def __rpow__(self, base):\\n        return exp(self * math.log(base))\\n\\n    def __floordiv__(self, o):\\n        r = _binary(self, o, \\\"div\\\")\\n        return Tensor(K.unary(\\\"floor\\\", r._d), r.shape, _promote(self.dtype, _t(o).dtype))\\n\\n    def __mod__(self, o):\\n        o = _t(o)\\n        return self - (self // o) * o\\n\\n    # comparisons (no grad)\\n    def _cmp(self, o, op):\\n        o = _t(o)\\n        r = _call(K.binary, op, self._d, self._s, o._d, o._s)\\n        return Tensor(r.d, r.s.to_py(), bool_)\\n    def __gt__(self, o): return self._cmp(o, \\\"gt\\\")\\n    def __lt__(self, o): return self._cmp(o, \\\"lt\\\")\\n    def __ge__(self, o): return self._cmp(o, \\\"ge\\\")\\n    def __le__(self, o): return self._cmp(o, \\\"le\\\")\\n    def __eq__(self, o): return self._cmp(o, \\\"eq\\\")\\n    def __ne__(self, o): return self._cmp(o, \\\"ne\\\")\\n    def __and__(self, o): return self._cmp(o, \\\"and\\\")\\n    def __or__(self, o): return self._cmp(o, \\\"or\\\")\\n    def __invert__(self): return Tensor(K.unary(\\\"not\\\", self._d), self.shape, bool_)\\n\\n    # in-place\\n    def _inplace(self, o, op):\\n        if _state[\\\"grad\\\"] and self.requires_grad and self.is_leaf:\\n            raise RuntimeError(\\\"a leaf Variable that requires grad is being used in an in-place operation.\\\")\\n        if _state[\\\"grad\\\"] and self.requires_grad:\\n            return _binary(self, o, op)\\n        o = _t(o)\\n        r = _call(K.binary, op, self._d, self._s, o._d, o._s)\\n        if tuple(r.s.to_py()) != tuple(self.shape):\\n            raise RuntimeError(f\\\"output with shape {list(self.shape)} doesn't match the broadcast shape {list(r.s.to_py())}\\\")\\n        K.copyInto(self._d, r.d)\\n        return self\\n    def __iadd__(self, o): return self._inplace(o, \\\"add\\\")\\n    def __isub__(self, o): return self._inplace(o, \\\"sub\\\")\\n    def __imul__(self, o): return self._inplace(o, \\\"mul\\\")\\n    def __itruediv__(self, o): return self._inplace(o, \\\"div\\\")\\n    def add_(self, o, alpha=1): return self._inplace(_t(o) * alpha if alpha != 1 else o, \\\"add\\\")\\n    def sub_(self, o, alpha=1): return self._inplace(_t(o) * alpha if alpha != 1 else o, \\\"sub\\\")\\n    def mul_(self, o): return self._inplace(o, \\\"mul\\\")\\n    def div_(self, o): return self._inplace(o, \\\"div\\\")\\n\\n    def add(self, o): return self + o\\n    def sub(self, o): return self - o\\n    def mul(self, o): return self * o\\n    def div(self, o): return self / o\\n    def pow(self, p): return self ** p\\n    def matmul(self, o): return matmul(self, o)\\n    def mm(self, o): return matmul(self, o)\\n\\n    # ----- elementwise -----\\n    def exp(self): return exp(self)\\n    def log(self): return log(self)\\n    def relu(self): return relu(self)\\n    def sigmoid(self): return sigmoid(self)\\n    def tanh(self): return tanh(self)\\n    def abs(self): return _unary(self, \\\"abs\\\")\\n    def sqrt(self): return _unary(self, \\\"sqrt\\\")\\n    def square(self): return self * self\\n    def sign(self): return Tensor(K.unary(\\\"sign\\\", self._d), self.shape, self.dtype)\\n    def round(self): return Tensor(K.unary(\\\"round\\\", self._d), self.shape, self.dtype)\\n    def floor(self): return Tensor(K.unary(\\\"floor\\\", self._d), self.shape, self.dtype)\\n    def isnan(self): return Tensor(K.unary(\\\"isnan\\\", self._d), self.shape, bool_)\\n\\n    def clamp(self, min=None, max=None):\\n        a = self\\n        out = Tensor(K.clamp(a._d, min, max), a.shape, a.dtype)\\n        mask = Tensor(K.clampMask(a._d, min, max), a.shape)\\n        return _attach(out, (a,), lambda g: (g * mask,), \\\"clamp\\\")\\n    clip = clamp\\n\\n    def softmax(self, dim): return softmax(self, dim)\\n    def log_softmax(self, dim): return log_softmax(self, dim)\\n\\n    # ----- reductions -----\\n    def sum(self, dim=None, keepdim=False):\\n        return _reduce_sum(self, dim, keepdim, mean=False)\\n\\n    def mean(self, dim=None, keepdim=False):\\n        if not self.dtype.is_floating_point:\\n            raise RuntimeError(f\\\"mean(): could not infer output dtype. Input dtype must be either a floating point or complex dtype. Got: Long\\\")\\n        return _reduce_sum(self, dim, keepdim, mean=True)\\n\\n    def var(self, dim=None, keepdim=False, unbiased=True, correction=None):\\n        n = self.numel() if dim is None else self.shape[_dim(dim, self.ndim)]\\n        c = (1 if unbiased else 0) if correction is None else correction\\n        m = self.mean(dim, keepdim=True)\\n        return ((self - m) ** 2).sum(dim, keepdim=keepdim) / builtins.max(n - c, 1)\\n\\n    def std(self, dim=None, keepdim=False, unbiased=True, correction=None):\\n        return self.var(dim, keepdim, unbiased, correction).sqrt()\\n\\n    def max(self, dim=None, keepdim=False):\\n        return _maxmin(self, dim, keepdim, \\\"max\\\")\\n\\n    def min(self, dim=None, keepdim=False):\\n        return _maxmin(self, dim, keepdim, \\\"min\\\")\\n\\n    def argmax(self, dim=None, keepdim=False):\\n        d = None if dim is None else _dim(dim, self.ndim)\\n        r = K.reduce(\\\"argmax\\\", self._d, self._s, d, keepdim)\\n        return Tensor(r.d, r.s.to_py(), int64)\\n\\n    def argmin(self, dim=None, keepdim=False):\\n        d = None if dim is None else _dim(dim, self.ndim)\\n        r = K.reduce(\\\"argmin\\\", self._d, self._s, d, keepdim)\\n        return Tensor(r.d, r.s.to_py(), int64)\\n\\n    def all(self):\\n        return Tensor(K.full(1, 1.0 if all(v for v in K.toList(self._d).to_py()) else 0.0), (), bool_)\\n\\n    def any(self):\\n        return Tensor(K.full(1, 1.0 if any(v for v in K.toList(self._d).to_py()) else 0.0), (), bool_)\\n\\n    # ----- shape -----\\n    def view(self, *shape):\\n        if len(shape) == 1 and isinstance(shape[0], (tuple, list)):\\n            shape = tuple(shape[0])\\n        n = self.numel()\\n        shape = [builtins.int(s) for s in shape]\\n        if shape.count(-1) > 1:\\n            raise RuntimeError(\\\"only one dimension can be inferred\\\")\\n        if -1 in shape:\\n            rest = 1\\n            for s in shape:\\n                if s != -1:\\n                    rest *= s\\n            if rest == 0 or n % rest:\\n                raise RuntimeError(f\\\"shape '{list(shape)}' is invalid for input of size {n}\\\")\\n            shape[shape.index(-1)] = n // rest\\n        p = 1\\n        for s in shape:\\n            p *= s\\n        if p != n:\\n            raise RuntimeError(f\\\"shape '{list(shape)}' is invalid for input of size {n}\\\")\\n        a = self\\n        out = Tensor(a._d, shape, a.dtype)\\n        return _attach(out, (a,), lambda g: (g.reshape(*a.shape),), \\\"view\\\")\\n    reshape = view\\n\\n    def flatten(self, start_dim=0, end_dim=-1):\\n        if self.ndim == 0:\\n            return self.reshape(1)\\n        s, e = _dim(start_dim, self.ndim), _dim(end_dim, self.ndim)\\n        mid = 1\\n        for x in self.shape[s:e + 1]:\\n            mid *= x\\n        return self.reshape(*(list(self.shape[:s]) + [mid] + list(self.shape[e + 1:])))\\n\\n    def unsqueeze(self, dim):\\n        d = _dim(dim, self.ndim + 1)\\n        s = list(self.shape)\\n        s.insert(d, 1)\\n        return self.reshape(*s)\\n\\n    def squeeze(self, dim=None):\\n        if dim is None:\\n            return self.reshape(*[x for x in self.shape if x != 1])\\n        d = _dim(dim, self.ndim)\\n        if self.shape[d] != 1:\\n            return self\\n        s = list(self.shape)\\n        s.pop(d)\\n        return self.reshape(*s)\\n\\n    def permute(self, *dims):\\n        if len(dims) == 1 and isinstance(dims[0], (tuple, list)):\\n            dims = tuple(dims[0])\\n        dims = [_dim(d, self.ndim) for d in dims]\\n        if sorted(dims) != list(range(self.ndim)):\\n            raise RuntimeError(\\\"permute(sparse_coo): number of dimensions in the tensor input does not match the length of the desired ordering of dimensions i.e. input.dim() = %d is not equal to len(dims) = %d\\\" % (self.ndim, len(dims)))\\n        a = self\\n        r = K.permute(a._d, a._s, to_js(dims))\\n        inv = [0] * len(dims)\\n        for i, d in enumerate(dims):\\n            inv[d] = i\\n        out = Tensor(r.d, r.s.to_py(), a.dtype)\\n        return _attach(out, (a,), lambda g: (g.permute(*inv),), \\\"t\\\")\\n\\n    def t(self):\\n        if self.ndim > 2:\\n            raise RuntimeError(f\\\"t() expects a tensor with <= 2 dimensions, but self is {self.ndim}D\\\")\\n        if self.ndim < 2:\\n            return self\\n        return self.permute(1, 0)\\n\\n    def transpose(self, d0, d1):\\n        dims = list(range(self.ndim))\\n        d0, d1 = _dim(d0, self.ndim), _dim(d1, self.ndim)\\n        dims[d0], dims[d1] = dims[d1], dims[d0]\\n        return self.permute(*dims)\\n\\n    def expand(self, *shape):\\n        if len(shape) == 1 and isinstance(shape[0], (tuple, list)):\\n            shape = tuple(shape[0])\\n        shape = [self.shape[i - (len(shape) - self.ndim)] if s == -1 else s for i, s in enumerate(shape)]\\n        return self + zeros(*shape)\\n\\n    def repeat(self, *reps):\\n        out = self\\n        for d, r in enumerate(reps):\\n            if r != 1:\\n                out = cat([out] * r, dim=d)\\n        return out\\n\\n    # ----- indexing -----\\n    def _spec(self, key):\\n        if not isinstance(key, tuple):\\n            key = (key,)\\n        if any(k is Ellipsis for k in key):\\n            i = key.index(Ellipsis)\\n            fill = self.ndim - (len(key) - 1 - builtins.sum(1 for k in key if k is None))\\n            key = key[:i] + (slice(None),) * fill + key[i + 1:]\\n        spec, newaxes, d = [], [], 0\\n        for k in key:\\n            if k is None:\\n                newaxes.append(len(spec) - builtins.sum(1 for s in spec if s[\\\"k\\\"] == \\\"i\\\") + len(newaxes))\\n                continue\\n            if d >= self.ndim:\\n                raise IndexError(f\\\"too many indices for tensor of dimension {self.ndim}\\\")\\n            n = self.shape[d]\\n            if isinstance(k, bool):\\n                raise IndexError(\\\"Mochi's PyTorch doesn't support bool scalars as indices\\\")\\n            if isinstance(k, builtins.int):\\n                spec.append({\\\"k\\\": \\\"i\\\", \\\"v\\\": k})\\n            elif isinstance(k, slice):\\n                spec.append({\\\"k\\\": \\\"l\\\", \\\"v\\\": list(range(*k.indices(n)))})\\n            elif isinstance(k, Tensor):\\n                if k.dtype is bool_:\\n                    if k.shape != self.shape[d:d + k.ndim] or k.ndim != 1:\\n                        if k.ndim == self.ndim and k.shape == self.shape:\\n                            return \\\"mask\\\", k\\n                        raise IndexError(f\\\"The shape of the mask {list(k.shape)} at index {d} does not match the shape of the indexed tensor {list(self.shape)} at index {d}\\\")\\n                    spec.append({\\\"k\\\": \\\"l\\\", \\\"v\\\": [i for i, v in enumerate(k.tolist()) if v]})\\n                else:\\n                    if k.dtype.is_floating_point:\\n                        raise IndexError(\\\"tensors used as indices must be long, int, byte or bool tensors\\\")\\n                    if k.ndim == 0:\\n                        spec.append({\\\"k\\\": \\\"i\\\", \\\"v\\\": k.item()})\\n                    else:\\n                        spec.append({\\\"k\\\": \\\"l\\\", \\\"v\\\": [builtins.int(v) for v in k.flatten().tolist()]})\\n            elif isinstance(k, (list, tuple)):\\n                spec.append({\\\"k\\\": \\\"l\\\", \\\"v\\\": [builtins.int(v) for v in k]})\\n            else:\\n                raise IndexError(f\\\"Mochi's PyTorch can't index with {type(k).__name__}\\\")\\n            d += 1\\n        return spec, newaxes\\n\\n    def __getitem__(self, key):\\n        spec, newaxes = self._spec(key)\\n        a = self\\n        if spec == \\\"mask\\\":\\n            vals = [v for v, m in zip(a.flatten().tolist(), newaxes.flatten().tolist()) if m]\\n            return tensor(vals, dtype=a.dtype)\\n        r = _call(K.index, a._d, a._s, to_js(spec, dict_converter=js.Object.fromEntries))\\n        shape = list(r.s.to_py())\\n        m = r.map\\n        n = a.numel()\\n        out = Tensor(r.d, shape, a.dtype)\\n        out = _attach(out, (a,), lambda g: (Tensor(K.scatterAdd(g._d, m, n), a.shape),), \\\"index\\\")\\n        if newaxes:\\n            s = list(out.shape)\\n            for i in newaxes:\\n                s.insert(i, 1)\\n            out = out.reshape(*s)\\n        return out\\n\\n    def __setitem__(self, key, value):\\n        if _state[\\\"grad\\\"] and self.requires_grad and self.is_leaf:\\n            raise RuntimeError(\\\"a leaf Variable that requires grad is being used in an in-place operation.\\\")\\n        spec, _ = self._spec(key)\\n        if spec == \\\"mask\\\":\\n            raise RuntimeError(\\\"Mochi's PyTorch doesn't support assigning through a mask\\\")\\n        r = _call(K.index, self._d, self._s, to_js(spec, dict_converter=js.Object.fromEntries))\\n        v = _t(value)\\n        vals = K.broadcastTo(v._d, v._s, r.s) if v.numel() != 1 else v._d\\n        K.scatterSet(self._d, r.map, vals)\\n\\n    # ----- printing -----\\n    def __repr__(self):\\n        body = _format(self)\\n        extra = \\\"\\\"\\n        if self.dtype is int64 and self.numel() == 0:\\n            extra = \\\", dtype=torch.int64\\\"\\n        if self.requires_grad:\\n            extra += f\\\", grad_fn=<{_GRAD_NAMES.get(self._op, 'Backward0')}>\\\" if not self.is_leaf else \\\", requires_grad=True\\\"\\n        return f\\\"tensor({body}{extra})\\\"\\n    __str__ = __repr__\\n\\n\\nclass _GradFn:\\n    def __init__(self, name):\\n        self.name = name\\n    def __repr__(self):\\n        return f\\\"<{self.name} object>\\\"\\n\\n\\ndef _format(t):\\n    vals = list(K.toList(t._d).to_py())\\n    if t.dtype is bool_:\\n        strs = [\\\"True\\\" if v else \\\"False\\\" for v in vals]\\n    elif not t.dtype.is_floating_point:\\n        strs = [str(builtins.int(v)) for v in vals]\\n    else:\\n        finite = [builtins.abs(v) for v in vals if v == v and v not in (math.inf, -math.inf)]\\n        if all(v == builtins.int(v) for v in finite) and (not finite or builtins.max(finite) < 1e8):\\n            strs = [(\\\"nan\\\" if v != v else (\\\"inf\\\" if v == math.inf else (\\\"-inf\\\" if v == -math.inf else f\\\"{v:.0f}.\\\"))) for v in vals]\\n        elif finite and (builtins.max(finite) >= 1e5 or builtins.min([x for x in finite if x > 0] or [1]) < 1e-4):\\n            strs = [f\\\"{v:.4e}\\\" for v in vals]\\n        else:\\n            strs = [f\\\"{v:.4f}\\\" if v == v else \\\"nan\\\" for v in vals]\\n    w = builtins.max((len(s) for s in strs), default=0)\\n    strs = [s.rjust(w) for s in strs]\\n    if not t.shape:\\n        return strs[0] if strs else \\\"\\\"\\n\\n    def build(off, dims, depth):\\n        if len(dims) == 1:\\n            n = dims[0]\\n            items = strs[off:off + n]\\n            if n > 8:\\n                items = items[:3] + [\\\"...\\\"] + items[-3:]\\n            return \\\"[\\\" + \\\", \\\".join(items) + \\\"]\\\", off + n\\n        parts, step = [], 1\\n        for d in dims[1:]:\\n            step *= d\\n        idxs = list(range(dims[0]))\\n        if dims[0] > 8:\\n            idxs = idxs[:3] + [None] + idxs[-3:]\\n        for i in idxs:\\n            if i is None:\\n                parts.append(\\\"...\\\")\\n                continue\\n            s, _ = build(off + i * step, dims[1:], depth + 1)\\n            parts.append(s)\\n        sep = \\\",\\\" + \\\"\\\\n\\\" * (len(dims) - 1) + \\\" \\\" * (7 + depth + 1)\\n        return \\\"[\\\" + sep.join(parts) + \\\"]\\\", off + dims[0] * step\\n    return build(0, list(t.shape), 0)[0]\\n\\n\\ndef _dim(d, n):\\n    if d < 0:\\n        d += n\\n    if n == 0 and d in (0, -1):\\n        return 0\\n    if d < 0 or d >= builtins.max(n, 1):\\n        raise IndexError(f\\\"Dimension out of range (expected to be in range of [{-builtins.max(n,1)}, {builtins.max(n,1) - 1}], but got {d if d < n else d})\\\")\\n    return d\\n\\n\\ndef _t(x):\\n    if isinstance(x, Tensor):\\n        return x\\n    if isinstance(x, bool):\\n        return Tensor(K.full(1, 1.0 if x else 0.0), (), bool_)\\n    if isinstance(x, builtins.int):\\n        return Tensor(K.full(1, builtins.float(x)), (), int64)\\n    if isinstance(x, builtins.float):\\n        return Tensor(K.full(1, x), (), float32)\\n    return tensor(x)\\n\\n\\ndef _attach(out, parents, back, op):\\n    if _state[\\\"grad\\\"] and any(p.requires_grad for p in parents):\\n        out.requires_grad = True\\n        out._parents = parents\\n        out._back = back\\n        out._op = op\\n    return out\\n\\n\\ndef _make(d, shape, parents, back, op, dt=float32):\\n    return _attach(Tensor(d, shape, dt), parents, back, op)\\n\\n\\ndef _sum_to(g, shape):\\n    if tuple(g.shape) == tuple(shape):\\n        return g\\n    return Tensor(K.sumTo(g._d, g._s, _S(shape)), shape)\\n\\n\\ndef _binary(a, b, op):\\n    a, b = _t(a), _t(b)\\n    r = _call(K.binary, op, a._d, a._s, b._d, b._s)\\n    shape = r.s.to_py()\\n    dt = _promote(a.dtype, b.dtype)\\n    if op == \\\"div\\\":\\n        dt = float32\\n    out = Tensor(r.d, shape, dt)\\n    if op == \\\"add\\\":\\n        back = lambda g: (_sum_to(g, a.shape), _sum_to(g, b.shape))\\n    elif op == \\\"sub\\\":\\n        back = lambda g: (_sum_to(g, a.shape), _sum_to(-g, b.shape))\\n    elif op == \\\"mul\\\":\\n        back = lambda g: (_sum_to(g * b.detach(), a.shape), _sum_to(g * a.detach(), b.shape))\\n    elif op == \\\"div\\\":\\n        back = lambda g: (_sum_to(g / b.detach(), a.shape), _sum_to(-g * a.detach() / (b.detach() * b.detach()), b.shape))\\n    elif op in (\\\"max\\\", \\\"min\\\"):\\n        mask = Tensor(K.binary(\\\"ge\\\" if op == \\\"max\\\" else \\\"le\\\", a._d, a._s, b._d, b._s).d, shape)\\n        back = lambda g: (_sum_to(g * mask, a.shape), _sum_to(g * (1 - mask), b.shape))\\n    else:\\n        return out\\n    return _attach(out, (a, b), back, op)\\n\\n\\ndef _unary(a, op):\\n    a = _t(a)\\n    d = K.unary(op, a._d)\\n    out = Tensor(d, a.shape, float32 if op not in (\\\"neg\\\", \\\"abs\\\") else a.dtype)\\n    if op == \\\"neg\\\":\\n        back = lambda g: (-g,)\\n    elif op == \\\"exp\\\":\\n        back = lambda g: (g * out.detach(),)\\n    elif op == \\\"log\\\":\\n        back = lambda g: (g / a.detach(),)\\n    elif op == \\\"relu\\\":\\n        back = lambda g: (g * Tensor(K.unary(\\\"step\\\", a._d), a.shape),)\\n    elif op == \\\"sigmoid\\\":\\n        back = lambda g: (g * out.detach() * (1 - out.detach()),)\\n    elif op == \\\"tanh\\\":\\n        back = lambda g: (g * (1 - out.detach() * out.detach()),)\\n    elif op == \\\"abs\\\":\\n        back = lambda g: (g * a.detach().sign(),)\\n    elif op == \\\"sqrt\\\":\\n        back = lambda g: (g * 0.5 / out.detach(),)\\n    else:\\n        return out\\n    return _attach(out, (a,), back, op)\\n\\n\\ndef _reduce_sum(a, dim, keepdim, mean):\\n    if isinstance(dim, (tuple, list)):\\n        out = a\\n        for d in sorted((_dim(x, a.ndim) for x in dim), reverse=True):\\n            out = _reduce_sum(out, d, True, mean)\\n        if not keepdim:\\n            out = out.reshape(*[s for i, s in enumerate(a.shape) if i not in [_dim(x, a.ndim) for x in dim]])\\n        return out\\n    d = None if dim is None else _dim(dim, a.ndim)\\n    r = K.reduce(\\\"sum\\\", a._d, a._s, d, keepdim)\\n    n = a.numel() if d is None else a.shape[d]\\n    dt = a.dtype if a.dtype is not bool_ else int64\\n    if mean:\\n        out = Tensor(K.binary(\\\"div\\\", r.d, r.s, K.full(1, builtins.max(n, 1)), _S(())).d, r.s.to_py(), float32)\\n    else:\\n        out = Tensor(r.d, r.s.to_py(), dt)\\n    keep_shape = [1] * a.ndim if d is None else [1 if i == d else s for i, s in enumerate(a.shape)]\\n\\n    def back(g):\\n        gg = g.reshape(*keep_shape) if a.ndim else g\\n        full = Tensor(K.broadcastTo(gg._d, gg._s, a._s), a.shape)\\n        return (full / n if mean else full,)\\n    return _attach(out, (a,), back, \\\"mean\\\" if mean else \\\"sum\\\")\\n\\n\\nclass _MaxResult(tuple):\\n    @property\\n    def values(self):\\n        return self[0]\\n    @property\\n    def indices(self):\\n        return self[1]\\n    def __repr__(self):\\n        return f\\\"torch.return_types.max(\\\\nvalues={self[0]!r},\\\\nindices={self[1]!r})\\\"\\n\\n\\ndef _maxmin(a, dim, keepdim, op):\\n    if dim is None:\\n        r = K.reduce(op, a._d, a._s, None, False)\\n        out = Tensor(r.d, (), a.dtype)\\n        mask = (a == out).float()\\n        return _attach(out, (a,), lambda g: (mask * g / mask.sum(),), \\\"max\\\")\\n    d = _dim(dim, a.ndim)\\n    r = K.reduce(op, a._d, a._s, d, True)\\n    vals = Tensor(r.d, r.s.to_py(), a.dtype)\\n    idx = a.argmax(d, keepdim) if op == \\\"max\\\" else a.argmin(d, keepdim)\\n    mask = (a == vals).float()\\n    vals = _attach(vals, (a,), lambda g: (mask * g,), \\\"max\\\")\\n    if not keepdim:\\n        vals = vals.squeeze(d)\\n    return _MaxResult((vals, idx))\\n\\n\\ndef _backward(root, gradient):\\n    order, seen = [], set()\\n    stack = [(root, False)]\\n    while stack:\\n        node, done = stack.pop()\\n        if done:\\n            order.append(node)\\n            continue\\n        if id(node) in seen:\\n            continue\\n        seen.add(id(node))\\n        stack.append((node, True))\\n        for p in node._parents:\\n            if p.requires_grad and id(p) not in seen:\\n                stack.append((p, False))\\n    grads = {id(root): (gradient.detach() if gradient is not None else Tensor(K.full(1, 1.0), root.shape))}\\n    with no_grad():\\n        for node in reversed(order):\\n            g = grads.pop(id(node), None)\\n            if g is None:\\n                continue\\n            if node.is_leaf:\\n                if node.grad is None:\\n                    node.grad = Tensor(K.copy(g._d), node.shape)\\n                else:\\n                    node.grad = Tensor(K.binary(\\\"add\\\", node.grad._d, node.grad._s, g._d, g._s).d, node.shape)\\n                continue\\n            pg = node._back(g)\\n            for p, gp in zip(node._parents, pg):\\n                if gp is None or not p.requires_grad:\\n                    continue\\n                if id(p) in grads:\\n                    prev = grads[id(p)]\\n                    grads[id(p)] = Tensor(K.binary(\\\"add\\\", prev._d, prev._s, gp._d, gp._s).d, p.shape)\\n                else:\\n                    grads[id(p)] = gp\\n\\n\\n# ---------- factory functions ----------\\ndef _flatten_data(data):\\n    if isinstance(data, Tensor):\\n        return data.tolist(), list(data.shape), data.dtype\\n    if isinstance(data, (builtins.int, builtins.float, bool)):\\n        return [data], [], (bool_ if isinstance(data, bool) else int64 if isinstance(data, builtins.int) else float32)\\n    if not isinstance(data, (list, tuple)):\\n        raise TypeError(f\\\"Could not infer dtype of {type(data).__name__}\\\")\\n    flat, kinds = [], set()\\n\\n    def shape_of(x, depth):\\n        if isinstance(x, Tensor):\\n            x = x.tolist()\\n        if isinstance(x, (list, tuple)):\\n            subs = [shape_of(y, depth + 1) for y in x]\\n            if subs and any(s != subs[0] for s in subs):\\n                bad = next(s for s in subs if s != subs[0])\\n                raise ValueError(f\\\"expected sequence of length {subs[0][0] if subs[0] else 0} at dim {depth + 1} (got {bad[0] if bad else 0})\\\")\\n            return [len(x)] + (subs[0] if subs else [])\\n        if isinstance(x, bool):\\n            kinds.add(\\\"b\\\")\\n        elif isinstance(x, builtins.int):\\n            kinds.add(\\\"i\\\")\\n        elif isinstance(x, builtins.float):\\n            kinds.add(\\\"f\\\")\\n        else:\\n            raise TypeError(f\\\"new(): invalid data type '{type(x).__name__}'\\\")\\n        flat.append(x)\\n        return []\\n    shape = shape_of(data, 0)\\n    dt = float32 if \\\"f\\\" in kinds else (int64 if \\\"i\\\" in kinds else (bool_ if \\\"b\\\" in kinds else float32))\\n    return flat, shape, dt\\n\\n\\ndef tensor(data, dtype=None, requires_grad=False, device=None):\\n    flat, shape, dt = _flatten_data(data)\\n    dt = dtype or dt\\n    vals = [builtins.float(v) for v in flat]\\n    if dt is int64:\\n        vals = [builtins.float(builtins.int(v)) for v in vals]\\n    t = Tensor(K.fromList(to_js(vals)), shape, dt)\\n    if requires_grad:\\n        t.requires_grad_(True)\\n    return t\\n\\n\\nas_tensor = tensor\\nTensor.new_tensor = lambda self, d: tensor(d)\\n\\n\\ndef _shape_args(size):\\n    if len(size) == 1 and isinstance(size[0], (tuple, list, Size)):\\n        size = tuple(size[0])\\n    return [builtins.int(s) for s in size]\\n\\n\\ndef _filled(size, val, dtype, requires_grad):\\n    shape = _shape_args(size)\\n    n = 1\\n    for s in shape:\\n        n *= s\\n    t = Tensor(K.full(n, val), shape, dtype or float32)\\n    return t.requires_grad_(True) if requires_grad else t\\n\\n\\ndef zeros(*size, dtype=None, requires_grad=False): return _filled(size, 0.0, dtype, requires_grad)\\ndef ones(*size, dtype=None, requires_grad=False): return _filled(size, 1.0, dtype, requires_grad)\\ndef full(size, value, dtype=None, requires_grad=False): return _filled((size,), builtins.float(value), dtype, requires_grad)\\ndef zeros_like(t, dtype=None): return zeros(*t.shape, dtype=dtype or t.dtype)\\ndef ones_like(t, dtype=None): return ones(*t.shape, dtype=dtype or t.dtype)\\ndef empty(*size, dtype=None): return zeros(*size, dtype=dtype)\\n\\n\\ndef _rand_fill(size, fn, requires_grad, dtype=None):\\n    shape = _shape_args(size)\\n    n = 1\\n    for s in shape:\\n        n *= s\\n    t = Tensor(fn(n), shape, dtype or float32)\\n    return t.requires_grad_(True) if requires_grad else t\\n\\n\\ndef randn(*size, requires_grad=False, dtype=None): return _rand_fill(size, K.randn, requires_grad)\\ndef rand(*size, requires_grad=False, dtype=None): return _rand_fill(size, lambda n: K.rand(n, 0, 1), requires_grad)\\ndef randn_like(t): return randn(*t.shape)\\ndef rand_like(t): return rand(*t.shape)\\n\\n\\ndef randint(low, high=None, size=(), dtype=None):\\n    if high is None:\\n        low, high = 0, low\\n    return _rand_fill((tuple(size),), lambda n: K.randint(n, low, high), False, int64)\\n\\n\\ndef randperm(n, dtype=None):\\n    return Tensor(K.randperm(n), (n,), int64)\\n\\n\\ndef manual_seed(s):\\n    K.seed(builtins.int(s))\\n\\n\\ndef arange(start, end=None, step=1, dtype=None):\\n    if end is None:\\n        start, end = 0, start\\n    is_int = all(isinstance(x, builtins.int) for x in (start, end, step))\\n    d = K.arange(builtins.float(start), builtins.float(end), builtins.float(step))\\n    return Tensor(d, (K.len(d),), dtype or (int64 if is_int else float32))\\n\\n\\ndef linspace(start, end, steps, dtype=None):\\n    return Tensor(K.linspace(builtins.float(start), builtins.float(end), builtins.int(steps)), (builtins.int(steps),), float32)\\n\\n\\ndef cat(tensors, dim=0):\\n    tensors = [_t(x) for x in tensors]\\n    if not tensors:\\n        raise RuntimeError(\\\"torch.cat(): expected a non-empty list of Tensors\\\")\\n    d = _dim(dim, tensors[0].ndim)\\n    r = _call(K.cat, to_js([x._d for x in tensors]), to_js([list(x.shape) for x in tensors]), d)\\n    shape = r.s.to_py()\\n    dt = tensors[0].dtype\\n    for x in tensors[1:]:\\n        dt = _promote(dt, x.dtype)\\n    out = Tensor(r.d, shape, dt)\\n    sizes = [x.shape[d] for x in tensors]\\n\\n    def back(g):\\n        res, off = [], 0\\n        for x, n in zip(tensors, sizes):\\n            res.append(Tensor(K.sliceDim(g._d, g._s, d, off, n), x.shape))\\n            off += n\\n        return tuple(res)\\n    return _attach(out, tuple(tensors), back, \\\"cat\\\")\\n\\n\\nconcat = cat\\n\\n\\ndef stack(tensors, dim=0):\\n    tensors = [_t(x) for x in tensors]\\n    s0 = tensors[0].shape\\n    for i, x in enumerate(tensors):\\n        if x.shape != s0:\\n            raise RuntimeError(f\\\"stack expects each tensor to be equal size, but got {list(s0)} at entry 0 and {list(x.shape)} at entry {i}\\\")\\n    d = _dim(dim, len(s0) + 1)\\n    return cat([x.unsqueeze(d) for x in tensors], d)\\n\\n\\ndef matmul(a, b):\\n    a, b = _t(a), _t(b)\\n    if a.ndim == 0 or b.ndim == 0:\\n        raise RuntimeError(\\\"both arguments to matmul need to be at least 1D, but they are %dD and %dD\\\" % (a.ndim, b.ndim))\\n    if a.ndim > 2 or b.ndim > 2:\\n        raise RuntimeError(\\\"Mochi's PyTorch only multiplies 1D and 2D tensors\\\")\\n    if a.ndim == 1 and b.ndim == 1:\\n        if a.shape[0] != b.shape[0]:\\n            raise RuntimeError(f\\\"inconsistent tensor size, expected tensor [{a.shape[0]}] and src [{b.shape[0]}] to have the same number of elements, but got {a.shape[0]} and {b.shape[0]} elements respectively\\\")\\n        return (a * b).sum()\\n    if a.ndim == 1:\\n        if a.shape[0] != b.shape[0]:\\n            raise RuntimeError(f\\\"size mismatch, got input ({a.shape[0]}), mat ({b.shape[0]}x{b.shape[1]})\\\")\\n        return matmul(a.unsqueeze(0), b).squeeze(0)\\n    if b.ndim == 1:\\n        if a.shape[1] != b.shape[0]:\\n            raise RuntimeError(f\\\"size mismatch, got input ({a.shape[0]}x{a.shape[1]}), vec ({b.shape[0]})\\\")\\n        return matmul(a, b.unsqueeze(1)).squeeze(1)\\n    r = _call(K.matmul2d, a._d, a._s, b._d, b._s)\\n    out = Tensor(r.d, r.s.to_py(), _promote(a.dtype, b.dtype))\\n    return _attach(out, (a, b), lambda g: (matmul(g, b.detach().t()), matmul(a.detach().t(), g)), \\\"mm\\\")\\n\\n\\nmm = matmul\\n\\n\\ndef exp(x): return _unary(x, \\\"exp\\\")\\ndef log(x): return _unary(x, \\\"log\\\")\\ndef relu(x): return _unary(x, \\\"relu\\\")\\ndef sigmoid(x): return _unary(x, \\\"sigmoid\\\")\\ndef tanh(x): return _unary(x, \\\"tanh\\\")\\ndef abs(x): return _t(x).abs()\\ndef sqrt(x): return _t(x).sqrt()\\ndef sum(x, dim=None, keepdim=False): return _t(x).sum(dim, keepdim)\\ndef mean(x, dim=None, keepdim=False): return _t(x).mean(dim, keepdim)\\ndef std(x, dim=None, keepdim=False, unbiased=True): return _t(x).std(dim, keepdim, unbiased)\\ndef var(x, dim=None, keepdim=False, unbiased=True): return _t(x).var(dim, keepdim, unbiased)\\ndef argmax(x, dim=None, keepdim=False): return _t(x).argmax(dim, keepdim)\\ndef argmin(x, dim=None, keepdim=False): return _t(x).argmin(dim, keepdim)\\ndef clamp(x, min=None, max=None): return _t(x).clamp(min, max)\\ndef isnan(x): return _t(x).isnan()\\ndef is_tensor(x): return isinstance(x, Tensor)\\ndef numel(x): return x.numel()\\ndef flatten(x, start_dim=0, end_dim=-1): return x.flatten(start_dim, end_dim)\\ndef unsqueeze(x, d): return x.unsqueeze(d)\\ndef squeeze(x, d=None): return x.squeeze(d)\\ndef reshape(x, *s): return x.reshape(*s)\\ndef transpose(x, a, b): return x.transpose(a, b)\\ndef square(x): return x * x\\ndef round(x): return x.round()\\n\\n\\ndef max(x, dim=None, keepdim=False):\\n    if isinstance(dim, Tensor):\\n        return _binary(x, dim, \\\"max\\\")\\n    return _t(x).max(dim, keepdim)\\n\\n\\ndef min(x, dim=None, keepdim=False):\\n    if isinstance(dim, Tensor):\\n        return _binary(x, dim, \\\"min\\\")\\n    return _t(x).min(dim, keepdim)\\n\\n\\ndef maximum(a, b): return _binary(a, b, \\\"max\\\")\\ndef minimum(a, b): return _binary(a, b, \\\"min\\\")\\n\\n\\ndef where(cond, a, b):\\n    c = cond.float()\\n    return c * a + (1 - c) * b\\n\\n\\ndef allclose(a, b, rtol=1e-5, atol=1e-8):\\n    a, b = _t(a).float(), _t(b).float()\\n    return bool(((a - b).abs() <= atol + rtol * b.abs()).all())\\n\\n\\ndef softmax(x, dim):\\n    x = _t(x)\\n    m = x.max(dim, keepdim=True).values.detach()\\n    e = (x - m).exp()\\n    return e / e.sum(dim, keepdim=True)\\n\\n\\ndef log_softmax(x, dim):\\n    x = _t(x)\\n    m = x.max(dim, keepdim=True).values.detach()\\n    z = x - m\\n    return z - z.exp().sum(dim, keepdim=True).log()\\n\\n\\ndef set_grad_enabled(mode):\\n    _state[\\\"grad\\\"] = bool(mode)\\n\\n\\ndef device(name=\\\"cpu\\\"):\\n    return name\\n\\n\\nclass cuda:\\n    @staticmethod\\n    def is_available():\\n        return False\\n\\n\\n# ---------- nn ----------\\nnn = types.ModuleType(\\\"torch.nn\\\")\\nF = types.ModuleType(\\\"torch.nn.functional\\\")\\noptim = types.ModuleType(\\\"torch.optim\\\")\\n\\n\\nclass Parameter(Tensor):\\n    def __init__(self, data=None, requires_grad=True):\\n        data = data if data is not None else zeros(0)\\n        Tensor.__init__(self, data._d, data.shape, data.dtype, requires_grad)\\n\\n    def __repr__(self):\\n        return \\\"Parameter containing:\\\\n\\\" + Tensor.__repr__(self)\\n\\n\\nclass Module:\\n    def __init__(self):\\n        object.__setattr__(self, \\\"_parameters\\\", {})\\n        object.__setattr__(self, \\\"_modules\\\", {})\\n        object.__setattr__(self, \\\"training\\\", True)\\n\\n    def __setattr__(self, name, value):\\n        if \\\"_parameters\\\" not in self.__dict__:\\n            if isinstance(value, Module):\\n                raise AttributeError(\\\"cannot assign module before Module.__init__() call. Did you forget super().__init__()?\\\")\\n            if isinstance(value, Parameter):\\n                raise AttributeError(\\\"cannot assign parameters before Module.__init__() call. Did you forget super().__init__()?\\\")\\n        if isinstance(value, Parameter):\\n            self._parameters[name] = value\\n            self._modules.pop(name, None)\\n        elif isinstance(value, Module):\\n            self._modules[name] = value\\n            self._parameters.pop(name, None)\\n        object.__setattr__(self, name, value)\\n\\n    def __getattr__(self, name):\\n        raise AttributeError(f\\\"'{type(self).__name__}' object has no attribute '{name}'\\\")\\n\\n    def forward(self, *a):\\n        raise NotImplementedError(f'Module [{type(self).__name__}] is missing the required \\\"forward\\\" function')\\n\\n    def __call__(self, *a, **k):\\n        if \\\"_parameters\\\" not in self.__dict__:\\n            raise AttributeError(f\\\"'{type(self).__name__}' object has no attribute '_parameters'. Did you forget super().__init__()?\\\")\\n        return self.forward(*a, **k)\\n\\n    def named_parameters(self, prefix=\\\"\\\"):\\n        seen = set()\\n        for name, p in self._parameters.items():\\n            if id(p) not in seen:\\n                seen.add(id(p))\\n                yield prefix + name, p\\n        for mname, m in self._modules.items():\\n            for name, p in m.named_parameters(prefix + mname + \\\".\\\"):\\n                if id(p) not in seen:\\n                    seen.add(id(p))\\n                    yield name, p\\n\\n    def parameters(self):\\n        for _, p in self.named_parameters():\\n            yield p\\n\\n    def children(self):\\n        return iter(self._modules.values())\\n\\n    def modules(self):\\n        yield self\\n        for m in self._modules.values():\\n            yield from m.modules()\\n\\n    def zero_grad(self, set_to_none=True):\\n        for p in self.parameters():\\n            p.grad = None\\n\\n    def train(self, mode=True):\\n        for m in self.modules():\\n            object.__setattr__(m, \\\"training\\\", mode)\\n        return self\\n\\n    def eval(self):\\n        return self.train(False)\\n\\n    def to(self, *a, **k):\\n        return self\\n    cpu = cuda = float = double = to\\n\\n    def requires_grad_(self, flag=True):\\n        for p in self.parameters():\\n            p.requires_grad = flag\\n        return self\\n\\n    def extra_repr(self):\\n        return \\\"\\\"\\n\\n    def __repr__(self):\\n        lines = [type(self).__name__ + \\\"(\\\" + self.extra_repr()]\\n        if self._modules:\\n            for n, m in self._modules.items():\\n                sub = repr(m).replace(\\\"\\\\n\\\", \\\"\\\\n  \\\")\\n                lines.append(f\\\"  ({n}): {sub}\\\")\\n            return lines[0] + \\\"\\\\n\\\" + \\\"\\\\n\\\".join(lines[1:]) + \\\"\\\\n)\\\"\\n        return lines[0] + \\\")\\\"\\n\\n\\ndef _init_uniform(shape, bound):\\n    n = 1\\n    for s in shape:\\n        n *= s\\n    return Parameter(Tensor(K.rand(n, -bound, bound), shape))\\n\\n\\nclass Linear(Module):\\n    def __init__(self, in_features, out_features, bias=True):\\n        super().__init__()\\n        self.in_features, self.out_features = in_features, out_features\\n        b = 1 / math.sqrt(in_features)\\n        self.weight = _init_uniform((out_features, in_features), b)\\n        if bias:\\n            self.bias = _init_uniform((out_features,), b)\\n        else:\\n            object.__setattr__(self, \\\"bias\\\", None)\\n\\n    def forward(self, x):\\n        x = _t(x)\\n        if not x.dtype.is_floating_point:\\n            raise RuntimeError(\\\"mat1 and mat2 must have the same dtype, but got Long and Float\\\")\\n        if x.ndim == 0:\\n            raise RuntimeError(\\\"both arguments to linear need to be at least 1D, but they are 0D and 2D\\\")\\n        if x.shape[-1] != self.in_features:\\n            rows = x.shape[0] if x.ndim > 1 else 1\\n            raise RuntimeError(f\\\"mat1 and mat2 shapes cannot be multiplied ({rows}x{x.shape[-1]} and {self.in_features}x{self.out_features})\\\")\\n        out = x @ self.weight.t()\\n        return out + self.bias if self.bias is not None else out\\n\\n    def extra_repr(self):\\n        return f\\\"in_features={self.in_features}, out_features={self.out_features}, bias={self.bias is not None}\\\"\\n\\n\\nclass _Act(Module):\\n    fn = None\\n    def forward(self, x):\\n        return type(self).fn(x)\\n\\n\\nclass ReLU(_Act):\\n    fn = staticmethod(relu)\\n    def __init__(self, inplace=False):\\n        super().__init__()\\n\\n\\nclass Sigmoid(_Act):\\n    fn = staticmethod(sigmoid)\\n\\n\\nclass Tanh(_Act):\\n    fn = staticmethod(tanh)\\n\\n\\nclass LeakyReLU(Module):\\n    def __init__(self, negative_slope=0.01):\\n        super().__init__()\\n        self.s = negative_slope\\n    def forward(self, x):\\n        return relu(x) - relu(-x) * self.s\\n\\n\\nclass Identity(Module):\\n    def forward(self, x):\\n        return x\\n\\n\\nclass Flatten(Module):\\n    def forward(self, x):\\n        return x.flatten(1)\\n\\n\\nclass Softmax(Module):\\n    def __init__(self, dim=None):\\n        super().__init__()\\n        self.dim = dim\\n    def forward(self, x):\\n        return softmax(x, self.dim if self.dim is not None else -1)\\n\\n\\nclass Dropout(Module):\\n    def __init__(self, p=0.5):\\n        super().__init__()\\n        self.p = p\\n    def forward(self, x):\\n        if not self.training or self.p == 0:\\n            return x\\n        keep = (rand(*x.shape) >= self.p).float()\\n        return x * keep / (1 - self.p)\\n    def extra_repr(self):\\n        return f\\\"p={self.p}, inplace=False\\\"\\n\\n\\nclass Sequential(Module):\\n    def __init__(self, *mods):\\n        super().__init__()\\n        for i, m in enumerate(mods):\\n            if not isinstance(m, Module):\\n                raise TypeError(f\\\"{type(m).__name__} is not a Module subclass\\\")\\n            setattr(self, str(i), m)\\n\\n    def forward(self, x):\\n        for m in self._modules.values():\\n            x = m(x)\\n        return x\\n\\n    def __getitem__(self, i):\\n        return list(self._modules.values())[i]\\n\\n    def __len__(self):\\n        return len(self._modules)\\n\\n    def append(self, m):\\n        setattr(self, str(len(self._modules)), m)\\n        return self\\n\\n\\nclass ModuleList(Module):\\n    def __init__(self, mods=()):\\n        super().__init__()\\n        for m in mods:\\n            self.append(m)\\n    def append(self, m):\\n        setattr(self, str(len(self._modules)), m)\\n    def __getitem__(self, i):\\n        return list(self._modules.values())[i]\\n    def __iter__(self):\\n        return iter(self._modules.values())\\n    def __len__(self):\\n        return len(self._modules)\\n\\n\\ndef _warn(msg):\\n    if _hooks[\\\"warn\\\"]:\\n        _hooks[\\\"warn\\\"](msg)\\n\\n\\ndef mse_loss(input, target, reduction=\\\"mean\\\"):\\n    if input.shape != target.shape:\\n        _warn(f\\\"UserWarning: Using a target size ({target.shape}) that is different to the input size ({input.shape}). This will likely lead to incorrect results due to broadcasting. Please ensure they have the same size.\\\")\\n    d = (input - target) ** 2\\n    return d.mean() if reduction == \\\"mean\\\" else (d.sum() if reduction == \\\"sum\\\" else d)\\n\\n\\ndef l1_loss(input, target, reduction=\\\"mean\\\"):\\n    d = (input - target).abs()\\n    return d.mean() if reduction == \\\"mean\\\" else (d.sum() if reduction == \\\"sum\\\" else d)\\n\\n\\ndef cross_entropy(input, target, reduction=\\\"mean\\\"):\\n    if input.ndim != 2:\\n        raise RuntimeError(f\\\"Mochi's PyTorch expects input of shape (batch, classes) for cross_entropy, got {list(input.shape)}\\\")\\n    if target.dtype.is_floating_point:\\n        raise RuntimeError(\\\"expected scalar type Long but found Float\\\")\\n    if target.ndim != 1:\\n        raise RuntimeError(f\\\"0D or 1D target tensor expected, multi-target not supported\\\")\\n    if target.shape[0] != input.shape[0]:\\n        raise ValueError(f\\\"Expected input batch_size ({input.shape[0]}) to match target batch_size ({target.shape[0]}).\\\")\\n    r = _call(K.crossEntropy, input._d, input._s, target._d)\\n    g = Tensor(r.g, input.shape)\\n    out = Tensor(K.full(1, r.loss), ())\\n    return _attach(out, (input,), lambda go: (g * go,), \\\"ce\\\")\\n\\n\\ndef binary_cross_entropy_with_logits(input, target, reduction=\\\"mean\\\"):\\n    if input.shape != target.shape:\\n        raise ValueError(f\\\"Target size ({target.shape}) must be the same as input size ({input.shape})\\\")\\n    target = target.float()\\n    r = K.bceLogits(input._d, target._d)\\n    g = Tensor(r.g, input.shape)\\n    out = Tensor(K.full(1, r.loss), ())\\n    return _attach(out, (input,), lambda go: (g * go,), \\\"bce\\\")\\n\\n\\ndef binary_cross_entropy(input, target, reduction=\\\"mean\\\"):\\n    if input.shape != target.shape:\\n        raise ValueError(f\\\"Using a target size ({target.shape}) that is different to the input size ({input.shape}) is deprecated. Please ensure they have the same size.\\\")\\n    lo, hi = input.min().item(), input.max().item()\\n    if lo < 0 or hi > 1:\\n        raise RuntimeError(\\\"all elements of input should be between 0 and 1\\\")\\n    target = target.float()\\n    p = input.clamp(1e-12, 1 - 1e-12)\\n    return -(target * p.log() + (1 - target) * (1 - p).log()).mean()\\n\\n\\nclass _Loss(Module):\\n    fn = None\\n    def __init__(self, reduction=\\\"mean\\\"):\\n        super().__init__()\\n        self.reduction = reduction\\n    def forward(self, input, target):\\n        return type(self).fn(input, target, self.reduction)\\n\\n\\nclass MSELoss(_Loss):\\n    fn = staticmethod(mse_loss)\\n\\n\\nclass L1Loss(_Loss):\\n    fn = staticmethod(l1_loss)\\n\\n\\nclass CrossEntropyLoss(_Loss):\\n    fn = staticmethod(cross_entropy)\\n\\n\\nclass BCEWithLogitsLoss(_Loss):\\n    fn = staticmethod(binary_cross_entropy_with_logits)\\n\\n\\nclass BCELoss(_Loss):\\n    fn = staticmethod(binary_cross_entropy)\\n\\n\\nfor _name in [\\\"Module\\\", \\\"Parameter\\\", \\\"Linear\\\", \\\"ReLU\\\", \\\"Sigmoid\\\", \\\"Tanh\\\", \\\"LeakyReLU\\\", \\\"Identity\\\", \\\"Flatten\\\", \\\"Softmax\\\",\\n              \\\"Dropout\\\", \\\"Sequential\\\", \\\"ModuleList\\\", \\\"MSELoss\\\", \\\"L1Loss\\\", \\\"CrossEntropyLoss\\\", \\\"BCEWithLogitsLoss\\\", \\\"BCELoss\\\"]:\\n    setattr(nn, _name, globals()[_name])\\nfor _name, _fn in [(\\\"relu\\\", relu), (\\\"sigmoid\\\", sigmoid), (\\\"tanh\\\", tanh), (\\\"softmax\\\", softmax), (\\\"log_softmax\\\", log_softmax),\\n                   (\\\"mse_loss\\\", mse_loss), (\\\"l1_loss\\\", l1_loss), (\\\"cross_entropy\\\", cross_entropy),\\n                   (\\\"binary_cross_entropy\\\", binary_cross_entropy),\\n                   (\\\"binary_cross_entropy_with_logits\\\", binary_cross_entropy_with_logits)]:\\n    setattr(F, _name, _fn)\\nnn.functional = F\\n\\n\\n# ---------- optim ----------\\nclass Optimizer:\\n    def __init__(self, params, defaults):\\n        params = list(params)\\n        if not params:\\n            raise ValueError(\\\"optimizer got an empty parameter list\\\")\\n        for p in params:\\n            if not isinstance(p, Tensor):\\n                raise TypeError(f\\\"optimizer can only optimize Tensors, but one of the params is {type(p).__name__}\\\")\\n            if not p.is_leaf:\\n                raise ValueError(\\\"can't optimize a non-leaf Tensor\\\")\\n        self.params = params\\n        self.defaults = defaults\\n        self.param_groups = [dict(defaults, params=params)]\\n        self.state = {}\\n\\n    def zero_grad(self, set_to_none=True):\\n        for p in self.params:\\n            if set_to_none:\\n                p.grad = None\\n            elif p.grad is not None:\\n                p.grad.zero_()\\n\\n    def __repr__(self):\\n        body = \\\"\\\\n\\\".join(f\\\"    {k}: {v}\\\" for k, v in self.defaults.items())\\n        return f\\\"{type(self).__name__} (\\\\nParameter Group 0\\\\n{body}\\\\n)\\\"\\n\\n\\nclass SGD(Optimizer):\\n    def __init__(self, params, lr=1e-3, momentum=0, weight_decay=0):\\n        super().__init__(params, dict(lr=lr, momentum=momentum, weight_decay=weight_decay))\\n\\n    def step(self):\\n        g = self.param_groups[0]\\n        for p in self.params:\\n            if p.grad is None:\\n                continue\\n            st = self.state.setdefault(id(p), {})\\n            first = \\\"buf\\\" not in st\\n            if first:\\n                st[\\\"buf\\\"] = K.zeros(p.numel())\\n            K.sgdStep(p._d, p.grad._d, st[\\\"buf\\\"], g[\\\"lr\\\"], g[\\\"momentum\\\"], g[\\\"weight_decay\\\"], first)\\n\\n\\nclass Adam(Optimizer):\\n    def __init__(self, params, lr=1e-3, betas=(0.9, 0.999), eps=1e-8, weight_decay=0):\\n        super().__init__(params, dict(lr=lr, betas=betas, eps=eps, weight_decay=weight_decay))\\n\\n    def step(self):\\n        g = self.param_groups[0]\\n        for p in self.params:\\n            if p.grad is None:\\n                continue\\n            st = self.state.setdefault(id(p), {\\\"t\\\": 0, \\\"m\\\": K.zeros(p.numel()), \\\"v\\\": K.zeros(p.numel())})\\n            st[\\\"t\\\"] += 1\\n            K.adamStep(p._d, p.grad._d, st[\\\"m\\\"], st[\\\"v\\\"], g[\\\"lr\\\"], g[\\\"betas\\\"][0], g[\\\"betas\\\"][1], g[\\\"eps\\\"], g[\\\"weight_decay\\\"], st[\\\"t\\\"])\\n\\n\\noptim.Optimizer, optim.SGD, optim.Adam = Optimizer, SGD, Adam\\n\\n# ---------- register as the `torch` package ----------\\ntorch = types.ModuleType(\\\"torch\\\")\\nfor _k, _v in list(globals().items()):\\n    if not _k.startswith(\\\"__\\\") and _k not in (\\\"sys\\\", \\\"types\\\", \\\"js\\\", \\\"builtins\\\", \\\"K\\\", \\\"torch\\\"):\\n        setattr(torch, _k, _v)\\ntorch.bool = bool_\\ntorch.nn, torch.optim = nn, optim\\ntorch.__version__ = \\\"2.4.0 (Mochi edition)\\\"\\nsys.modules[\\\"torch\\\"] = torch\\nsys.modules[\\\"torch.nn\\\"] = nn\\nsys.modules[\\\"torch.nn.functional\\\"] = F\\nsys.modules[\\\"torch.optim\\\"] = optim\\n\";\nconst GAME_SRC = \"# Level data, live snapshots and grading for Creature Trainer.\\nimport sys, math, random, json, types, traceback\\nimport js\\nimport torch\\n\\nG = 30  # brain-view grid resolution\\n\\n\\ndef post(obj):\\n    js.postMessage(json.dumps(obj))\\n\\n\\nclass LossExploded(Exception):\\n    pass\\n\\n\\nclass TooManySteps(Exception):\\n    pass\\n\\n\\ndef _r(v, n=4):\\n    return round(float(v), n)\\n\\n\\n# ---------- data generators ----------\\ndef gen_gaps(seed, n, even=False):\\n    rng = random.Random(seed)\\n    xs = [0.7 + 3.1 * i / (n - 1) for i in range(n)] if even else [rng.uniform(0.5, 4.0) for _ in range(n)]\\n    ys = [1.8 * x + 0.6 + (0 if even else rng.gauss(0, 0.08)) for x in xs]\\n    return xs, ys\\n\\n\\ndef gen_line(seed, n):\\n    rng = random.Random(seed)\\n    X, Y = [], []\\n    while len(X) < n:\\n        r, s = rng.uniform(-2, 2), rng.uniform(-2, 2)\\n        f = 1.2 * r - 0.9 * s + 0.3\\n        if abs(f) < 0.25:\\n            continue\\n        X.append([r, s])\\n        Y.append(1.0 if f < 0 else 0.0)\\n    return X, Y\\n\\n\\ndef gen_ring(seed, n):\\n    rng = random.Random(seed)\\n    X, Y = [], []\\n    for i in range(n):\\n        safe = i % 2 == 0\\n        rad = rng.uniform(0, 1.0) if safe else rng.uniform(1.45, 2.3)\\n        a = rng.uniform(0, 2 * math.pi)\\n        X.append([rad * math.cos(a), rad * math.sin(a)])\\n        Y.append(1.0 if safe else 0.0)\\n    return X, Y\\n\\n\\ndef gen_blobs(seed, n):\\n    rng = random.Random(seed)\\n    centers = [(-1.3, -0.9), (1.3, -0.9), (0.0, 1.3)]\\n    X, Y = [], []\\n    for i in range(n):\\n        c = i % 3\\n        X.append([rng.gauss(centers[c][0], 0.5), rng.gauss(centers[c][1], 0.5)])\\n        Y.append(c)\\n    return X, Y\\n\\n\\ndef gen_mush(seed, n):\\n    rng = random.Random(seed)\\n    X, Y = [], []\\n    while len(X) < n:\\n        t, h = rng.uniform(35, 105), rng.uniform(5, 100)\\n        v = ((t - 70) / 20) ** 2 + ((h - 70) / 28) ** 2\\n        if 0.8 < v < 1.25:\\n            continue\\n        X.append([t, h])\\n        Y.append(1.0 if v < 1 else 0.0)\\n    return X, Y\\n\\n\\ndef gen_spiral(seed, n):\\n    rng = random.Random(seed)\\n    X, Y = [], []\\n    for i in range(n):\\n        c = i % 3\\n        t = rng.uniform(0, 1)\\n        r = 0.25 + 1.9 * t\\n        a = 2 * math.pi * c / 3 + t * 1.6 * math.pi + rng.gauss(0, 0.1)\\n        X.append([r * math.cos(a) + rng.gauss(0, 0.03), r * math.sin(a) + rng.gauss(0, 0.03)])\\n        Y.append(c)\\n    return X, Y\\n\\n\\nLEVELS = {\\n    3: dict(kind=\\\"regress\\\", gen=gen_gaps, n=40),\\n    4: dict(kind=\\\"binary\\\", gen=gen_line, n=120, test=200, rng=(-2.2, 2.2, -2.2, 2.2), labels=(\\\"red\\\", \\\"size\\\")),\\n    5: dict(kind=\\\"binary\\\", gen=gen_ring, n=160, test=200, rng=(-2.6, 2.6, -2.6, 2.6), labels=(\\\"x\\\", \\\"y\\\")),\\n    6: dict(kind=\\\"multi\\\", gen=gen_blobs, n=150, test=300, rng=(-3, 3, -3, 3), labels=(\\\"sweet\\\", \\\"sour\\\")),\\n    7: dict(kind=\\\"binary\\\", gen=gen_mush, n=200, test=200, rng=(30, 110, 0, 105), labels=(\\\"temp \\u00b0F\\\", \\\"humidity %\\\")),\\n    8: dict(kind=\\\"multi\\\", gen=gen_spiral, n=300, test=300, rng=(-2.5, 2.5, -2.5, 2.5), labels=(\\\"x\\\", \\\"y\\\")),\\n}\\n\\n\\n# ---------- meadow module (what the player imports) ----------\\nmeadow = types.ModuleType(\\\"meadow\\\")\\n_cur = {\\\"level\\\": 1}\\n\\n\\ndef load():\\n    lv = _cur[\\\"level\\\"]\\n    if lv == 1:\\n        raise RuntimeError(\\\"Level 1 has no data to load. Type the basket numbers yourself.\\\")\\n    if lv == 2:\\n        return torch.tensor(2.0), torch.tensor(7.0)\\n    cfg = LEVELS[lv]\\n    X, Y = cfg[\\\"gen\\\"](100 + lv, cfg[\\\"n\\\"])\\n    if cfg[\\\"kind\\\"] == \\\"regress\\\":\\n        return torch.tensor([[x] for x in X]), torch.tensor([[y] for y in Y])\\n    if cfg[\\\"kind\\\"] == \\\"multi\\\":\\n        return torch.tensor(X), torch.tensor(Y, dtype=torch.long)\\n    return torch.tensor(X), torch.tensor([[y] for y in Y])\\n\\n\\nmeadow.load = load\\nsys.modules[\\\"meadow\\\"] = meadow\\n\\n\\ndef describe(lv):\\n    if lv == 1:\\n        return {\\\"kind\\\": \\\"basket\\\"}\\n    if lv == 2:\\n        return {\\\"kind\\\": \\\"parabola\\\", \\\"x\\\": 2.0, \\\"y\\\": 7.0}\\n    cfg = LEVELS[lv]\\n    X, Y = cfg[\\\"gen\\\"](100 + lv, cfg[\\\"n\\\"])\\n    if cfg[\\\"kind\\\"] == \\\"regress\\\":\\n        return {\\\"kind\\\": \\\"regress\\\", \\\"x\\\": [_r(x, 3) for x in X], \\\"y\\\": [_r(y, 3) for y in Y]}\\n    return {\\\"kind\\\": cfg[\\\"kind\\\"], \\\"pts\\\": [[_r(a, 3), _r(b, 3), y] for (a, b), y in zip(X, Y)], \\\"rng\\\": cfg[\\\"rng\\\"], \\\"labels\\\": cfg[\\\"labels\\\"]}\\n\\n\\n# ---------- evaluating the brain ----------\\ndef _brain(ns):\\n    b = ns.get(\\\"brain\\\")\\n    if b is None:\\n        return None\\n    return b\\n\\n\\ndef _forward(b, X):\\n    with torch.no_grad():\\n        try:\\n            was = getattr(b, \\\"training\\\", None)\\n            if was is not None:\\n                b.eval()\\n            out = b(torch.tensor(X))\\n            if out is None:\\n                raise ValueError(\\\"brain(x) returned None. Does your forward method end with return?\\\")\\n            if not isinstance(out, torch.Tensor):\\n                raise ValueError(f\\\"brain(x) should return a tensor, but it returned {type(out).__name__}.\\\")\\n            if was:\\n                b.train()\\n        except Exception:\\n            raise\\n    return out\\n\\n\\ndef _grid(cfg):\\n    x0, x1, y0, y1 = cfg[\\\"rng\\\"]\\n    pts = []\\n    for r in range(G):\\n        yy = y1 - (y1 - y0) * (r + 0.5) / G\\n        for c in range(G):\\n            pts.append([x0 + (x1 - x0) * (c + 0.5) / G, yy])\\n    return pts\\n\\n\\ndef _binary_probs(out, n):\\n    if out.shape not in ((n,), (n, 1)):\\n        raise ValueError(f\\\"brain(x) should give one score per berry, shape ({n}, 1), but it gave {list(out.shape)}\\\")\\n    return torch.sigmoid(out.reshape(-1)).tolist()\\n\\n\\ndef _multi(out, n):\\n    if out.ndim != 2 or out.shape[0] != n or out.shape[1] != 3:\\n        raise ValueError(f\\\"brain(x) should give 3 scores per berry, shape ({n}, 3), but it gave {list(out.shape)}\\\")\\n    p = torch.softmax(out, 1)\\n    return p.argmax(1).tolist(), p.max(1).values.tolist()\\n\\n\\ndef snapshot(lv, ns):\\n    try:\\n        if lv == 2:\\n            w = ns.get(\\\"w\\\")\\n            return {\\\"w\\\": _r(w.item())} if isinstance(w, torch.Tensor) and w.numel() == 1 else None\\n        if lv < 3:\\n            return None\\n        b = _brain(ns)\\n        if b is None or not callable(b):\\n            return None\\n        cfg = LEVELS[lv]\\n        if cfg[\\\"kind\\\"] == \\\"regress\\\":\\n            xs = [4.5 * i / 23 for i in range(24)]\\n            out = _forward(b, [[x] for x in xs]).reshape(-1).tolist()\\n            return {\\\"line\\\": [_r(v, 3) for v in out]}\\n        pts = _grid(cfg)\\n        out = _forward(b, pts)\\n        if cfg[\\\"kind\\\"] == \\\"binary\\\":\\n            return {\\\"grid\\\": [_r(v, 3) for v in _binary_probs(out, len(pts))]}\\n        cls, conf = _multi(out, len(pts))\\n        return {\\\"grid\\\": cls, \\\"conf\\\": [_r(v, 2) for v in conf]}\\n    except Exception:\\n        return None\\n\\n\\ndef _vals(t):\\n    if isinstance(t, torch.Tensor):\\n        return t.tolist()\\n    return t\\n\\n\\ndef check(lv, ns, steps, code):\\n    \\\"\\\"\\\"Return dict(ok, msg, metric, tests).\\\"\\\"\\\"\\n    if lv == 1:\\n        want = [[3, 1, 4, 1], [5, 9, 2, 6], [5, 3, 5, 8]]\\n        b = ns.get(\\\"basket\\\")\\n        if not isinstance(b, torch.Tensor):\\n            return dict(ok=False, msg=\\\"Make a tensor named basket with torch.tensor(...).\\\")\\n        if list(b.shape) != [3, 4]:\\n            return dict(ok=False, msg=f\\\"basket should have shape [3, 4] (3 days, 4 bushes). Yours is {list(b.shape)}.\\\", basket=_vals(b))\\n        if [[float(v) for v in row] for row in b.tolist()] != [[float(v) for v in row] for row in want]:\\n            return dict(ok=False, msg=\\\"The numbers in basket don't match Mochi's notes. Check each row.\\\", basket=_vals(b))\\n        pd = ns.get(\\\"per_day\\\")\\n        if not isinstance(pd, torch.Tensor) or [float(v) for v in pd.reshape(-1).tolist()] != [9.0, 22.0, 21.0]:\\n            got = _vals(pd) if pd is not None else \\\"nothing\\\"\\n            return dict(ok=False, msg=f\\\"per_day should be the berries picked each day: [9, 22, 21]. You have {got}. Which dim runs across the bushes?\\\", basket=_vals(b))\\n        bb = ns.get(\\\"best_bush\\\")\\n        try:\\n            bbv = int(bb.item()) if isinstance(bb, torch.Tensor) else int(bb)\\n        except Exception:\\n            bbv = None\\n        tests = [{\\\"pick\\\": bbv, \\\"truth\\\": 3}]\\n        if bbv != 3:\\n            return dict(ok=False, msg=f\\\"best_bush should be the index of the bush with the most berries over all days. You picked {bbv}.\\\", basket=_vals(b), tests=tests)\\n        return dict(ok=True, msg=\\\"Mochi heads straight for bush 3.\\\", basket=_vals(b), tests=tests, metric=1)\\n\\n    if lv == 2:\\n        w = ns.get(\\\"w\\\")\\n        if not isinstance(w, torch.Tensor):\\n            return dict(ok=False, msg=\\\"Keep the hop strength in a tensor named w.\\\")\\n        if steps == 0:\\n            return dict(ok=False, msg=\\\"Mochi has to learn w herself. Compute a loss and call loss.backward().\\\")\\n        loss = (w.item() * 2 - 7) ** 2\\n        tests = [{\\\"w\\\": _r(w.item())}]\\n        if loss > 0.01:\\n            return dict(ok=False, msg=f\\\"Mochi hops {2 * w.item():.2f} m but the flower is 7 m away (loss {loss:.4f}). Train for more steps or check your update.\\\", tests=tests, metric=loss)\\n        return dict(ok=True, msg=f\\\"w = {w.item():.4f}. Mochi lands right on the flower.\\\", tests=tests, metric=loss)\\n\\n    cfg = LEVELS[lv]\\n    b = _brain(ns)\\n    if b is None:\\n        return dict(ok=False, msg=\\\"Mochi can't find her brain. Name your model brain.\\\")\\n    if not callable(b):\\n        return dict(ok=False, msg=\\\"brain should be a model you can call, like nn.Linear(...) or your own nn.Module.\\\")\\n    if lv == 4 and not (isinstance(b, torch.nn.Module) and type(b).__module__ == \\\"__main__\\\"):\\n        return dict(ok=False, msg=\\\"This level asks for your own class: class Brain(nn.Module) with __init__ and forward.\\\")\\n    Xt, Yt = cfg[\\\"gen\\\"](900 + lv, 8 if cfg[\\\"kind\\\"] == \\\"regress\\\" else cfg[\\\"test\\\"]) if cfg[\\\"kind\\\"] != \\\"regress\\\" else gen_gaps(900, 8, even=True)\\n\\n    if cfg[\\\"kind\\\"] == \\\"regress\\\":\\n        out = _forward(b, [[x] for x in Xt])\\n        if out.numel() != len(Xt):\\n            return dict(ok=False, msg=f\\\"brain(x) should give one number per gap, shape (8, 1). It gave {list(out.shape)}.\\\")\\n        preds = out.reshape(-1).tolist()\\n        tests = [{\\\"x\\\": _r(x, 3), \\\"need\\\": _r(y, 3), \\\"pred\\\": _r(p, 3), \\\"ok\\\": abs(p - y) < 0.3} for x, y, p in zip(Xt, Yt, preds)]\\n        err = max(abs(p - y) for p, y in zip(preds, Yt))\\n        landed = sum(t[\\\"ok\\\"] for t in tests)\\n        ok = landed == len(tests)\\n        msg = f\\\"Mochi cleared {landed} of {len(tests)} gaps (biggest miss {err:.3f}).\\\"\\n        return dict(ok=ok, msg=msg if ok else msg + \\\" She needs to clear all of them.\\\", tests=tests, metric=err)\\n\\n    out = _forward(b, Xt)\\n    n = len(Xt)\\n    if cfg[\\\"kind\\\"] == \\\"binary\\\":\\n        probs = _binary_probs(out, n)\\n        preds = [1 if p > 0.5 else 0 for p in probs]\\n    else:\\n        preds, _ = _multi(out, n)\\n    correct = sum(int(p == int(y)) for p, y in zip(preds, Yt))\\n    acc = correct / n\\n    need = {4: 0.95, 5: 0.95, 6: 0.9, 7: 0.95, 8: 0.9}[lv]\\n    tests = [{\\\"f\\\": [_r(a, 2), _r(c, 2)], \\\"truth\\\": int(y), \\\"pred\\\": int(p)} for (a, c), y, p in zip(Xt[:12], Yt[:12], preds[:12])]\\n    msg = f\\\"Test day: {correct} of {n} right ({acc * 100:.1f}%). Mochi needs {int(need * 100)}%.\\\"\\n    return dict(ok=acc >= need, msg=msg, tests=tests, metric=acc)\\n\\n\\n# ---------- running player code ----------\\nclass Run:\\n    def __init__(self, lv):\\n        self.lv, self.steps, self.pending, self.ns = lv, 0, [], None\\n\\n    def every(self):\\n        s = self.steps\\n        return 1 if s <= 10 else 3 if s <= 100 else 10 if s <= 500 else 25 if s <= 3000 else 100\\n\\n    def on_backward(self, loss):\\n        self.steps += 1\\n        v = loss.item()\\n        if self.steps > 20000:\\n            raise TooManySteps()\\n        if v != v or v in (math.inf, -math.inf) or abs(v) > 1e12:\\n            self.pending.append(None)\\n            self.flush(True)\\n            raise LossExploded(self.steps)\\n        self.pending.append(_r(v, 6) if abs(v) > 1e-6 else v)\\n        if self.steps % self.every() == 0 or self.steps <= 10:\\n            self.flush(True)\\n\\n    def flush(self, snap):\\n        msg = {\\\"type\\\": \\\"tick\\\", \\\"step\\\": self.steps, \\\"losses\\\": self.pending}\\n        self.pending = []\\n        if snap and self.ns is not None:\\n            msg[\\\"snap\\\"] = snapshot(self.lv, self.ns)\\n        post(msg)\\n\\n\\ndef run(lv, code):\\n    _cur[\\\"level\\\"] = lv\\n    torch.manual_seed(0)\\n    torch._state[\\\"grad\\\"] = True\\n    r = Run(lv)\\n    warned = set()\\n\\n    def warn(m):\\n        if m not in warned:\\n            warned.add(m)\\n            post({\\\"type\\\": \\\"print\\\", \\\"text\\\": m, \\\"warn\\\": True})\\n    torch._hooks[\\\"backward\\\"] = r.on_backward\\n    torch._hooks[\\\"warn\\\"] = warn\\n    ns = {\\\"__name__\\\": \\\"__main__\\\"}\\n    r.ns = ns\\n    post({\\\"type\\\": \\\"data\\\", \\\"viz\\\": describe(lv)})\\n    err = None\\n    try:\\n        exec(compile(code, \\\"brain.py\\\", \\\"exec\\\"), ns)\\n    except LossExploded as e:\\n        err = {\\\"name\\\": \\\"LossExploded\\\", \\\"msg\\\": f\\\"The loss became nan or infinite at step {e.args[0]}. The updates are too big: try a smaller lr, Adam, or scaling your inputs.\\\", \\\"line\\\": _line()}\\n    except TooManySteps:\\n        err = {\\\"name\\\": \\\"TooManySteps\\\", \\\"msg\\\": \\\"Mochi got tired after 20,000 training steps. Try fewer steps or a bigger learning rate.\\\", \\\"line\\\": _line()}\\n    except SyntaxError as e:\\n        err = {\\\"name\\\": type(e).__name__, \\\"msg\\\": e.msg, \\\"line\\\": e.lineno or 0}\\n    except BaseException as e:\\n        err = {\\\"name\\\": type(e).__name__, \\\"msg\\\": str(e), \\\"line\\\": _line()}\\n    torch._hooks[\\\"backward\\\"] = None\\n    torch._state[\\\"grad\\\"] = True\\n    r.flush(True)\\n    if err:\\n        res = {\\\"ok\\\": False, \\\"error\\\": err}\\n    else:\\n        try:\\n            res = check(lv, ns, r.steps, code)\\n        except Exception as e:\\n            res = {\\\"ok\\\": False, \\\"error\\\": {\\\"name\\\": type(e).__name__, \\\"msg\\\": str(e), \\\"line\\\": 0}}\\n    res[\\\"steps\\\"] = r.steps\\n    post({\\\"type\\\": \\\"done\\\", \\\"result\\\": res})\\n\\n\\ndef _line():\\n    tb = sys.exc_info()[2]\\n    line = 0\\n    for fr in traceback.extract_tb(tb):\\n        if fr.filename == \\\"brain.py\\\":\\n            line = fr.lineno\\n    return line\\n\";\n// Worker: loads Pyodide, installs torch-lite + game, runs player code.\nself.K = K;\nlet py = null;\nself.onmessage = async (e) => {\n  const m = e.data;\n  if (m.type === 'init') {\n    try {\n      importScripts(m.base + 'pyodide.js');\n      py = await loadPyodide({ indexURL: m.base });\n      py.setStdout({ batched: (s) => postMessage({ type: 'print', text: s }) });\n      py.setStderr({ batched: (s) => postMessage({ type: 'print', text: s, warn: true }) });\n      py.globals.set('TSRC', TORCH_SRC);\n      py.globals.set('GSRC', GAME_SRC);\n      py.runPython(`\nimport types, sys\n_m = types.ModuleType('torchlite'); exec(TSRC, _m.__dict__)\n_g = types.ModuleType('game'); exec(GSRC, _g.__dict__); sys.modules['game'] = _g\ndel TSRC, GSRC\n`);\n      postMessage({ type: 'ready' });\n    } catch (err) {\n      postMessage({ type: 'fail', msg: String(err && err.message || err) });\n    }\n  } else if (m.type === 'run') {\n    py.globals.set('LV', m.level);\n    py.globals.set('CODE', m.code);\n    try {\n      py.runPython('import game; game.run(LV, CODE)');\n    } catch (err) {\n      postMessage({ type: 'done', result: { ok: false, steps: 0, error: { name: 'InternalError', msg: String(err).slice(-500), line: 0 } } });\n    }\n  }\n};\n";
+// ---------- Save data ----------
+const SAVE_KEY = 'creature-trainer-v1';
+const freshSave = () => ({ stars: {}, best: {}, code: {}, current: 1 });
+let save = freshSave();
+try { const raw = localStorage.getItem(SAVE_KEY); if (raw) save = Object.assign(freshSave(), JSON.parse(raw)); } catch (_) {}
+function persist() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (_) {} }
+const starsFor = (id) => save.stars[id] || [false, false, false];
+function maxUnlocked() {
+  let m = 1;
+  for (const L of LEVELS) if (starsFor(L.id)[0]) m = Math.max(m, L.id + 1);
+  return Math.min(m, LEVELS.length);
+}
+
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+let level = LEVELS[0];
+
+// ---------- Editor ----------
+const src = $('src'), hl = $('hl'), gutter = $('gutter'), linehl = $('linehl'), editorEl = $('editor');
+const KW = new Set(['for','in','while','if','elif','else','def','return','and','or','not','True','False','None','break','continue','pass','import','from','as','class','is','lambda','global','try','except','finally','with','yield','del','assert','raise']);
+const BUILTINS = new Set(['print','len','range','str','int','float','list','dict','set','min','max','sum','abs','sorted','enumerate','zip','round','type','super','self','isinstance','any','all','reversed']);
+const GAMEY = new Set(['torch','nn','optim','meadow','F','brain','Brain']);
+function highlight(code) {
+  const re = /(#[^\n]*)|([rfbRFB]?"(?:[^"\\\n]|\\.)*"?|[rfbRFB]?'(?:[^'\\\n]|\\.)*'?)|(\b\d+(?:\.\d+)?(?:e-?\d+)?\b)|([A-Za-z_]\w*)|([\s\S])/g;
+  let out = '', m;
+  while ((m = re.exec(code))) {
+    if (m[1]) out += `<span class="tok-c">${esc(m[1])}</span>`;
+    else if (m[2]) out += `<span class="tok-s">${esc(m[2])}</span>`;
+    else if (m[3]) out += `<span class="tok-n">${m[3]}</span>`;
+    else if (m[4]) {
+      const w = m[4];
+      out += KW.has(w) ? `<span class="tok-k">${w}</span>` : GAMEY.has(w) ? `<span class="tok-g">${w}</span>` : BUILTINS.has(w) ? `<span class="tok-b">${w}</span>` : w;
+    } else out += esc(m[5]);
+  }
+  return out + '\n';
+}
+function refreshEditor() {
+  hl.innerHTML = highlight(src.value);
+  const n = src.value.split('\n').length;
+  let g = '';
+  for (let i = 1; i <= n; i++) g += `<div>${i}</div>`;
+  gutter.innerHTML = g;
+  src.style.height = 'auto';
+  src.style.height = Math.max(src.scrollHeight, editorEl.clientHeight) + 'px';
+  src.style.width = '100%';
+  if (src.scrollWidth > src.clientWidth) src.style.width = src.scrollWidth + 'px';
+  updateMeta();
+}
+let saveTimer = null;
+src.addEventListener('input', () => {
+  refreshEditor(); setErrLine(0);
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => { save.code[level.id] = src.value; persist(); }, 300);
+});
+function insert(text) {
+  src.focus();
+  if (!document.execCommand('insertText', false, text)) {
+    src.setRangeText(text, src.selectionStart, src.selectionEnd, 'end');
+    src.dispatchEvent(new Event('input'));
+  }
+}
+src.addEventListener('keydown', (e) => {
+  const v = src.value, s = src.selectionStart, end = src.selectionEnd;
+  if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); train(); return; }
+  if (e.key === 'Tab') {
+    e.preventDefault();
+    const ls = v.lastIndexOf('\n', s - 1) + 1;
+    if (s === end && !e.shiftKey) { insert('    '); return; }
+    const le = v.indexOf('\n', end - (end > s && v[end - 1] === '\n' ? 1 : 0));
+    const blockEnd = le === -1 ? v.length : le;
+    const changed = v.slice(ls, blockEnd).split('\n').map((l) => (e.shiftKey ? l.replace(/^ {1,4}/, '') : '    ' + l)).join('\n');
+    src.setSelectionRange(ls, blockEnd);
+    insert(changed);
+    src.setSelectionRange(ls, ls + changed.length);
+    return;
+  }
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    const ls = v.lastIndexOf('\n', s - 1) + 1;
+    const line = v.slice(ls, s);
+    let indent = line.match(/^ */)[0];
+    if (/:\s*(#.*)?$/.test(line)) indent += '    ';
+    insert('\n' + indent);
+    return;
+  }
+  if (e.key === 'Backspace' && s === end && s > 0) {
+    const ls = v.lastIndexOf('\n', s - 1) + 1;
+    const before = v.slice(ls, s);
+    if (before.length >= 4 && /^ +$/.test(before)) {
+      e.preventDefault();
+      src.setSelectionRange(s - (before.length % 4 || 4), s);
+      insert('');
+    }
+  }
+});
+function setErrLine(line) {
+  if (!line) { linehl.style.display = 'none'; return; }
+  linehl.style.display = 'block';
+  linehl.style.top = (12 + (line - 1) * 22) + 'px';
+  const y = 12 + (line - 1) * 22;
+  if (y < editorEl.scrollTop || y > editorEl.scrollTop + editorEl.clientHeight - 44) editorEl.scrollTop = Math.max(0, y - editorEl.clientHeight / 2);
+}
+
+// ---------- Console ----------
+const consoleEl = $('console');
+function log(text, cls = '') {
+  const d = document.createElement('div');
+  if (cls) d.className = cls;
+  d.textContent = text;
+  consoleEl.appendChild(d);
+  if (consoleEl.children.length > 400) consoleEl.firstChild.remove();
+  consoleEl.scrollTop = consoleEl.scrollHeight;
+}
+const clearLog = () => { consoleEl.innerHTML = ''; };
+
+// ---------- Python worker ----------
+const PYO_BASE = window.PYODIDE_BASE || 'https://cdn.jsdelivr.net/pyodide/v0.26.4/full/';
+let worker = null, engineReady = false, pendingTrain = false, run = null;
+function setEngine(state, text) {
+  const el = $('engine');
+  el.className = 'chip-status' + (state === 'ready' ? ' ready' : state === 'bad' ? ' bad' : '');
+  el.querySelector('span').textContent = text;
+}
+function startWorker() {
+  if (worker) worker.terminate();
+  engineReady = false;
+  setEngine('loading', 'Python: loading…');
+  const url = URL.createObjectURL(new Blob([WORKER_SRC], { type: 'text/javascript' }));
+  try { worker = new Worker(url); } catch (e) { setEngine('bad', 'Python failed to start'); log('Could not start the Python engine: ' + e.message, 'err'); return; }
+  worker.onmessage = (e) => onWorker(typeof e.data === 'string' ? JSON.parse(e.data) : e.data);
+  worker.onerror = (e) => { setEngine('bad', 'Python failed to load'); log('The Python engine could not load. Check your connection and reload the page. ' + (e.message || ''), 'err'); };
+  worker.postMessage({ type: 'init', base: PYO_BASE });
+}
+function onWorker(m) {
+  if (m.type === 'ready') {
+    engineReady = true; setEngine('ready', 'Python: ready');
+    if (pendingTrain) { pendingTrain = false; train(); }
+    return;
+  }
+  if (m.type === 'fail') { setEngine('bad', 'Python failed to load'); log('The Python engine could not load: ' + m.msg, 'err'); return; }
+  if (!run) return;
+  if (m.type === 'print') run.queue.push({ print: m.text, warn: m.warn });
+  else if (m.type === 'data') { run.viz = m.viz; vizDirty = true; }
+  else if (m.type === 'tick') run.queue.push(m);
+  else if (m.type === 'done') { run.done = m.result; clearTimeout(run.timer); }
+}
+
+// ---------- Training ----------
+const TIME_LIMIT = 45000;
+function setBusy(on) { $('runBtn').disabled = on; $('stopBtn').disabled = !on; }
+function train() {
+  if (run && !run.finished) return;
+  if (!engineReady) {
+    if (!pendingTrain) log('Python is still loading. Training starts as soon as it’s ready.', 'sys');
+    pendingTrain = true; return;
+  }
+  const code = src.value;
+  save.code[level.id] = code; persist();
+  clearLog(); setErrLine(0);
+  scene.reset();
+  run = { code, queue: [], losses: [], steps: 0, snap: null, snaps: [], viz: run && run.viz, done: null, finished: false, testing: false };
+  vizDirty = lossDirty = true;
+  scene.mochi.mood = 'think';
+  setBusy(true);
+  log('Training…', 'sys');
+  run.timer = setTimeout(() => {
+    if (!run || run.done) return;
+    log(`Training ran longer than ${TIME_LIMIT / 1000} seconds, so Mochi took a nap. Try fewer steps, or check for a loop that never ends.`, 'err');
+    endRun(); startWorker();
+  }, TIME_LIMIT);
+  worker.postMessage({ type: 'run', level: level.id, code });
+}
+function endRun() {
+  if (run) { clearTimeout(run.timer); run.finished = true; }
+  setBusy(false);
+}
+$('runBtn').addEventListener('click', train);
+$('stopBtn').addEventListener('click', () => {
+  if (!run || run.finished) return;
+  log('Stopped.', 'sys');
+  const wasTraining = !run.done;
+  endRun(); scene.reset();
+  if (wasTraining) startWorker();
+});
+
+function applyTick(m) {
+  if (m.print !== undefined) { log(m.print, m.warn ? 'warn' : ''); return; }
+  for (const v of m.losses) run.losses.push(v);
+  run.steps = m.step;
+  if (m.snap) { run.snap = m.snap; if (m.snap.w !== undefined) run.snaps.push(m.snap.w); vizDirty = true; }
+  lossDirty = true;
+}
+
+const HELP = [
+  [/mat1 and mat2 shapes cannot be multiplied/, 'A layer got a different number of input features than it expects. Compare nn.Linear(in, out) with X.shape.'],
+  [/does not require grad/, 'Create w with requires_grad=True, and don’t compute the loss inside torch.no_grad().'],
+  [/leaf Variable/, 'Wrap the weight update in  with torch.no_grad():'],
+  [/expected scalar type Long/, 'CrossEntropyLoss wants class numbers as a long tensor. Leave y as it comes from meadow.load().'],
+  [/'NoneType' object has no attribute 'zero_'/, 'w.grad is None until loss.backward() has run. Call backward before zeroing.'],
+  [/must match the size of tensor b/, 'These two tensors have shapes that can’t line up. Print their .shape to compare.'],
+  [/Target size/, 'Make the output shape match y. Both should be (N, 1).'],
+  [/empty parameter list/, 'The optimizer needs brain.parameters(). Did you define the layers in __init__?'],
+  [/missing the required "forward"/, 'Define  def forward(self, x):  inside your class, indented one level.'],
+  [/takes \d+ positional argument/, 'Check that forward is written as  def forward(self, x):'],
+];
+function finish() {
+  const res = run.done;
+  run.testing = true;
+  vizDirty = true;
+  if (res.error) {
+    const e = res.error;
+    log(`${e.line ? `Line ${e.line}: ` : ''}${e.name}: ${e.msg}`, 'err');
+    const h = HELP.find(([re]) => re.test(e.msg));
+    if (h) log(h[1], 'help');
+    else if (e.name === 'SyntaxError' || e.name === 'IndentationError') log('Python couldn’t read this line. Look for a missing colon, bracket or quote, or lines that aren’t indented to match.', 'help');
+    else if (e.name === 'NameError') log('Check the spelling, and that you imported it (import torch, import torch.nn as nn).', 'help');
+    setErrLine(e.line);
+    scene.mochi.mood = 'oops';
+    endRun();
+    return;
+  }
+  if (res.steps) log(`Trained for ${res.steps} step${res.steps === 1 ? '' : 's'}.`, 'sys');
+  scene.testDay(res, () => {
+    log(res.msg, res.ok ? 'ok' : 'err');
+    endRun();
+    if (res.ok) win(res);
+    else log('Adjust your code and train again.', 'help');
+  });
+}
+
+// ---------- Charts ----------
+let vizDirty = true, lossDirty = true;
+const COLORS = { safe: [63, 175, 135], bad: [154, 90, 168], cls: [[232, 108, 150], [235, 187, 60], [74, 166, 196]] };
+function prepCanvas(cv) {
+  const r = cv.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+  const w = Math.max(10, Math.round(r.width * dpr)), h = Math.max(10, Math.round(r.height * dpr));
+  if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+  const c = cv.getContext('2d');
+  c.setTransform(dpr, 0, 0, dpr, 0, 0);
+  c.clearRect(0, 0, r.width, r.height);
+  return { c, W: r.width, H: r.height };
+}
+function axes(c, W, H, xl, yl, xr, yr) {
+  const L = 34, B = 26, T = 8, R = 8;
+  c.strokeStyle = '#cfc6df'; c.lineWidth = 1;
+  c.beginPath(); c.moveTo(L, T); c.lineTo(L, H - B); c.lineTo(W - R, H - B); c.stroke();
+  c.fillStyle = '#6d6680'; c.font = '11px Nunito, sans-serif';
+  c.textAlign = 'center'; c.fillText(xl, (L + W - R) / 2, H - 6);
+  if (xr) { c.textAlign = 'left'; c.fillText(xr[0], L, H - B + 12); c.textAlign = 'right'; c.fillText(xr[1], W - R, H - B + 12); }
+  c.save(); c.translate(11, (T + H - B) / 2); c.rotate(-Math.PI / 2); c.textAlign = 'center'; c.fillText(yl, 0, 0); c.restore();
+  if (yr) { c.textAlign = 'right'; c.fillText(yr[1], L - 3, T + 9); c.fillText(yr[0], L - 3, H - B); }
+  return { L, B, T, R, pw: W - L - R, ph: H - B - T };
+}
+const fmt = (v) => (Math.abs(v) >= 100 ? v.toFixed(0) : Math.abs(v) >= 10 ? v.toFixed(1) : +v.toFixed(2) + '');
+
+function drawViz() {
+  const { c, W, H } = prepCanvas($('viz'));
+  const viz = (run && run.viz) || defaultViz();
+  const snap = run && run.snap;
+  $('vizNote').textContent = '';
+  if (!viz) return;
+  if (viz.kind === 'basket') {
+    const res = run && run.done && run.done.basket;
+    const data = Array.isArray(res) && res.length === 3 && res.every((r) => Array.isArray(r) && r.length === 4) ? res : null;
+    const rows = data || [[3, 1, 4, 1], [5, 9, 2, 6], [5, 3, 5, 8]];
+    const days = ['Mon', 'Tue', 'Wed'];
+    const cw = (W - 50) / 5, ch = Math.min(34, (H - 30) / 5);
+    c.font = '600 13px JetBrains Mono, monospace'; c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.fillStyle = '#6d6680';
+    for (let j = 0; j < 4; j++) c.fillText('b' + j, 46 + cw * (j + 0.5), 14);
+    c.fillText('day', 46 + cw * 4.5, 14);
+    const colSum = [0, 0, 0, 0];
+    rows.forEach((r, i) => {
+      c.fillStyle = '#6d6680'; c.textAlign = 'right'; c.fillText(days[i], 38, 28 + ch * (i + 0.5)); c.textAlign = 'center';
+      let s = 0;
+      r.forEach((v, j) => {
+        colSum[j] += +v; s += +v;
+        c.fillStyle = data ? '#efe9fb' : '#f6f4f9'; c.fillRect(46 + cw * j + 2, 28 + ch * i + 2, cw - 4, ch - 4);
+        c.fillStyle = data ? '#2d2838' : '#a59fb3'; c.fillText(v, 46 + cw * (j + 0.5), 28 + ch * (i + 0.5));
+      });
+      c.fillStyle = '#9a6a12'; c.fillText(data ? s : '?', 46 + cw * 4.5, 28 + ch * (i + 0.5));
+    });
+    const best = colSum.indexOf(Math.max(...colSum));
+    colSum.forEach((v, j) => {
+      if (data && j === best) { c.fillStyle = '#ffe7a6'; c.fillRect(46 + cw * j + 2, 28 + ch * 3 + 2, cw - 4, ch - 4); }
+      c.fillStyle = '#9a6a12'; c.fillText(data ? v : '?', 46 + cw * (j + 0.5), 28 + ch * 3.5);
+    });
+    c.fillStyle = '#6d6680'; c.textAlign = 'right'; c.fillText('bush', 38, 28 + ch * 3.5);
+    c.textAlign = 'left'; c.font = '12px Nunito, sans-serif';
+    c.fillText(data ? 'Your basket, with totals' : 'Mochi’s notes. Train to check your tensor.', 8, H - 10);
+    $('vizNote').textContent = data ? 'shape [3, 4]' : '';
+    return;
+  }
+  if (viz.kind === 'parabola') {
+    const a = axes(c, W, H, 'w (hop strength)', 'loss', ['0', '6'], ['0', '50']);
+    const X = (w) => a.L + (w / 6) * a.pw, Y = (l) => a.T + a.ph - Math.min(l, 50) / 50 * a.ph;
+    c.strokeStyle = '#b9add3'; c.lineWidth = 2; c.beginPath();
+    for (let i = 0; i <= 60; i++) { const w = i / 10, l = (2 * w - 7) ** 2; i ? c.lineTo(X(w), Y(l)) : c.moveTo(X(w), Y(l)); }
+    c.stroke();
+    c.setLineDash([4, 4]); c.strokeStyle = '#3f9f7f'; c.beginPath(); c.moveTo(X(3.5), a.T); c.lineTo(X(3.5), a.T + a.ph); c.stroke(); c.setLineDash([]);
+    c.fillStyle = '#3f9f7f'; c.font = '11px Nunito'; c.textAlign = 'left'; c.fillText('best w = 3.5', X(3.5) + 4, a.T + 10);
+    const ws = run ? run.snaps : [];
+    ws.forEach((w, i) => {
+      const cw = Math.max(-0.2, Math.min(6.2, w));
+      c.fillStyle = i === ws.length - 1 ? '#d8457b' : 'rgba(107,79,184,.5)';
+      c.beginPath(); c.arc(X(cw), Y((2 * w - 7) ** 2), i === ws.length - 1 ? 6 : 3.5, 0, 7); c.fill();
+    });
+    if (ws.length) $('vizNote').textContent = 'w = ' + ws[ws.length - 1].toFixed(3);
+    return;
+  }
+  if (viz.kind === 'regress') {
+    const a = axes(c, W, H, 'gap width (m)', 'power', ['0', '4.5'], ['0', '9']);
+    const X = (x) => a.L + x / 4.5 * a.pw, Y = (y) => a.T + a.ph - Math.max(-1, Math.min(10, y)) / 9 * a.ph;
+    c.fillStyle = 'rgba(107,79,184,.75)';
+    viz.x.forEach((x, i) => { c.beginPath(); c.arc(X(x), Y(viz.y[i]), 3.2, 0, 7); c.fill(); });
+    if (snap && snap.line) {
+      c.save(); c.beginPath(); c.rect(a.L, a.T, a.pw, a.ph); c.clip();
+      c.strokeStyle = '#d8457b'; c.lineWidth = 2.5; c.beginPath();
+      snap.line.forEach((v, i) => { const x = 4.5 * i / 23; i ? c.lineTo(X(x), Y(v)) : c.moveTo(X(x), Y(v)); });
+      c.stroke(); c.restore();
+      $('vizNote').textContent = 'brain’s guess';
+    }
+    return;
+  }
+  // heatmaps
+  const [x0, x1, y0, y1] = viz.rng;
+  const a = axes(c, W, H, viz.labels[0], viz.labels[1], [fmt(x0), fmt(x1)], [fmt(y0), fmt(y1)]);
+  const G = 30, cw = a.pw / G, ch = a.ph / G;
+  if (snap && snap.grid) {
+    for (let r = 0; r < G; r++) for (let q = 0; q < G; q++) {
+      const i = r * G + q;
+      let col, alpha;
+      if (viz.kind === 'binary') { const p = snap.grid[i]; col = p >= 0.5 ? COLORS.safe : COLORS.bad; alpha = 0.12 + 0.5 * Math.abs(p - 0.5) * 2; }
+      else { col = COLORS.cls[snap.grid[i]]; alpha = 0.12 + 0.55 * Math.max(0, (snap.conf[i] - 0.34) / 0.66); }
+      c.fillStyle = `rgba(${col[0]},${col[1]},${col[2]},${alpha.toFixed(3)})`;
+      c.fillRect(a.L + q * cw, a.T + r * ch, cw + 0.6, ch + 0.6);
+    }
+  }
+  const X = (x) => a.L + (x - x0) / (x1 - x0) * a.pw, Y = (y) => a.T + a.ph - (y - y0) / (y1 - y0) * a.ph;
+  for (const [px, py, lab] of viz.pts) {
+    const col = viz.kind === 'binary' ? (lab ? COLORS.safe : COLORS.bad) : COLORS.cls[lab];
+    c.fillStyle = `rgb(${col[0]},${col[1]},${col[2]})`; c.strokeStyle = '#fff'; c.lineWidth = 1.2;
+    c.beginPath(); c.arc(X(px), Y(py), 3.3, 0, 7); c.fill(); c.stroke();
+  }
+  $('vizNote').textContent = snap && snap.grid ? '' : 'train to see';
+}
+function defaultViz() { return VIZ_DEFAULT[level.id] || null; }
+let VIZ_DEFAULT = VIZ_DEFAULT_DATA;
+
+function drawLoss() {
+  const { c, W, H } = prepCanvas($('loss'));
+  const ls = run ? run.losses.filter((v) => v !== null && v !== undefined) : [];
+  if (!ls.length) {
+    axes(c, W, H, 'training step', 'loss (log scale)');
+    $('lossNote').textContent = level.id === 1 ? 'no training in this level' : 'no training yet';
+    return;
+  }
+  const lg = ls.map((v) => Math.log10(Math.max(v, 1e-9)));
+  let lo = Math.min(...lg), hi = Math.max(...lg);
+  if (hi - lo < 0.5) { hi += 0.25; lo -= 0.25; }
+  const a = axes(c, W, H, 'training step', 'loss (log scale)', ['1', String(ls.length)], ['1e' + Math.floor(lo), '1e' + Math.ceil(hi)]);
+  lo = Math.floor(lo); hi = Math.ceil(hi);
+  const X = (i) => a.L + (ls.length === 1 ? 0.5 : i / (ls.length - 1)) * a.pw, Y = (v) => a.T + a.ph - (v - lo) / (hi - lo) * a.ph;
+  for (let e = lo + 1; e < hi; e++) { c.strokeStyle = '#efeaf6'; c.beginPath(); c.moveTo(a.L + 1, Y(e)); c.lineTo(a.L + a.pw, Y(e)); c.stroke(); }
+  const step = Math.max(1, Math.floor(ls.length / 400));
+  c.beginPath();
+  for (let i = 0; i < lg.length; i += step) i ? c.lineTo(X(i), Y(lg[i])) : c.moveTo(X(i), Y(lg[i]));
+  c.lineTo(X(lg.length - 1), Y(lg[lg.length - 1]));
+  c.strokeStyle = '#6b4fb8'; c.lineWidth = 2; c.stroke();
+  c.lineTo(X(lg.length - 1), a.T + a.ph); c.lineTo(X(0), a.T + a.ph); c.closePath();
+  c.fillStyle = 'rgba(107,79,184,.10)'; c.fill();
+  c.fillStyle = '#d8457b'; c.beginPath(); c.arc(X(lg.length - 1), Y(lg[lg.length - 1]), 4, 0, 7); c.fill();
+  const last = ls[ls.length - 1];
+  $('lossNote').textContent = `step ${ls.length} · ${last < 0.001 ? last.toExponential(2) : last.toFixed(4)}`;
+}
+
+// ---------- Pixel scene ----------
+const SW = 200, SH = 100, GY = 80;
+const scv = $('scene'), sx = scv.getContext('2d');
+scv.width = SW; scv.height = SH;
+let sscale = 3;
+function fitScene() {
+  const w = $('sceneBox').clientWidth;
+  sscale = Math.max(1, Math.min(5, Math.floor(w / SW)));
+  scv.style.width = SW * sscale + 'px'; scv.style.height = SH * sscale + 'px';
+}
+const P = (c, x, y, w = 1, h = 1) => { sx.fillStyle = c; sx.fillRect(Math.round(x), Math.round(y), w, h); };
+function hsh(i, k = 0) { let h = (i * 374761393 + k * 668265263) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return (h ^ (h >>> 16)) >>> 0; }
+
+const MOCHI = [
+  '......gg......',
+  '.....gg.......',
+  '....oooooo....',
+  '..oowwwwwwoo..',
+  '.owwwwwwwwwwo.',
+  'owwwwwwwwwwwwo',
+  'owwweewwweewwo',
+  'owwweewwweewwo',
+  'owppwwwwwwppwo',
+  'owwwwwwwwwwwwo',
+  '.osswwwwwwsso.',
+  '..oooooooooo..',
+];
+function drawMochi(x, yOff, mood, t) {
+  const cols = { o: '#5b4660', w: mood === 'sick' ? '#d9efc8' : '#fff7f2', s: mood === 'sick' ? '#bfdcae' : '#f1e1e6', p: '#f5a3b6', g: '#59b06a' };
+  const ox = Math.round(x - 7), oy = Math.round(GY - 12 - yOff);
+  const blink = mood !== 'happy' && (t % 3.2) < 0.12;
+  MOCHI.forEach((row, r) => {
+    for (let c = 0; c < row.length; c++) {
+      const ch = row[c];
+      if (ch === '.' ) continue;
+      if (ch === 'e') {
+        if (mood === 'happy' || mood === 'sick' || blink) continue;
+        const up = mood === 'think' && r === 7 ? -1 : 0;
+        if (mood === 'think' && r === 7) continue;
+        P('#2f2735', ox + c, oy + r + up + (mood === 'think' ? 0 : 0));
+        continue;
+      }
+      P(cols[ch], ox + c, oy + r);
+    }
+  });
+  const ex = [ox + 4, ox + 9];
+  if (blink && mood !== 'sick') ex.forEach((e) => P('#2f2735', e, oy + 7, 2, 1));
+  if (mood === 'happy') ex.forEach((e) => { P('#2f2735', e, oy + 7); P('#2f2735', e + 1, oy + 6); P('#2f2735', e + 2, oy + 7); });
+  if (mood === 'sick') ex.forEach((e) => { P('#2f2735', e, oy + 6); P('#2f2735', e + 1, oy + 7); P('#2f2735', e, oy + 8 - 0); P('#2f2735', e + 1, oy + 6 + 0); P('#2f2735', e, oy + 8); });
+  if (mood === 'chomp' || mood === 'happy') { P('#5b4660', ox + 6, oy + 9, 2, 1); if (mood === 'chomp' && Math.floor(t * 8) % 2) P('#c2416a', ox + 6, oy + 9, 2, 1); }
+  if (mood === 'oops') { P('#5b4660', ox + 6, oy + 9, 2, 1); }
+  if (mood === 'think') {
+    const bx = ox + 15, by = oy - 9;
+    P('#fff', bx - 2, by + 8, 2, 2); P('#fff', bx, by + 5, 3, 2);
+    P('#fff', bx + 1, by - 3, 14, 7); P('#fff', bx, by - 2, 16, 5);
+    for (let i = 0; i < 3; i++) P(Math.floor(t * 3) % 3 === i ? '#6b4fb8' : '#c9bde6', bx + 3 + i * 4, by, 2, 2);
+  }
+}
+function drawHeart(x, y, c = '#e8578a') { P(c, x, y, 2, 1); P(c, x + 3, y, 2, 1); P(c, x - 1, y + 1, 7, 2); P(c, x, y + 3, 5, 1); P(c, x + 1, y + 4, 3, 1); P(c, x + 2, y + 5, 1, 1); }
+function drawBg(t, kind) {
+  const bands = ['#bcc6f2', '#cbc8f2', '#ddcdee', '#f0d6e6', '#f8e2df'];
+  P(bands[4], 0, 0, SW, GY);
+  bands.forEach((c, i) => P(c, 0, i * 9, SW, 9));
+  P('#fff6d6', 160, 10, 9, 9); P('#fffbe9', 162, 12, 5, 5);
+  for (let x = 0; x < SW; x++) {
+    const h1 = 52 + Math.round(Math.sin(x / 23) * 5 + Math.sin(x / 9 + 1) * 2);
+    P('#a8c99b', x, h1, 1, GY - h1);
+    const h2 = 62 + Math.round(Math.sin(x / 15 + 2) * 4);
+    P('#93bf86', x, h2, 1, GY - h2);
+  }
+  P('#7fb66f', 0, GY, SW, SH - GY); P('#6ea65f', 0, GY, SW, 1);
+  for (let i = 0; i < 40; i++) { const h = hsh(i, 3); P('#6aa15b', h % SW, GY + 3 + (h >> 8) % 16, 1, 2); }
+  for (let i = 0; i < 9; i++) { const h = hsh(i, 9); const fx = h % SW, fy = GY + 5 + (h >> 9) % 13; const col = ['#fff2f6', '#ffe08a', '#d7c2f7'][i % 3]; P(col, fx - 1, fy); P(col, fx + 1, fy); P(col, fx, fy - 1); P(col, fx, fy + 1); P('#f2b84e', fx, fy); }
+}
+function berryColor(f, i) {
+  const h = hsh(i, 5);
+  const hue = 280 + ((f ? f[0] * 23 : 0) + (h % 60)) % 60, light = 55 + ((h >> 6) % 12);
+  return `hsl(${hue},55%,${light}%)`;
+}
+function drawBerry(x, col, alpha = 1) {
+  sx.globalAlpha = alpha;
+  P('#4f8f4a', x, GY - 7, 1, 2); P('#5fae5a', x + 1, GY - 7, 2, 1);
+  P(col, x - 2, GY - 5, 5, 4); P(col, x - 1, GY - 6, 3, 6); P('rgba(255,255,255,.7)', x - 1, GY - 5, 1, 1);
+  sx.globalAlpha = 1;
+}
+function drawMush(x, col, alpha = 1) {
+  sx.globalAlpha = alpha;
+  P('#f3e8d6', x - 1, GY - 4, 3, 4);
+  P(col, x - 3, GY - 7, 7, 3); P(col, x - 2, GY - 8, 5, 1); P('#fff', x - 1, GY - 7, 1, 1); P('#fff', x + 2, GY - 6, 1, 1);
+  sx.globalAlpha = 1;
+}
+function drawBush(x, n) {
+  P('#3f7d4a', x - 9, GY - 12, 18, 12); P('#4c9056', x - 10, GY - 9, 20, 8); P('#4c9056', x - 7, GY - 14, 14, 4);
+  for (let i = 0; i < Math.min(n, 18); i++) { const h = hsh(i, x); P('#e2456e', x - 8 + (h % 16), GY - 13 + ((h >> 5) % 11), 2, 2); }
+}
+function drawFlower(x) {
+  P('#4f8f4a', x, GY - 9, 1, 9); P('#5fae5a', x + 1, GY - 5, 2, 1);
+  P('#f48fb1', x - 2, GY - 12, 5, 3); P('#f48fb1', x - 1, GY - 13, 3, 5); P('#ffe08a', x, GY - 11, 1, 1);
+}
+
+const scene = {
+  mochi: { x: 20, y: 0, mood: 'idle' },
+  items: [], fx: [], steps: [], cur: null, gap: null, extra: null,
+  reset() {
+    this.steps = []; this.cur = null; this.fx = [];
+    this.mochi = { x: 20, y: 0, mood: 'idle' };
+    this.gap = null;
+    const s = level.scene;
+    if (s === 'bushes') { this.mochi.x = 14; this.items = [0, 1, 2, 3].map((i) => ({ kind: 'bush', x: 45 + i * 42, n: [13, 13, 11, 15][i] })); }
+    else if (s === 'flower') { this.items = [{ kind: 'flower', x: 160 }]; }
+    else if (s === 'stream') { this.mochi.x = 70; this.items = []; this.gap = 2.2; }
+    else { this.mochi.x = 10; this.items = Array.from({ length: 12 }, (_, i) => ({ kind: s === 'mushrooms' ? 'mush' : 'berry', x: 24 + i * 14, col: berryColor(null, i), alpha: 1 })); }
+    $('sceneTag').textContent = { bushes: 'Berry bushes', flower: 'Flower hop', stream: 'The stream', berries: 'Berry patch', sort: 'Sorting day', mushrooms: 'Mushroom grove' }[s];
+  },
+  queue(dur, fn) { this.steps.push({ dur, fn }); },
+  hop(to, h = 10, dur = 0.45) { let from; this.queue(dur, (p, first) => { if (first) from = this.mochi.x; this.mochi.x = from + (to - from) * p; this.mochi.y = Math.sin(Math.PI * p) * h; }); },
+  wait(dur) { this.queue(dur, () => {}); },
+  mood(m, dur = 0.01) { this.queue(dur, (p, first) => { if (first) this.mochi.mood = m; }); },
+  call(fn) { this.queue(0.01, (p, first) => { if (first) fn(); }); },
+  burst(kind, x, y) { this.fx.push({ kind, x, y, t: 0 }); },
+  testDay(res, done) {
+    const s = level.scene, tests = res.tests || [];
+    this.mochi.mood = 'idle';
+    if (s === 'bushes') {
+      const pick = tests[0] ? tests[0].pick : null;
+      if (pick !== null && pick >= 0 && pick < 4) {
+        this.hop(45 + pick * 42 - 12, 10, 0.6);
+        if (res.ok) { this.mood('chomp', 0.6); this.call(() => { this.items[pick].n = 0; this.burst('heart', this.mochi.x, GY - 22); }); this.mood('happy', 0.9); }
+        else { this.call(() => this.burst('q', this.mochi.x, GY - 24)); this.mood('oops', 0.9); }
+      } else { this.call(() => this.burst('q', this.mochi.x, GY - 24)); this.mood('oops', 0.8); }
+    } else if (s === 'flower') {
+      const w = tests[0] ? tests[0].w : 1;
+      const land = 20 + 40 * w;
+      this.hop(Math.max(-10, Math.min(SW + 10, land)), 22, 0.9);
+      if (res.ok) { this.call(() => this.burst('heart', this.mochi.x, GY - 22)); this.mood('happy', 1); }
+      else { this.call(() => this.burst('q', this.mochi.x, GY - 24)); this.mood('oops', 1); this.hop(20, 8, 0.5); }
+    } else if (s === 'stream') {
+      for (const tc of tests) {
+        this.call(() => { this.gap = tc.x; this.mochi = { x: 70, y: 0, mood: 'idle' }; });
+        this.wait(0.25);
+        const bank = 76 + tc.x * 22, land = 76 + (tc.pred - 0.6) / 1.8 * 22;
+        if (tc.ok) { this.hop(Math.max(bank + 6, land + 6), 16, 0.55); this.call(() => this.burst('heart', this.mochi.x, GY - 22)); this.mood('happy', 0.35); }
+        else if (tc.pred < tc.need) { this.hop(Math.min(land + 4, bank - 4), 12, 0.5); this.queue(0.25, (p) => { this.mochi.y = -10 * p; }); this.call(() => this.burst('splash', this.mochi.x, GY)); this.wait(0.35); }
+        else { this.hop(Math.min(SW - 6, land + 6), 22, 0.65); this.call(() => this.burst('q', this.mochi.x, GY - 24)); this.mood('oops', 0.35); }
+        this.mood('idle');
+      }
+    } else {
+      const multi = s === 'sort';
+      tests.slice(0, 12).forEach((tc, i) => {
+        this.call(() => { this.items[i].col = multi ? `rgb(${COLORS.cls[tc.truth].join(',')})` : berryColor(tc.f, i); });
+      });
+      tests.slice(0, 12).forEach((tc, i) => {
+        const it = this.items[i];
+        this.hop(it.x - 6, 7, 0.28);
+        const right = tc.pred === tc.truth;
+        if (multi) {
+          this.call(() => { it.ring = COLORS.cls[tc.pred]; this.burst(right ? 'heart' : 'x', it.x, GY - 20); });
+          this.mood(right ? 'happy' : 'oops', 0.25);
+        } else if (tc.pred === 1) {
+          this.mood('chomp', 0.2);
+          this.call(() => { it.alpha = 0; this.burst(right ? 'heart' : 'puff', this.mochi.x, GY - 22); });
+          this.mood(right ? 'happy' : 'sick', right ? 0.25 : 0.55);
+        } else {
+          this.call(() => { it.alpha = 0.35; this.burst(right ? 'ok' : 'dots', it.x, GY - 18); });
+          this.mood(right ? 'idle' : 'oops', 0.25);
+        }
+        this.mood('idle');
+      });
+      this.hop(SW - 14, 8, 0.4);
+      this.mood(res.ok ? 'happy' : 'oops', 0.6);
+    }
+    this.call(done);
+  },
+  update(dt) {
+    while (dt > 0 && this.steps.length) {
+      const st = this.steps[0];
+      const first = !st.started; st.started = true;
+      st.t = (st.t || 0) + dt;
+      const p = Math.min(1, st.t / st.dur);
+      st.fn(p, first);
+      if (st.t >= st.dur) { dt = st.t - st.dur; this.steps.shift(); } else dt = 0;
+    }
+    for (const f of this.fx) f.t += dt || 0.016;
+    this.fx = this.fx.filter((f) => f.t < 1.1);
+  },
+  draw(t) {
+    drawBg(t);
+    if (this.gap !== null) {
+      const x0 = 76, x1 = 76 + this.gap * 22;
+      P('#5fa7d8', x0, GY, x1 - x0, SH - GY); P('#8cc6ec', x0, GY + 2, x1 - x0, 1);
+      for (let i = 0; i < 6; i++) { const wx = x0 + ((i * 13 + Math.floor(t * 12)) % Math.max(1, x1 - x0)); P('#cfe8f8', wx, GY + 6 + (i % 3) * 4, 3, 1); }
+      P('#6c4b33', x0 - 1, GY, 1, SH - GY); P('#6c4b33', x1, GY, 1, SH - GY);
+    }
+    for (const it of this.items) {
+      if (it.kind === 'bush') drawBush(it.x, it.n);
+      else if (it.kind === 'flower') drawFlower(it.x);
+      else if (it.alpha > 0) {
+        (it.kind === 'mush' ? drawMush : drawBerry)(it.x, it.col, it.alpha);
+        if (it.ring) { const c = `rgb(${it.ring.join(',')})`; P(c, it.x - 3, GY + 2, 7, 1); P(c, it.x - 4, GY + 1, 1, 1); P(c, it.x + 4, GY + 1, 1, 1); }
+      }
+    }
+    if (level.scene === 'flower' && run && run.snaps.length && !run.testing) {
+      run.snaps.slice(-6).forEach((w, k, arr) => {
+        const land = 20 + 40 * w;
+        sx.globalAlpha = 0.25 + 0.6 * (k + 1) / arr.length;
+        for (let i = 0; i <= 16; i++) { const p = i / 16; P('#6b4fb8', 20 + (land - 20) * p, GY - 6 - Math.sin(Math.PI * p) * 22, 1, 1); }
+        sx.globalAlpha = 1;
+      });
+    }
+    const m = this.mochi;
+    const bob = m.y === 0 && m.mood !== 'sick' ? Math.round(Math.sin(t * 3) * 0.6 + 0.3) : 0;
+    if (m.y >= 0) { sx.fillStyle = 'rgba(40,30,50,.18)'; sx.fillRect(Math.round(m.x - 5), GY - 1, 10, 2); }
+    if (m.y > -9) drawMochi(m.x, Math.max(m.y, -9) + bob, m.mood, t);
+    for (const f of this.fx) {
+      const y = f.y - f.t * 14;
+      if (f.kind === 'heart') drawHeart(f.x - 3, y);
+      else if (f.kind === 'puff') { for (let i = 0; i < 5; i++) P('#a9d48a', f.x - 6 + i * 3, y + Math.sin(i + f.t * 6) * 2, 3, 3); }
+      else if (f.kind === 'q') { P('#6b4fb8', f.x - 1, y, 3, 1); P('#6b4fb8', f.x + 2, y + 1, 1, 2); P('#6b4fb8', f.x + 1, y + 3, 1, 1); P('#6b4fb8', f.x, y + 4, 1, 1); P('#6b4fb8', f.x, y + 6, 1, 1); }
+      else if (f.kind === 'x') { for (let i = 0; i < 5; i++) { P('#d24a3a', f.x - 2 + i, y + i); P('#d24a3a', f.x + 2 - i, y + i); } }
+      else if (f.kind === 'ok') { P('#3f9f7f', f.x - 2, y + 2); P('#3f9f7f', f.x - 1, y + 3); P('#3f9f7f', f.x, y + 2); P('#3f9f7f', f.x + 1, y + 1); P('#3f9f7f', f.x + 2, y); }
+      else if (f.kind === 'dots') { for (let i = 0; i < 3; i++) P('#8f879f', f.x - 3 + i * 3, y + 3, 2, 2); }
+      else if (f.kind === 'splash') { for (let i = 0; i < 7; i++) { const a = (i / 6) * Math.PI; P('#9fd2f2', f.x + Math.cos(a) * f.t * 14, GY - Math.sin(a) * f.t * 16 + f.t * f.t * 10, 2, 2); } }
+    }
+  },
+};
+
+// ---------- Level UI ----------
+function renderTrail() {
+  const max = maxUnlocked();
+  let total = 0;
+  $('trail').innerHTML = '';
+  for (const L of LEVELS) {
+    const s = starsFor(L.id); total += s.filter(Boolean).length;
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.disabled = L.id > max;
+    b.setAttribute('aria-current', L.id === level.id ? 'true' : 'false');
+    b.setAttribute('aria-label', `Level ${L.id}: ${L.title}${L.id > max ? ' (locked)' : `, ${s.filter(Boolean).length} stars`}`);
+    b.innerHTML = `<span class="n">${L.id > max ? '🔒' : L.id}</span><span class="s">${s.map((on) => (on ? '<i>★</i>' : '★')).join('')}</span><span class="c">${L.concept}</span>`;
+    b.addEventListener('click', () => loadLevel(L.id));
+    $('trail').appendChild(b);
+  }
+  $('starTotal').innerHTML = `<b>★</b> ${total} / ${LEVELS.length * 3}`;
+}
+function renderCheat() {
+  $('cheat').innerHTML = API.filter((a) => a[2] <= level.id).sort((a, b) => a[2] - b[2]).map(([sig, desc, lv]) =>
+    `<li><code>${esc(sig)}</code>${lv === level.id ? '<span class="new">NEW</span>' : ''}<br>${esc(desc)}</li>`).join('');
+}
+function updateMeta() {
+  const best = save.best[level.id];
+  const parts = [`Your code: <b>${codeLines(src.value)}</b> lines`];
+  if (best && best.steps !== undefined && level.id > 1) parts.push(`Best: <b>${best.steps}</b> steps`);
+  const crit = level.stars({ steps: 0, metric: 0 }, '').map((s) => s[0]);
+  parts.push('Stars: finish · ' + crit.join(' · '));
+  $('lvMeta').innerHTML = parts.map((x) => `<span>${x}</span>`).join('');
+}
+function loadLevel(id) {
+  if (run && !run.finished) { if (!run.done) startWorker(); endRun(); }
+  level = LEVELS.find((l) => l.id === id);
+  save.current = id; persist();
+  run = null;
+  $('lvTitle').textContent = `${level.id}. ${level.title}`;
+  $('lvConcept').textContent = level.concept;
+  $('lvStory').textContent = level.story;
+  $('lvGoal').textContent = level.goal;
+  $('lvTable').innerHTML = level.table ? '<table class="notes"><tr><th></th><th>bush 0</th><th>bush 1</th><th>bush 2</th><th>bush 3</th></tr><tr><th>Mon</th><td>3</td><td>1</td><td>4</td><td>1</td></tr><tr><th>Tue</th><td>5</td><td>9</td><td>2</td><td>6</td></tr><tr><th>Wed</th><td>5</td><td>3</td><td>5</td><td>8</td></tr></table>' : '';
+  $('lvHint').textContent = level.hint; $('lvHint').hidden = true; $('hintBtn').textContent = 'Show a hint';
+  src.value = save.code[id] != null ? save.code[id] : level.starter;
+  editorEl.scrollTop = 0;
+  setErrLine(0);
+  refreshEditor();
+  renderTrail(); renderCheat();
+  scene.reset();
+  vizDirty = lossDirty = true;
+  clearLog();
+  log(`Level ${level.id}: ${level.title}. Press Train when you’re ready.`, 'sys');
+}
+$('hintBtn').addEventListener('click', () => { const h = $('lvHint'); h.hidden = !h.hidden; $('hintBtn').textContent = h.hidden ? 'Show a hint' : 'Hide hint'; });
+$('resetCode').addEventListener('click', () => { src.focus(); src.select(); insert(level.starter); src.setSelectionRange(0, 0); editorEl.scrollTop = 0; });
+
+// ---------- Modals ----------
+function openModal(html, cls = '') {
+  const m = $('modal'); m.className = 'modal ' + cls; m.innerHTML = html;
+  $('modalBack').hidden = false;
+  const first = m.querySelector('button'); if (first) first.focus();
+}
+const closeModal = () => { $('modalBack').hidden = true; };
+$('modalBack').addEventListener('click', (e) => { if (e.target === $('modalBack')) closeModal(); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('modalBack').hidden) closeModal(); });
+
+function win(res) {
+  const crit = level.stars(res, run.code);
+  const stars = [true, crit[0][1], crit[1][1]];
+  save.stars[level.id] = starsFor(level.id).map((p, i) => p || stars[i]);
+  const best = save.best[level.id] || {};
+  save.best[level.id] = { steps: Math.min(best.steps ?? Infinity, res.steps) };
+  persist(); renderTrail(); updateMeta();
+  const last = level.id === LEVELS.length;
+  const row = (on, text) => `<div><span class="st${on ? ' on' : ''}" aria-hidden="true">★</span><span>${esc(text)}</span></div>`;
+  openModal(`
+    <h2 id="modalTitle">${last ? 'Mochi is a master!' : 'Mochi learned it!'}</h2>
+    <p style="margin:0">${esc(res.msg)}</p>
+    <div class="stars">${row(true, 'Finished the goal')}${row(crit[0][1], crit[0][0])}${row(crit[1][1], crit[1][0])}</div>
+    <div id="solBox" hidden><p style="margin:0 0 6px;font-weight:700">One way to do it</p><pre>${esc(SOLUTIONS[level.id] || '')}</pre></div>
+    <div class="actions">
+      ${last ? '' : '<button class="btn primary" type="button" id="mNext">Next level</button>'}
+      <button class="btn" type="button" id="mStay">Keep improving</button>
+      <button class="btn ghost" type="button" id="mSol">Show a sample solution</button>
+    </div>`);
+  if (!last) $('mNext').onclick = () => { closeModal(); loadLevel(level.id + 1); };
+  $('mStay').onclick = closeModal;
+  $('mSol').onclick = () => { $('solBox').hidden = false; $('mSol').remove(); };
+}
+$('resetAll').addEventListener('click', () => {
+  openModal(`
+    <h2 id="modalTitle">Start over with Mochi?</h2>
+    <p style="margin:0">This clears every star and saved program on this device. It can’t be undone.</p>
+    <div class="actions"><button class="btn" type="button" id="mCancel">Keep my progress</button><button class="btn primary" type="button" id="mReset" style="background:var(--danger);border-color:#8e2f20;box-shadow:0 3px 0 #7a281b">Reset everything</button></div>`, 'warnm');
+  $('mCancel').onclick = closeModal;
+  $('mReset').onclick = () => { save = freshSave(); persist(); closeModal(); loadLevel(1); };
+});
+
+// ---------- Main loop ----------
+let lastTs = 0;
+function frame(ts) {
+  const t = ts / 1000, dt = lastTs ? Math.min(0.1, (ts - lastTs) / 1000) : 0;
+  lastTs = ts;
+  if (run && !run.finished && !run.testing) {
+    const n = Math.max(1, Math.ceil(run.queue.length / 20));
+    for (let i = 0; i < n && run.queue.length; i++) applyTick(run.queue.shift());
+    if (run.done && !run.queue.length) finish();
+  }
+  scene.update(dt);
+  scene.draw(t);
+  if (vizDirty) { vizDirty = false; drawViz(); }
+  if (lossDirty) { lossDirty = false; drawLoss(); }
+  requestAnimationFrame(frame);
+}
+window.addEventListener('resize', () => { fitScene(); vizDirty = lossDirty = true; });
+
+// logo
+(() => {
+  const l = $('logo').getContext('2d');
+  const cols = { o: '#5b4660', w: '#fff7f2', s: '#f1e1e6', p: '#f5a3b6', g: '#59b06a', e: '#2f2735' };
+  MOCHI.forEach((row, r) => { for (let c = 0; c < row.length; c++) { const ch = row[c]; if (ch !== '.') { l.fillStyle = cols[ch]; l.fillRect(c + 1, r + 2, 1, 1); } } });
+})();
+
+fitScene();
+loadLevel(Math.min(save.current || 1, maxUnlocked()));
+startWorker();
+requestAnimationFrame(frame);
+
+</script>
+</body>
+</html>

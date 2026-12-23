@@ -1,0 +1,644 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Splitter</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Quicksand:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap');
+
+  :root{
+    --paper: #FBF8FC;
+    --paper-dim: #F3EEF8;
+    --ink: #3A3345;
+    --ink-soft: #8A8296;
+    --line: #E7E0F0;
+    --line-strong: #D6CBE8;
+    --accent: #6F62A0;
+    --accent-soft: #ECE6F7;
+    --blue: #92ACDE;
+    --amber: #E8C48B;
+    --moss: #9DCB9E;
+    --plum: #C09BDB;
+    --rust: #E5A0AD;
+  }
+
+  *{ box-sizing: border-box; }
+  html,body{ margin:0; padding:0; }
+  body{
+    background: var(--paper);
+    color: var(--ink);
+    font-family: 'Quicksand', -apple-system, sans-serif;
+    min-height: 100vh;
+  }
+  .mono{ font-family: 'Space Mono', ui-monospace, monospace; }
+
+  .app{ max-width: 1180px; margin: 0 auto; padding: 28px 24px 80px; }
+
+  header{
+    display:flex; align-items:baseline; justify-content:space-between;
+    border-bottom: 1px solid var(--ink);
+    padding-bottom: 14px; margin-bottom: 28px; flex-wrap: wrap; gap: 8px;
+  }
+  header h1{
+    font-size: 20px; font-weight: 700; margin:0; letter-spacing: -0.01em;
+  }
+  header p{
+    margin:0; font-size: 13px; color: var(--ink-soft);
+  }
+  header .count{
+    font-size: 12px; color: var(--ink-soft);
+  }
+
+  /* dropzone */
+  .dropzone{
+    border: 1.5px dashed var(--line-strong);
+    padding: 46px 20px;
+    text-align: center;
+    cursor: pointer;
+    transition: border-color .15s ease, background .15s ease;
+    margin-bottom: 26px;
+  }
+  .dropzone:hover, .dropzone.drag{
+    border-color: var(--blue);
+    background: rgba(43,76,126,0.04);
+  }
+  .dropzone .glyph{
+    font-size: 22px; margin-bottom: 10px; color: var(--ink-soft);
+  }
+  .dropzone .main{ font-size: 15px; font-weight: 500; }
+  .dropzone .sub{ font-size: 12.5px; color: var(--ink-soft); margin-top: 4px; }
+  .dropzone.compact{ padding: 14px; margin-bottom: 20px; }
+  .dropzone.compact .main{ font-size: 13px; }
+  .dropzone.compact .glyph{ display:none; }
+
+  /* layout once files loaded */
+  .workspace{ display:none; grid-template-columns: 1fr 320px; gap: 26px; align-items:start; }
+  .workspace.active{ display:grid; }
+  @media (max-width: 860px){
+    .workspace.active{ grid-template-columns: 1fr; }
+  }
+
+  /* contact sheet */
+  .sheet-label{
+    font-size: 11px; text-transform: none; color: var(--ink-soft);
+    margin-bottom: 10px; display:flex; justify-content: space-between;
+  }
+  .sheet{
+    display:grid;
+    grid-template-columns: repeat(auto-fill, minmax(108px, 1fr));
+    gap: 14px 12px;
+  }
+  .page-tile{
+    cursor: pointer;
+    user-select: none;
+    position: relative;
+  }
+  .page-tile .thumb-wrap{
+    border: 1px solid var(--line-strong);
+    background: white;
+    aspect-ratio: 3/4;
+    display:flex; align-items:center; justify-content:center;
+    overflow:hidden;
+    position:relative;
+    transition: border-color .1s ease, box-shadow .1s ease;
+  }
+  .page-tile img{ width:100%; height:100%; object-fit:contain; }
+  .page-tile.pending .thumb-wrap{
+    border-color: var(--blue);
+    box-shadow: inset 0 0 0 1px var(--blue);
+  }
+  .page-tile .num{
+    margin-top: 6px; font-size: 11px; color: var(--ink-soft); display:flex; justify-content:space-between;
+  }
+  .page-tile .num .src{
+    max-width: 68px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+  }
+  .group-bars{
+    position:absolute; top:0; left:0; right:0; display:flex; gap:2px; padding:2px;
+  }
+  .group-bars span{ flex:1; height:4px; }
+
+  /* right rail */
+  .rail{ position: sticky; top: 20px; }
+  .panel{
+    border: 1px solid var(--line-strong);
+    background: var(--paper-dim);
+    padding: 16px;
+    margin-bottom: 16px;
+  }
+  .panel h2{
+    font-size: 12.5px; font-weight: 600; margin: 0 0 10px;
+    display:flex; align-items:center; justify-content:space-between;
+  }
+  .panel h2 .hint{ font-weight:400; color: var(--ink-soft); font-size: 11px; }
+
+  label.field-label{
+    display:block; font-size: 11px; color: var(--ink-soft); margin-bottom: 4px;
+  }
+  .field{ margin-bottom: 10px; }
+  input[type=text]{
+    width: 100%; padding: 8px 9px; border: 1px solid var(--line-strong);
+    background: white; font-family: 'IBM Plex Mono', monospace; font-size: 13px;
+    color: var(--ink);
+  }
+  input[type=text]:focus{ outline: none; border-color: var(--blue); }
+
+  button{
+    font-family: inherit; cursor: pointer; border: none;
+  }
+  .btn{
+    background: var(--ink); color: var(--paper);
+    padding: 9px 14px; font-size: 13px; font-weight: 500;
+    width: 100%;
+  }
+  .btn:hover{ background: #333; }
+  .btn:disabled{ background: var(--line-strong); color: var(--ink-soft); cursor:not-allowed; }
+  .btn.ghost{
+    background: transparent; color: var(--ink); border: 1px solid var(--ink-soft);
+  }
+  .btn.ghost:hover{ border-color: var(--ink); }
+  .btn.small{ padding: 6px 10px; font-size: 12px; width:auto; }
+
+  .add-row{ display:flex; gap:6px; }
+  .add-row button{
+    background: var(--blue); color: white; padding: 0 14px; font-size: 13px; font-weight:500;
+  }
+  .add-row button:hover{ background: #223f68; }
+
+  .err{ font-size: 11.5px; color: var(--rust); margin-top: 4px; min-height: 14px; }
+
+  .outputs-list{ display:flex; flex-direction:column; gap:8px; margin-bottom: 12px; }
+  .output-row{
+    display:flex; align-items:center; gap:8px;
+    border: 1px solid var(--line-strong); background: white;
+    padding: 8px 9px;
+  }
+  .swatch{ width:8px; height:8px; flex:none; }
+  .output-row .name{
+    font-size: 12.5px; font-weight:500; flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+  }
+  .output-row .range{ font-size: 11.5px; color: var(--ink-soft); }
+  .output-row .rm{
+    background:none; color: var(--ink-soft); font-size: 15px; line-height:1; padding: 0 2px;
+  }
+  .output-row .rm:hover{ color: var(--rust); }
+  .empty-note{ font-size: 12px; color: var(--ink-soft); font-style: italic; }
+
+  .results-list{ display:flex; flex-direction:column; gap:8px; margin-bottom: 10px; }
+  .result-row{
+    display:flex; align-items:center; justify-content:space-between; gap:8px;
+    border: 1px solid var(--line-strong); background: white; padding: 8px 9px;
+  }
+  .result-row .info{ min-width:0; }
+  .result-row .rname{ font-size:12.5px; font-weight:500; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+  .result-row .rmeta{ font-size: 11px; color: var(--ink-soft); }
+  .dl{
+    background: var(--moss); color:white; padding:6px 10px; font-size:12px; font-weight:500; flex:none;
+  }
+  .dl:hover{ background:#46603f; }
+
+  .toolbar{ display:flex; gap:8px; margin-bottom: 18px; }
+  .toolbar button{ flex:1; }
+
+  .spinner{
+    display:inline-block; width:12px; height:12px; border:2px solid rgba(255,255,255,.4);
+    border-top-color: white; border-radius:50%; animation: spin .7s linear infinite; margin-right:6px; vertical-align:-1px;
+  }
+  @keyframes spin{ to{ transform: rotate(360deg);} }
+
+  .status-line{ font-size: 11.5px; color: var(--ink-soft); margin-top: 8px; }
+
+  input[type=file]{ display:none; }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div>
+      <h1>Splitter</h1>
+      <p>Combine PDFs and photos into one sequence, mark ranges, export new PDFs.</p>
+    </div>
+    <div class="count mono" id="pageCount"></div>
+  </header>
+
+  <div class="dropzone" id="dropzone">
+    <div class="glyph">↓</div>
+    <div class="main">Drop PDFs or photos here, or click to browse</div>
+    <div class="sub">Files are combined in the order you add them — everything happens in your browser.</div>
+  </div>
+  <input type="file" id="fileInput" multiple accept="application/pdf,image/*">
+  <div class="status-line mono" id="loadStatus" style="display:none;"></div>
+  <div class="err" id="loadErr" style="min-height:0;"></div>
+
+  <div class="workspace" id="workspace">
+    <div>
+      <div class="dropzone compact" id="dropzoneCompact">
+        <div class="main">+ Add more PDFs or photos</div>
+      </div>
+      <div class="sheet-label">
+        <span>Sequence <span class="mono" id="seqCount"></span></span>
+        <span id="clearAll" style="cursor:pointer; text-decoration:underline;">clear all</span>
+      </div>
+      <div class="sheet" id="sheet"></div>
+    </div>
+
+    <div class="rail">
+      <div class="panel">
+        <h2>New output <span class="hint">click pages, or type a range</span></h2>
+        <div class="field">
+          <label class="field-label">Name</label>
+          <input type="text" id="outName" placeholder="Split 1">
+        </div>
+        <div class="field">
+          <label class="field-label">Pages (e.g. 1-3, 5, 8-10)</label>
+          <div class="add-row">
+            <input type="text" id="outRange" placeholder="1-3, 5">
+            <button id="addOutput">Add</button>
+          </div>
+          <div class="err" id="rangeErr"></div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2>Outputs <span class="hint mono" id="outCount"></span></h2>
+        <div class="outputs-list" id="outputsList"></div>
+        <div class="empty-note" id="outputsEmpty">No outputs yet — add a range above.</div>
+        <button class="btn" id="generateBtn" disabled>Generate PDFs</button>
+        <div class="status-line" id="genStatus"></div>
+      </div>
+
+      <div class="panel" id="resultsPanel" style="display:none;">
+        <h2>Ready to download</h2>
+        <div class="results-list" id="resultsList"></div>
+        <button class="btn ghost" id="zipBtn">Download all as .zip</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script>
+pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+const GROUP_COLORS = ['#2B4C7E','#8A6D3B','#5B7553','#7A4B6B','#A14A3A'];
+
+let pageBank = [];      // {type, thumb, sourceId?, pageIndexInSource?, fileName, bytes?, width?, height?}
+let pdfSourceBytes = {}; // sourceId -> Uint8Array (for pdf-lib load at export)
+let loadedDocsCache = {};
+let sourceCounter = 0;
+let outputs = [];       // {id, name, rangeStr, indices, color}
+let outputCounter = 0;
+let lastClickIndex = null;
+let pendingIndices = new Set();
+
+const el = (id) => document.getElementById(id);
+const sheet = el('sheet');
+const workspace = el('workspace');
+const dropzone = el('dropzone');
+const dropzoneCompact = el('dropzoneCompact');
+const fileInput = el('fileInput');
+
+function setupDrop(zone){
+  zone.addEventListener('click', () => fileInput.click());
+  zone.addEventListener('dragover', e => { e.preventDefault(); zone.classList.add('drag'); });
+  zone.addEventListener('dragleave', () => zone.classList.remove('drag'));
+  zone.addEventListener('drop', e => {
+    e.preventDefault(); zone.classList.remove('drag');
+    handleFiles(e.dataTransfer.files);
+  });
+}
+setupDrop(dropzone);
+setupDrop(dropzoneCompact);
+fileInput.addEventListener('change', e => handleFiles(e.target.files));
+
+async function handleFiles(fileList){
+  const files = Array.from(fileList);
+  if (!files.length) return;
+  const statusEl = el('loadStatus');
+  const errEl = el('loadErr');
+  errEl.textContent = '';
+  statusEl.style.display = 'block';
+  for (const file of files){
+    try{
+      if (file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf')){
+        statusEl.textContent = `Reading ${file.name}…`;
+        const pages = await loadPdfFile(file, (i, total) => {
+          statusEl.textContent = `Rendering ${file.name} — page ${i} of ${total}…`;
+        });
+        pageBank.push(...pages);
+      } else if (file.type.startsWith('image/')){
+        statusEl.textContent = `Reading ${file.name}…`;
+        const page = await loadImageFile(file);
+        pageBank.push(page);
+      } else {
+        errEl.textContent += (errEl.textContent ? ' ' : '') + `Skipped "${file.name}" — not a PDF or image.`;
+      }
+    } catch(err){
+      console.error('Failed to load', file.name, err);
+      errEl.textContent += (errEl.textContent ? ' ' : '') + `Couldn't load "${file.name}": ${err.message || err}.`;
+    }
+    // Re-render incrementally so pages already loaded show up even if a later file fails.
+    renderSheet();
+    if (pageBank.length) workspace.classList.add('active');
+  }
+  fileInput.value = '';
+  statusEl.style.display = 'none';
+  statusEl.textContent = '';
+  renderSheet();
+}
+
+async function loadPdfFile(file, onProgress){
+  const buf = await file.arrayBuffer();
+  const forLib = new Uint8Array(buf.slice(0));
+  const forJs = new Uint8Array(buf.slice(0));
+  const srcId = 'src_' + (sourceCounter++);
+  pdfSourceBytes[srcId] = forLib;
+
+  const pdf = await pdfjsLib.getDocument({ data: forJs }).promise;
+  const pages = [];
+  for (let i = 1; i <= pdf.numPages; i++){
+    if (onProgress) onProgress(i, pdf.numPages);
+    const page = await pdf.getPage(i);
+    const baseViewport = page.getViewport({ scale: 1 });
+    const scale = Math.min(1, 260 / baseViewport.width);
+    const viewport = page.getViewport({ scale });
+    const canvas = document.createElement('canvas');
+    canvas.width = viewport.width;
+    canvas.height = viewport.height;
+    await page.render({ canvasContext: canvas.getContext('2d'), viewport }).promise;
+    pages.push({
+      type: 'pdf',
+      sourceId: srcId,
+      pageIndexInSource: i - 1,
+      thumb: canvas.toDataURL('image/png'),
+      fileName: file.name
+    });
+    // Yield to the browser every few pages so the UI stays responsive and the
+    // status text actually paints, instead of blocking the main thread for
+    // the whole document on long PDFs.
+    if (i % 3 === 0){
+      await new Promise(r => setTimeout(r, 0));
+    }
+  }
+  return pages;
+}
+
+function loadImageFile(file){
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    const url = URL.createObjectURL(file);
+    img.onload = () => {
+      const full = document.createElement('canvas');
+      full.width = img.naturalWidth; full.height = img.naturalHeight;
+      full.getContext('2d').drawImage(img, 0, 0);
+      full.toBlob(async (blob) => {
+        const bytes = new Uint8Array(await blob.arrayBuffer());
+        const thumbCanvas = document.createElement('canvas');
+        const scale = Math.min(1, 260 / img.naturalWidth);
+        thumbCanvas.width = Math.max(1, img.naturalWidth * scale);
+        thumbCanvas.height = Math.max(1, img.naturalHeight * scale);
+        thumbCanvas.getContext('2d').drawImage(img, 0, 0, thumbCanvas.width, thumbCanvas.height);
+        resolve({
+          type: 'image',
+          bytes,
+          width: img.naturalWidth,
+          height: img.naturalHeight,
+          thumb: thumbCanvas.toDataURL('image/png'),
+          fileName: file.name
+        });
+        URL.revokeObjectURL(url);
+      }, 'image/png');
+    };
+    img.onerror = reject;
+    img.src = url;
+  });
+}
+
+function renderSheet(){
+  el('pageCount').textContent = pageBank.length ? `${pageBank.length} page${pageBank.length===1?'':'s'}` : '';
+  el('seqCount').textContent = pageBank.length ? `(${pageBank.length})` : '';
+  sheet.innerHTML = '';
+  pageBank.forEach((p, idx) => {
+    const tile = document.createElement('div');
+    tile.className = 'page-tile' + (pendingIndices.has(idx) ? ' pending' : '');
+    tile.innerHTML = `
+      <div class="thumb-wrap">
+        <img src="${p.thumb}" alt="page ${idx+1}">
+      </div>
+      <div class="num"><span class="mono">${idx+1}</span><span class="src">${p.fileName || ''}</span></div>
+    `;
+    const groupColors = outputs.filter(o => o.indices.includes(idx)).map(o => o.color);
+    if (groupColors.length){
+      const bar = document.createElement('div');
+      bar.className = 'group-bars';
+      groupColors.slice(0,4).forEach(c => {
+        const s = document.createElement('span');
+        s.style.background = c;
+        bar.appendChild(s);
+      });
+      tile.querySelector('.thumb-wrap').appendChild(bar);
+    }
+    tile.addEventListener('click', (e) => onTileClick(idx, e));
+    sheet.appendChild(tile);
+  });
+}
+
+function onTileClick(idx, e){
+  const rangeInput = el('outRange');
+  if (e.shiftKey && lastClickIndex !== null){
+    const a = Math.min(lastClickIndex, idx), b = Math.max(lastClickIndex, idx);
+    pendingIndices = new Set();
+    for (let i=a;i<=b;i++) pendingIndices.add(i);
+    rangeInput.value = `${a+1}-${b+1}`;
+  } else if (e.metaKey || e.ctrlKey){
+    if (pendingIndices.has(idx)) pendingIndices.delete(idx); else pendingIndices.add(idx);
+    rangeInput.value = indicesToRangeString([...pendingIndices].sort((a,b)=>a-b));
+    lastClickIndex = idx;
+  } else {
+    pendingIndices = new Set([idx]);
+    rangeInput.value = String(idx+1);
+    lastClickIndex = idx;
+  }
+  renderSheet();
+}
+
+function indicesToRangeString(sortedIdx){
+  if (!sortedIdx.length) return '';
+  const parts = [];
+  let start = sortedIdx[0], prev = sortedIdx[0];
+  for (let i=1;i<=sortedIdx.length;i++){
+    const cur = sortedIdx[i];
+    if (cur === prev+1){ prev = cur; continue; }
+    parts.push(start===prev ? `${start+1}` : `${start+1}-${prev+1}`);
+    if (cur !== undefined){ start = cur; prev = cur; }
+  }
+  return parts.join(', ');
+}
+
+function parseRange(str, max){
+  const indices = [];
+  const parts = str.split(',').map(s => s.trim()).filter(Boolean);
+  for (const part of parts){
+    if (part.includes('-')){
+      const [aStr,bStr] = part.split('-');
+      const a = parseInt(aStr.trim(),10), b = parseInt(bStr.trim(),10);
+      if (isNaN(a) || isNaN(b)) continue;
+      if (a<=b){ for(let i=a;i<=b;i++) if(i>=1 && i<=max) indices.push(i-1); }
+      else { for(let i=a;i>=b;i--) if(i>=1 && i<=max) indices.push(i-1); }
+    } else {
+      const n = parseInt(part,10);
+      if (!isNaN(n) && n>=1 && n<=max) indices.push(n-1);
+    }
+  }
+  return indices;
+}
+
+el('addOutput').addEventListener('click', () => {
+  const rangeStr = el('outRange').value.trim();
+  const errBox = el('rangeErr');
+  errBox.textContent = '';
+  if (!rangeStr){ errBox.textContent = 'Enter a page range first.'; return; }
+  const indices = parseRange(rangeStr, pageBank.length);
+  if (!indices.length){ errBox.textContent = 'No valid pages in that range.'; return; }
+  outputCounter++;
+  const name = el('outName').value.trim() || `Split ${outputCounter}`;
+  outputs.push({
+    id: 'out_' + outputCounter,
+    name,
+    rangeStr,
+    indices,
+    color: GROUP_COLORS[(outputCounter-1) % GROUP_COLORS.length]
+  });
+  el('outName').value = '';
+  el('outRange').value = '';
+  pendingIndices = new Set();
+  renderOutputs();
+  renderSheet();
+});
+
+function renderOutputs(){
+  const list = el('outputsList');
+  list.innerHTML = '';
+  el('outputsEmpty').style.display = outputs.length ? 'none' : 'block';
+  el('outCount').textContent = outputs.length ? `(${outputs.length})` : '';
+  el('generateBtn').disabled = outputs.length === 0;
+  outputs.forEach(o => {
+    const row = document.createElement('div');
+    row.className = 'output-row';
+    row.innerHTML = `
+      <span class="swatch" style="background:${o.color}"></span>
+      <span class="name">${o.name}</span>
+      <span class="range mono">${o.rangeStr}</span>
+      <button class="rm" title="Remove">&times;</button>
+    `;
+    row.querySelector('.rm').addEventListener('click', () => {
+      outputs = outputs.filter(x => x.id !== o.id);
+      renderOutputs();
+      renderSheet();
+    });
+    list.appendChild(row);
+  });
+}
+
+el('clearAll').addEventListener('click', () => {
+  pageBank = []; outputs = []; pdfSourceBytes = {}; loadedDocsCache = {};
+  pendingIndices = new Set(); lastClickIndex = null;
+  renderSheet(); renderOutputs();
+  workspace.classList.remove('active');
+  el('resultsPanel').style.display = 'none';
+});
+
+async function getSrcDoc(srcId){
+  if (!loadedDocsCache[srcId]){
+    loadedDocsCache[srcId] = await PDFLib.PDFDocument.load(pdfSourceBytes[srcId]);
+  }
+  return loadedDocsCache[srcId];
+}
+
+let lastResults = [];
+
+el('generateBtn').addEventListener('click', async () => {
+  const btn = el('generateBtn');
+  const status = el('genStatus');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span>Generating…';
+  lastResults = [];
+  try{
+    for (const output of outputs){
+      status.textContent = `Building "${output.name}"…`;
+      const outDoc = await PDFLib.PDFDocument.create();
+      for (const idx of output.indices){
+        const item = pageBank[idx];
+        if (!item) continue;
+        if (item.type === 'pdf'){
+          const srcDoc = await getSrcDoc(item.sourceId);
+          const [copied] = await outDoc.copyPages(srcDoc, [item.pageIndexInSource]);
+          outDoc.addPage(copied);
+        } else {
+          const img = await outDoc.embedPng(item.bytes);
+          const page = outDoc.addPage([item.width, item.height]);
+          page.drawImage(img, { x:0, y:0, width: item.width, height: item.height });
+        }
+      }
+      const bytes = await outDoc.save();
+      lastResults.push({
+        name: output.name.toLowerCase().endsWith('.pdf') ? output.name : output.name + '.pdf',
+        bytes,
+        pageCount: output.indices.length
+      });
+    }
+    status.textContent = `Done — ${lastResults.length} PDF${lastResults.length===1?'':'s'} ready.`;
+    renderResults();
+  } catch(err){
+    console.error(err);
+    status.textContent = 'Something went wrong generating one of the PDFs.';
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Generate PDFs';
+  }
+});
+
+function renderResults(){
+  const panel = el('resultsPanel');
+  const list = el('resultsList');
+  list.innerHTML = '';
+  lastResults.forEach(r => {
+    const sizeKb = (r.bytes.length / 1024).toFixed(0);
+    const row = document.createElement('div');
+    row.className = 'result-row';
+    row.innerHTML = `
+      <div class="info">
+        <div class="rname">${r.name}</div>
+        <div class="rmeta mono">${r.pageCount} page${r.pageCount===1?'':'s'} · ${sizeKb} KB</div>
+      </div>
+      <button class="dl">Download</button>
+    `;
+    row.querySelector('.dl').addEventListener('click', () => {
+      const blob = new Blob([r.bytes], { type: 'application/pdf' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = r.name;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    });
+    list.appendChild(row);
+  });
+  panel.style.display = lastResults.length ? 'block' : 'none';
+}
+
+el('zipBtn').addEventListener('click', async () => {
+  if (!lastResults.length) return;
+  const zip = new JSZip();
+  lastResults.forEach(r => zip.file(r.name, r.bytes));
+  const blob = await zip.generateAsync({ type: 'blob' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'splits.zip';
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+});
+</script>
+</body>
+</html>

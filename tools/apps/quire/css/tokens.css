@@ -1,0 +1,78 @@
+/* Design tokens. Everything visual refers to these, so themes are one block each. */
+:root {
+  --font-ui: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --font-display: 'Iowan Old Style', 'Charter', 'Palatino Linotype', Palatino, Georgia, serif;
+
+  --editor-font: var(--font-display);
+  --editor-size: 18px;
+  --editor-line: 1.7;
+  --editor-width: 720px;
+
+  --radius-sm: 6px;
+  --radius: 10px;
+  --radius-lg: 14px;
+  --sidebar-w: 232px;
+  --panel-w: 320px;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+[data-theme='light'] {
+  color-scheme: light;
+  --bg: #f6f5f1;
+  --surface: #ffffff;
+  --surface-2: #efede7;
+  --surface-hover: #f2f0ea;
+  --border: #e2ded5;
+  --border-strong: #cfc9bd;
+  --text: #1e1c19;
+  --text-2: #45413b;
+  --muted: #6e695f;
+  --accent: #1f5f6b;
+  --accent-hover: #174b55;
+  --accent-soft: #e2eeef;
+  --accent-text: #ffffff;
+  --danger: #a8291f;
+  --danger-soft: #fbeae8;
+  --success: #2c6e49;
+  --success-soft: #e5f2ea;
+  --warn: #8a5a00;
+  --warn-soft: #fbf1dc;
+  --shadow: 0 1px 2px rgba(30, 28, 25, 0.06), 0 4px 16px rgba(30, 28, 25, 0.06);
+  --shadow-lg: 0 12px 40px rgba(30, 28, 25, 0.16);
+  --page: #ffffff;
+}
+
+[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #141412;
+  --surface: #1c1b19;
+  --surface-2: #252421;
+  --surface-hover: #22211e;
+  --border: #32302c;
+  --border-strong: #45423c;
+  --text: #ecebe6;
+  --text-2: #cfccc4;
+  --muted: #9e998f;
+  --accent: #7fbac6;
+  --accent-hover: #9accd6;
+  --accent-soft: #1d3236;
+  --accent-text: #0f1d20;
+  --danger: #ef8a80;
+  --danger-soft: #3a1f1c;
+  --success: #86c9a1;
+  --success-soft: #1b2e23;
+  --warn: #e2b964;
+  --warn-soft: #33290f;
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 4px 16px rgba(0, 0, 0, 0.25);
+  --shadow-lg: 0 12px 40px rgba(0, 0, 0, 0.5);
+  --page: #1c1b19;
+}

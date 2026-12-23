@@ -1,0 +1,2413 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fieldnotes — Research Notebook</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mathjs/12.4.1/math.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+:root{
+  --paper:#f6f5f1;
+  --ink:#20232b;
+  --ink-soft:#565b66;
+  --line:#d8d5cb;
+  --navy:#2c3560;
+  --navy-deep:#1c2340;
+  --teal:#3f7d76;
+  --rust:#a4502f;
+  --gold:#c99a3b;
+  --card:#ffffff;
+  --grid: rgba(44,53,96,0.06);
+  --radius:10px;
+  --serif:"Iowan Old Style","Palatino Linotype","Book Antiqua",Georgia,serif;
+  --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,sans-serif;
+  --mono:"SFMono-Regular",Consolas,"Liberation Mono",Menlo,monospace;
+}
+*{box-sizing:border-box;}
+html,body{height:100%;}
+body{
+  margin:0;
+  font-family:var(--sans);
+  color:var(--ink);
+  background:
+    linear-gradient(var(--grid) 1px, transparent 1px) 0 0/100% 28px,
+    linear-gradient(90deg, var(--grid) 1px, transparent 1px) 0 0/28px 100%,
+    var(--paper);
+  min-height:100vh;
+}
+.app{max-width:1180px;margin:0 auto;padding:20px 20px 60px;}
+header.top{
+  display:flex;align-items:center;justify-content:space-between;
+  gap:16px;flex-wrap:wrap;
+  border-bottom:2px solid var(--navy);
+  padding-bottom:14px;margin-bottom:18px;
+}
+.brand{display:flex;align-items:baseline;gap:10px;}
+.brand h1{
+  font-family:var(--serif);font-weight:600;font-size:28px;margin:0;
+  color:var(--navy-deep);letter-spacing:.2px;
+}
+.brand span.tag{
+  font-family:var(--mono);font-size:11px;letter-spacing:1.5px;text-transform:uppercase;
+  color:var(--ink-soft);background:var(--card);border:1px solid var(--line);
+  padding:3px 8px;border-radius:20px;
+}
+.export-btn{
+  background:var(--navy);color:#fff;border:none;border-radius:8px;
+  padding:10px 18px;font-size:14px;font-weight:600;cursor:pointer;
+  font-family:var(--sans);display:flex;align-items:center;gap:8px;
+  box-shadow:0 2px 0 var(--navy-deep);
+  transition:transform .12s ease;
+}
+.export-btn:hover{transform:translateY(-1px);}
+.export-btn:active{transform:translateY(1px);box-shadow:none;}
+.export-btn:disabled{opacity:.6;cursor:wait;}
+
+nav.tabs{display:flex;gap:6px;margin-bottom:18px;flex-wrap:wrap;}
+nav.tabs button{
+  font-family:var(--mono);font-size:12.5px;letter-spacing:.6px;text-transform:uppercase;
+  background:transparent;border:1px solid var(--line);color:var(--ink-soft);
+  padding:9px 16px;border-radius:20px;cursor:pointer;
+}
+nav.tabs button.active{
+  background:var(--navy);color:#fff;border-color:var(--navy);
+}
+section.pane{display:none;}
+section.pane.active{display:block;animation:fade .18s ease;}
+@keyframes fade{from{opacity:0;transform:translateY(3px);}to{opacity:1;transform:none;}}
+
+.card{
+  background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+  padding:16px;margin-bottom:16px;
+}
+
+/* ---- NOTES ---- */
+.toolbar{
+  display:flex;flex-wrap:wrap;gap:6px;align-items:center;
+  background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+  padding:8px;margin-bottom:12px;position:sticky;top:10px;z-index:5;
+}
+.toolbar button, .toolbar select, .toolbar input[type=color]{
+  border:1px solid var(--line);background:#fff;border-radius:6px;
+  padding:6px 9px;font-size:13px;cursor:pointer;color:var(--ink);
+}
+.toolbar button:hover{background:#f0efe9;}
+.toolbar button.active-state{background:var(--navy);color:#fff;border-color:var(--navy);}
+.toolbar .sep{width:1px;background:var(--line);align-self:stretch;margin:2px 4px;}
+.toolbar input[type=color]{padding:2px;width:34px;height:32px;}
+.toolbar select{font-family:var(--sans);}
+.toolbar button:disabled{opacity:.4;cursor:default;}
+.toolbar button:disabled:hover{background:#fff;}
+#highlightApplyBtn{display:flex;align-items:center;gap:6px;}
+.hilite-swatch{width:14px;height:14px;border-radius:3px;border:1px solid rgba(0,0,0,.25);display:inline-block;}
+.hilite-presets{display:flex;gap:4px;align-items:center;}
+.hilite-preset{width:22px;height:32px;padding:0;border-radius:6px;border:1px solid var(--line);cursor:pointer;}
+.hilite-preset.active-state{outline:2px solid var(--navy);outline-offset:1px;}
+#notesArea{
+  min-height:420px;background:var(--card);border:1px solid var(--line);
+  border-radius:var(--radius);padding:26px 30px;
+  font-family:var(--serif);font-size:17px;line-height:1.7;color:var(--ink);
+  outline:none;
+}
+#notesArea:focus{box-shadow:0 0 0 3px rgba(44,53,96,0.12);}
+/* Tab characters: real tabs only render as a wide gap if whitespace is preserved.
+   Applied to text blocks (not the root / list scaffolding) so markup whitespace
+   between blocks never shows up as blank lines. */
+#notesArea, .notesArea-export-clone{tab-size:4;-moz-tab-size:4;}
+:is(#notesArea,.notesArea-export-clone) :is(p,li,h1,h2,h3,h4,h5,h6,pre,td,th){white-space:pre-wrap;}
+:is(#notesArea,.notesArea-export-clone) table{border-collapse:collapse;margin:0 0 1em;max-width:100%;}
+:is(#notesArea,.notesArea-export-clone) :is(td,th){border:1px solid var(--line);padding:4px 8px;vertical-align:top;}
+:is(#notesArea,.notesArea-export-clone) pre{font-family:var(--mono);font-size:14px;background:#f3f2ec;padding:10px 12px;border-radius:6px;overflow-x:auto;}
+.notesArea-export-clone{
+  min-height:420px;background:var(--card);border:1px solid var(--line);
+  border-radius:var(--radius);padding:26px 30px;
+  font-family:var(--serif);font-size:17px;line-height:1.7;color:var(--ink);
+}
+
+/* ---- NOTEBOOK PAGE TURN ---- */
+.notebook-shell{display:flex;align-items:stretch;gap:8px;}
+.page-nav-btn{
+  flex:0 0 auto;width:42px;align-self:stretch;
+  background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+  color:var(--navy-deep);font-size:18px;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;
+  transition:background .15s ease, transform .1s ease;
+}
+.page-nav-btn:hover:not(:disabled){background:#eef1fb;border-color:var(--navy);}
+.page-nav-btn:active:not(:disabled){transform:scale(0.94);}
+.page-nav-btn:disabled{opacity:.35;cursor:default;}
+.page-flip-stage{flex:1;perspective:1800px;min-width:0;}
+.notebook-page-leaf{
+  transform-style:preserve-3d;backface-visibility:hidden;
+  box-shadow:0 1px 2px rgba(0,0,0,0.02);border-radius:var(--radius);
+}
+.notebook-page-leaf #notesArea{box-shadow:none;}
+@keyframes flipOutNext{
+  0%{transform:rotateY(0deg);}
+  100%{transform:rotateY(-98deg);}
+}
+@keyframes flipInNext{
+  0%{transform:rotateY(98deg);}
+  100%{transform:rotateY(0deg);}
+}
+@keyframes flipOutPrev{
+  0%{transform:rotateY(0deg);}
+  100%{transform:rotateY(98deg);}
+}
+@keyframes flipInPrev{
+  0%{transform:rotateY(-98deg);}
+  100%{transform:rotateY(0deg);}
+}
+.flip-out-next{transform-origin:left center;animation:flipOutNext .28s cubic-bezier(.4,0,.2,1) forwards;}
+.flip-in-next{transform-origin:left center;animation:flipInNext .28s cubic-bezier(.4,0,.2,1) forwards;}
+.flip-out-prev{transform-origin:right center;animation:flipOutPrev .28s cubic-bezier(.4,0,.2,1) forwards;}
+.flip-in-prev{transform-origin:right center;animation:flipInPrev .28s cubic-bezier(.4,0,.2,1) forwards;}
+.notebook-page-leaf::after{
+  content:'';position:absolute;inset:0;border-radius:var(--radius);
+  background:linear-gradient(90deg, rgba(0,0,0,.18), transparent 30%, transparent 70%, rgba(0,0,0,.18));
+  opacity:0;pointer-events:none;transition:opacity .1s ease;
+}
+.notebook-page-leaf.flip-out-next::after,.notebook-page-leaf.flip-in-next::after,
+.notebook-page-leaf.flip-out-prev::after,.notebook-page-leaf.flip-in-prev::after{opacity:1;}
+.notebook-page-leaf{position:relative;}
+.page-controls{
+  display:flex;align-items:center;justify-content:center;gap:14px;
+  margin-top:10px;font-size:13px;color:var(--ink-soft);font-family:var(--mono);
+}
+.page-controls button.small{padding:6px 12px;font-size:12.5px;}
+#pageIndicator{min-width:110px;text-align:center;}
+
+.notes-layout{display:flex;gap:14px;align-items:flex-start;}
+.notebook-main{flex:1;min-width:0;}
+.page-sidebar{
+  flex:0 0 150px;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+  padding:10px;max-height:600px;overflow-y:auto;
+}
+.page-sidebar h4{
+  margin:2px 4px 8px;font-family:var(--mono);font-size:10.5px;text-transform:uppercase;
+  letter-spacing:1px;color:var(--ink-soft);
+}
+.page-sidebar .hint{margin:8px 4px 0;font-size:11px;text-align:center;}
+.page-side-item{
+  display:flex;align-items:center;gap:8px;padding:7px 8px;border-radius:7px;cursor:grab;
+  border:1px solid transparent;margin-bottom:5px;background:#fff;transition:background .1s ease;
+}
+.page-side-item:hover{background:#f0efe9;}
+.page-side-item.active{border-color:var(--navy);background:#eef1fb;}
+.page-side-item.dragging{opacity:.4;}
+.page-side-item.drag-over{border-color:var(--teal);box-shadow:inset 0 0 0 2px rgba(63,125,118,.3);}
+.page-side-num{
+  flex:0 0 auto;width:20px;height:20px;border-radius:50%;background:var(--navy);color:#fff;
+  font-size:10.5px;font-weight:700;display:flex;align-items:center;justify-content:center;
+  font-family:var(--mono);
+}
+.page-side-item.active .page-side-num{background:var(--rust);}
+.page-side-snippet{
+  font-size:11px;color:var(--ink-soft);line-height:1.3;overflow:hidden;
+  text-overflow:ellipsis;white-space:nowrap;flex:1;min-width:0;
+}
+.katex-chip{
+  display:inline-flex;align-items:center;padding:1px 5px;margin:0 1px;
+  background:#eef1fb;border:1px solid #c9d0ee;border-radius:5px;
+}
+.defined-term{
+  border-bottom:2px dotted var(--rust);cursor:help;background:rgba(164,80,47,0.07);
+  padding:0 1px;border-radius:2px;
+}
+.defined-term.wb-linked{
+  border-bottom-color:var(--teal);background:rgba(63,125,118,0.08);
+}
+.def-tooltip{
+  position:fixed;max-width:320px;background:var(--navy-deep);color:#fff;
+  padding:10px 12px;border-radius:8px;font-size:13.5px;line-height:1.5;
+  z-index:999;box-shadow:0 8px 20px rgba(0,0,0,.25);pointer-events:none;
+}
+.def-tooltip .katex{color:#fff;}
+
+/* ---- MATH ---- */
+.math-layout{display:grid;grid-template-columns:1fr 300px;gap:16px;}
+@media (max-width:800px){.math-layout{grid-template-columns:1fr;}}
+.symbol-grid{display:grid;grid-template-columns:repeat(8,1fr);gap:6px;}
+.symbol-grid button{
+  font-size:16px;padding:8px 0;border:1px solid var(--line);background:#fff;
+  border-radius:6px;cursor:pointer;font-family:var(--serif);
+}
+.symbol-grid button:hover{background:#eef1fb;border-color:var(--navy);}
+.symbol-group h4{
+  font-family:var(--mono);font-size:11px;text-transform:uppercase;letter-spacing:1px;
+  color:var(--ink-soft);margin:14px 0 6px;
+}
+#latexInput{
+  width:100%;min-height:90px;font-family:var(--mono);font-size:14px;padding:12px;
+  border:1px solid var(--line);border-radius:8px;resize:vertical;
+}
+#latexPreview{
+  min-height:80px;background:#fbfaf7;border:1px dashed var(--line);border-radius:8px;
+  padding:16px;font-size:19px;display:flex;align-items:center;justify-content:center;
+  text-align:center;
+}
+.primary-btn{
+  background:var(--navy);color:#fff;border:none;border-radius:7px;padding:9px 16px;
+  font-size:13.5px;font-weight:600;cursor:pointer;
+}
+.primary-btn.rust{background:var(--rust);}
+.primary-btn.teal{background:var(--teal);}
+.ghost-btn{
+  background:transparent;border:1px solid var(--line);border-radius:7px;padding:9px 14px;
+  font-size:13.5px;cursor:pointer;color:var(--ink);
+}
+
+/* ---- PLOTS ---- */
+.plot-card{border:1px solid var(--line);border-radius:var(--radius);padding:16px;margin-bottom:18px;background:var(--card);}
+.plot-controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-bottom:10px;}
+.plot-controls label{font-size:11px;color:var(--ink-soft);font-family:var(--mono);text-transform:uppercase;letter-spacing:.5px;display:block;margin-bottom:3px;}
+.plot-controls input,.plot-controls select{
+  width:100%;padding:7px 9px;border:1px solid var(--line);border-radius:6px;font-size:13.5px;font-family:var(--sans);
+}
+.dataset-row{display:flex;gap:8px;align-items:flex-start;margin-bottom:8px;}
+.dataset-row textarea{flex:1;font-family:var(--mono);font-size:12.5px;min-height:70px;padding:8px;border:1px solid var(--line);border-radius:6px;}
+.dataset-row input[type=color]{width:38px;height:38px;border:1px solid var(--line);border-radius:6px;padding:2px;}
+.dataset-row input[type=text]{width:130px;padding:7px;border:1px solid var(--line);border-radius:6px;font-size:13px;}
+canvas.plot-canvas{width:100%!important;max-height:420px;background:#fff;border-radius:8px;}
+.plot-topbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;}
+.plot-topbar h3{margin:0;font-family:var(--serif);color:var(--navy-deep);}
+.icon-btn{background:transparent;border:none;color:var(--rust);cursor:pointer;font-size:13px;font-weight:600;}
+
+/* ---- ROADMAP ---- */
+#roadmapCanvas{
+  position:relative;height:520px;background:var(--card);border:1px solid var(--line);
+  border-radius:var(--radius);overflow:hidden;
+  background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+  background-size:24px 24px;
+}
+.rm-node{
+  position:absolute;min-width:120px;max-width:220px;background:#fff;
+  border:2px solid var(--navy);border-radius:9px;padding:10px 14px;
+  font-size:14px;cursor:grab;user-select:none;box-shadow:0 3px 8px rgba(0,0,0,.08);
+}
+.rm-node.milestone{border-color:var(--gold);}
+.rm-node.selected{box-shadow:0 0 0 3px rgba(44,53,96,.3);}
+.rm-node .rm-del{
+  position:absolute;top:-9px;right:-9px;width:18px;height:18px;border-radius:50%;
+  background:var(--rust);color:#fff;border:none;font-size:11px;line-height:18px;
+  cursor:pointer;display:none;
+}
+.rm-node:hover .rm-del{display:block;}
+#roadmapSvg{position:absolute;top:0;left:0;width:100%;height:100%;pointer-events:none;}
+.rm-toolbar{display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap;}
+.hint{font-size:12.5px;color:var(--ink-soft);margin-top:8px;}
+
+/* ---- WORD BANK ---- */
+.wb-toolbar{display:flex;gap:10px;margin-bottom:16px;flex-wrap:wrap;align-items:center;}
+.wb-toolbar input[type=text]{
+  flex:1;min-width:180px;padding:9px 12px;border:1px solid var(--line);
+  border-radius:7px;font-size:13.5px;font-family:var(--sans);
+}
+.wb-list{display:flex;flex-direction:column;gap:10px;}
+.wb-card{
+  background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+  padding:14px 16px;display:flex;justify-content:space-between;gap:14px;align-items:flex-start;
+}
+.wb-card .wb-term{
+  font-family:var(--serif);font-weight:700;color:var(--navy-deep);font-size:16px;
+  margin:0 0 4px;
+}
+.wb-card .wb-def{font-size:14px;line-height:1.55;color:var(--ink);}
+.wb-card .wb-def .katex{font-size:1em;}
+.wb-card .wb-actions{display:flex;gap:6px;flex:0 0 auto;}
+.wb-card .wb-actions button{
+  border:1px solid var(--line);background:#fff;border-radius:6px;
+  padding:5px 9px;font-size:12px;cursor:pointer;color:var(--ink-soft);
+}
+.wb-card .wb-actions button:hover{background:#f0efe9;color:var(--ink);}
+.wb-card .wb-actions button.wb-del:hover{background:var(--rust);color:#fff;border-color:var(--rust);}
+
+.modal-backdrop{
+  display:none;position:fixed;inset:0;background:rgba(28,35,64,.45);z-index:100;
+  align-items:center;justify-content:center;
+}
+.modal-backdrop.open{display:flex;}
+.modal{background:#fff;border-radius:12px;padding:22px;width:min(520px,92vw);box-shadow:0 20px 50px rgba(0,0,0,.25);}
+.modal h3{margin-top:0;font-family:var(--serif);color:var(--navy-deep);}
+.modal textarea{width:100%;min-height:90px;padding:10px;border:1px solid var(--line);border-radius:8px;font-family:var(--sans);font-size:14px;}
+.modal .row{display:flex;justify-content:flex-end;gap:8px;margin-top:14px;}
+.toast{
+  position:fixed;bottom:24px;left:50%;transform:translateX(-50%);
+  background:var(--navy-deep);color:#fff;padding:10px 18px;border-radius:8px;
+  font-size:13.5px;z-index:200;opacity:0;transition:opacity .25s ease;pointer-events:none;
+}
+.toast.show{opacity:1;}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <header class="top">
+    <div class="brand">
+      <h1>Fieldnotes</h1>
+      <span class="tag">notebook · math · plots · roadmap</span>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+      <button class="ghost-btn" id="saveProjectBtn">💾 Save Project</button>
+      <button class="ghost-btn" id="loadProjectBtn">📂 Load Project</button>
+      <input type="file" id="loadProjectInput" accept="application/json,.json" style="display:none;">
+      <button class="export-btn" id="exportBtn">⬇ Export as PDF</button>
+    </div>
+  </header>
+  <p style="font-size:12px;color:var(--ink-soft);margin:-10px 0 18px;">
+    "Export as PDF" makes a polished, shareable snapshot. To keep editing later, use <b>Save Project</b> — it saves a small file you can reopen here with <b>Load Project</b>.
+  </p>
+
+  <nav class="tabs">
+    <button data-tab="notes" class="active">Notes</button>
+    <button data-tab="math">Math &amp; Symbols</button>
+    <button data-tab="plots">Plots</button>
+    <button data-tab="wordbank">Word Bank</button>
+    <button data-tab="roadmap">Roadmap</button>
+  </nav>
+
+  <!-- NOTES -->
+  <section class="pane active" id="pane-notes">
+    <div class="toolbar" id="notesToolbar">
+      <button id="notesUndoBtn" title="Undo (Ctrl/Cmd+Z)">↶ Undo</button>
+      <button id="notesRedoBtn" title="Redo (Ctrl/Cmd+Shift+Z)">↷ Redo</button>
+      <div class="sep"></div>
+      <button data-cmd="bold"><b>B</b></button>
+      <button data-cmd="italic"><i>I</i></button>
+      <button data-cmd="underline"><u>U</u></button>
+      <button data-cmd="strikeThrough"><s>S</s></button>
+      <div class="sep"></div>
+      <select id="fontFamily">
+        <option value="Iowan Old Style, Georgia, serif">Serif</option>
+        <option value="-apple-system, Segoe UI, Roboto, sans-serif">Sans</option>
+        <option value="SFMono-Regular, Consolas, monospace">Mono</option>
+      </select>
+      <select id="fontSize">
+        <option value="2">Small</option>
+        <option value="3" selected>Normal</option>
+        <option value="4">Medium</option>
+        <option value="5">Large</option>
+        <option value="6">Huge</option>
+      </select>
+      <div class="sep"></div>
+      <label style="font-size:11px;color:var(--ink-soft);display:flex;align-items:center;gap:4px;">Text<input type="color" id="textColor" value="#20232b"></label>
+      <div class="sep"></div>
+      <div class="hilite-presets" id="hilitePresets">
+        <button type="button" class="hilite-preset active-state" data-color="#fff1a8" style="background:#fff1a8" title="Yellow mark"></button>
+        <button type="button" class="hilite-preset" data-color="#b9f6b0" style="background:#b9f6b0" title="Green mark"></button>
+        <button type="button" class="hilite-preset" data-color="#ffd0e8" style="background:#ffd0e8" title="Pink mark"></button>
+        <button type="button" class="hilite-preset" data-color="#bfe3ff" style="background:#bfe3ff" title="Blue mark"></button>
+      </div>
+      <input type="color" id="hiliteColor" value="#fff1a8" title="Pick a custom mark color">
+      <button id="highlightApplyBtn" title="Apply the mark color to the selected text"><span class="hilite-swatch" id="hiliteSwatch" style="background:#fff1a8"></span> Highlight</button>
+      <button id="clearHighlightBtn" title="Remove highlight from selected text">✕ Mark</button>
+      <div class="sep"></div>
+      <button data-cmd="insertUnorderedList">• List</button>
+      <button data-cmd="insertOrderedList">1. List</button>
+      <button data-cmd="justifyLeft">⟸</button>
+      <button data-cmd="justifyCenter">≡</button>
+      <button data-cmd="justifyRight">⟹</button>
+      <button data-cmd="outdent" title="Decrease indent (Shift+Tab)">⇤</button>
+      <button data-cmd="indent" title="Increase indent (Tab)">⇥</button>
+      <div class="sep"></div>
+      <button id="defineBtn" title="Wrap the selected text with a definition">＋ Define</button>
+      <button id="insertFormulaFromNotes" title="Insert a rendered math formula">∑ Formula</button>
+    </div>
+    <div class="notes-layout">
+      <aside class="page-sidebar">
+        <h4>Pages</h4>
+        <div id="pageSidebarList"></div>
+        <p class="hint" style="margin-top:6px;">Drag to reorder</p>
+      </aside>
+      <div class="notebook-main">
+        <div class="notebook-shell">
+          <button class="page-nav-btn" id="pagePrevBtn" title="Previous page">&#10094;</button>
+          <div class="page-flip-stage">
+            <div class="notebook-page-leaf" id="pageLeaf">
+              <div id="notesArea" contenteditable="true" spellcheck="true">
+                <p>Start writing here. Select any word or phrase and click <b>＋ Define</b> to attach a definition (plain text or math, using <code>$...$</code>). Use <b>∑ Formula</b> to drop in a rendered equation anywhere in the text.</p>
+              </div>
+            </div>
+          </div>
+          <button class="page-nav-btn" id="pageNextBtn" title="Next page">&#10095;</button>
+        </div>
+        <div class="page-controls">
+          <button class="ghost-btn small" id="addPageBtn">＋ Add Page</button>
+          <span id="pageIndicator">Page 1 of 1</span>
+          <button class="ghost-btn small" id="deletePageBtn">🗑 Delete Page</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- MATH -->
+  <section class="pane" id="pane-math">
+    <div class="card">
+      <div class="math-layout">
+        <div>
+          <h3 style="margin-top:0;font-family:var(--serif);color:var(--navy-deep);">Formula editor</h3>
+          <textarea id="latexInput" placeholder="Type LaTeX here, e.g. \frac{-b \pm \sqrt{b^2-4ac}}{2a}"></textarea>
+          <div id="latexPreview">preview appears here</div>
+          <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;align-items:center;">
+            <button class="primary-btn" id="insertIntoNotesBtn">Insert into Notes</button>
+            <button class="ghost-btn" id="newPlotFromFormula">Use as plot function</button>
+            <button class="ghost-btn" id="clearLatex">Clear</button>
+            <label style="font-size:11px;color:var(--ink-soft);display:flex;align-items:center;gap:4px;">x min<input type="number" id="plotFnXMin" value="-10" style="width:64px;"></label>
+            <label style="font-size:11px;color:var(--ink-soft);display:flex;align-items:center;gap:4px;">x max<input type="number" id="plotFnXMax" value="10" style="width:64px;"></label>
+          </div>
+          <div id="formulaParamsPanel" style="display:flex;gap:10px;flex-wrap:wrap;margin-top:8px;"></div>
+          <div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:8px;font-size:12px;color:var(--ink-soft);">
+            <label style="display:flex;align-items:center;gap:4px;"><input type="checkbox" id="modeFn" checked> f(x)</label>
+            <label style="display:flex;align-items:center;gap:4px;"><input type="checkbox" id="modeDeriv"> f&prime;(x) — derivative</label>
+            <label style="display:flex;align-items:center;gap:4px;"><input type="checkbox" id="modeInteg"> &int;f(x)dx — numeric, from x min</label>
+          </div>
+        </div>
+        <div>
+          <div class="symbol-group">
+            <h4>Greek</h4>
+            <div class="symbol-grid" id="greekGrid"></div>
+          </div>
+          <div class="symbol-group">
+            <h4>Operators</h4>
+            <div class="symbol-grid" id="opGrid"></div>
+          </div>
+          <div class="symbol-group">
+            <h4>Structures</h4>
+            <div class="symbol-grid" id="structGrid"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- PLOTS -->
+  <section class="pane" id="pane-plots">
+    <div style="display:flex;gap:10px;margin-bottom:14px;">
+      <button class="primary-btn" id="addPlotBtn">＋ New Plot</button>
+    </div>
+    <div id="plotsContainer"></div>
+  </section>
+
+  <!-- WORD BANK -->
+  <section class="pane" id="pane-wordbank">
+    <div class="wb-toolbar">
+      <button class="primary-btn teal" id="wbAddBtn">＋ Add Word</button>
+      <input type="text" id="wbSearch" placeholder="Search word bank…">
+    </div>
+    <div id="wordbankList" class="wb-list"></div>
+    <p class="hint" id="wbEmptyHint">Your word bank is empty. Click "＋ Add Word" to start, or check "Also add to Word Bank" when defining a term in Notes.</p>
+  </section>
+
+  <!-- ROADMAP -->
+  <section class="pane" id="pane-roadmap">
+    <div class="rm-toolbar">
+      <button class="primary-btn" id="rmAddNode">＋ Add Node</button>
+      <button class="ghost-btn" id="rmAddMilestone">◆ Add Milestone</button>
+      <button class="ghost-btn" id="rmConnectMode">🔗 Connect Nodes: Off</button>
+      <button class="ghost-btn" id="rmClear">Clear Board</button>
+    </div>
+    <div id="roadmapCanvas">
+      <svg id="roadmapSvg"><defs>
+        <marker id="arrowhead" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto">
+          <path d="M0,0 L0,6 L9,3 z" fill="#2c3560"/>
+        </marker>
+      </defs></svg>
+    </div>
+    <p class="hint">Double-click the board to drop a node. Drag nodes to reposition. Toggle "Connect Nodes", then click two nodes in order to link them. Double-click a node to rename it.</p>
+  </section>
+
+</div>
+
+<!-- Definition modal -->
+<div class="modal-backdrop" id="defModal">
+  <div class="modal">
+    <h3>Add a definition</h3>
+    <p style="font-size:13px;color:var(--ink-soft);margin-top:-6px;">Selected: <b id="defSelectedText"></b></p>
+    <textarea id="defText" placeholder="Write the definition. Wrap math in $...$, e.g. the rate of change $dx/dt$"></textarea>
+    <label style="font-size:12.5px;color:var(--ink-soft);display:flex;align-items:center;gap:6px;margin-top:10px;">
+      <input type="checkbox" id="defAlsoWordbank" checked> Also add to Word Bank
+    </label>
+    <div class="row">
+      <button class="ghost-btn" id="defCancel">Cancel</button>
+      <button class="primary-btn rust" id="defSave">Save Definition</button>
+    </div>
+  </div>
+</div>
+
+<!-- Word bank modal -->
+<div class="modal-backdrop" id="wordModal">
+  <div class="modal">
+    <h3 id="wordModalTitle">Add a word</h3>
+    <label style="font-size:12px;color:var(--ink-soft);">Term</label>
+    <input type="text" id="wbTermInput" placeholder="e.g. saccade" style="width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:8px;font-family:var(--sans);font-size:14px;margin:4px 0 12px;">
+    <label style="font-size:12px;color:var(--ink-soft);">Definition</label>
+    <textarea id="wbDefInput" placeholder="Write the definition. Wrap math in $...$, e.g. the rate of change $dx/dt$" style="margin-top:4px;"></textarea>
+    <div class="row">
+      <button class="ghost-btn" id="wbCancel">Cancel</button>
+      <button class="primary-btn teal" id="wbSave">Save Word</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ---------------- TABS ---------------- */
+document.querySelectorAll('nav.tabs button').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    if(document.getElementById('pane-notes').classList.contains('active') && btn.dataset.tab!=='notes'){
+      // Only commit the live editor. Relinking here rewrites text nodes and can
+      // move the caret or disturb the current selection.
+      syncCurrentPage();
+    }
+    document.querySelectorAll('nav.tabs button').forEach(b=>b.classList.remove('active'));
+    document.querySelectorAll('section.pane').forEach(p=>p.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('pane-'+btn.dataset.tab).classList.add('active');
+  });
+});
+
+function toast(msg){
+  const t=document.getElementById('toast');
+  t.textContent=msg; t.classList.add('show');
+  clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove('show'),2200);
+}
+
+/* ---------------- NOTES ---------------- */
+const notesArea=document.getElementById('notesArea');
+let savedRange=null;
+function saveSelectionIfInside(){
+  const sel=window.getSelection();
+  if(sel.rangeCount>0){
+    const r=sel.getRangeAt(0);
+    if(notesArea.contains(r.commonAncestorContainer)) savedRange=r.cloneRange();
+  }
+}
+notesArea.addEventListener('mouseup',saveSelectionIfInside);
+notesArea.addEventListener('keyup',saveSelectionIfInside);
+notesArea.addEventListener('blur',saveSelectionIfInside);
+
+document.getElementById('notesToolbar').addEventListener('click',(e)=>{
+  const btn=e.target.closest('button[data-cmd]');
+  if(!btn) return;
+  notesArea.focus();
+  if(savedRange){
+    const sel=window.getSelection();
+    sel.removeAllRanges(); sel.addRange(savedRange);
+  }
+  runNotesEdit(()=>document.execCommand(btn.dataset.cmd,false,null));
+});
+document.getElementById('fontFamily').addEventListener('change',(e)=>{
+  notesArea.focus();
+  if(savedRange){const sel=window.getSelection();sel.removeAllRanges();sel.addRange(savedRange);}
+  document.execCommand('fontName',false,e.target.value);
+});
+document.getElementById('fontSize').addEventListener('change',(e)=>{
+  notesArea.focus();
+  if(savedRange){const sel=window.getSelection();sel.removeAllRanges();sel.addRange(savedRange);}
+  document.execCommand('fontSize',false,e.target.value);
+});
+document.getElementById('textColor').addEventListener('input',(e)=>{
+  notesArea.focus();
+  if(savedRange){const sel=window.getSelection();sel.removeAllRanges();sel.addRange(savedRange);}
+  document.execCommand('foreColor',false,e.target.value);
+});
+/* Custom highlighting: execCommand('hiliteColor') is deprecated, unsupported in
+   Safari, and unreliable mid-drag on the color picker (each 'input' tick could
+   fire against a stale/cleared selection). Instead we restore the saved
+   selection and wrap it in a real <mark> element ourselves. */
+function restoreNotesSelection(){
+  notesArea.focus();
+  if(savedRange){
+    const sel=window.getSelection();
+    sel.removeAllRanges();
+    sel.addRange(savedRange);
+  }
+}
+function getNotesRange(){
+  restoreNotesSelection();
+  const sel=window.getSelection();
+  if(sel.rangeCount===0) return null;
+  const range=sel.getRangeAt(0);
+  if(!notesArea.contains(range.commonAncestorContainer)) return null;
+  return range;
+}
+function flattenMarks(fragment){
+  fragment.querySelectorAll('mark').forEach(m=>{
+    const parent=m.parentNode;
+    while(m.firstChild) parent.insertBefore(m.firstChild,m);
+    parent.removeChild(m);
+  });
+  return fragment;
+}
+/* extractContents() on a range that spans an entire inline element's content
+   (e.g. selecting a whole highlighted word) empties that element but leaves
+   the (now invisible) shell exactly where the content was — so a naive
+   reinsertion lands right back inside it. Climb out of any such emptied
+   inline wrapper before inserting. */
+const INLINE_WRAPPER_TAGS=new Set(['MARK','B','I','U','S','STRIKE','EM','STRONG','SPAN','FONT','A','SUB','SUP']);
+function insertAtCleanPoint(range,node){
+  while(range.startContainer.nodeType===1 && INLINE_WRAPPER_TAGS.has(range.startContainer.tagName) && range.startContainer.childNodes.length===0){
+    const shell=range.startContainer;
+    const parent=shell.parentNode;
+    if(!parent) break;
+    const idx=Array.prototype.indexOf.call(parent.childNodes,shell);
+    parent.removeChild(shell);
+    range.setStart(parent,idx);
+    range.setEnd(parent,idx);
+  }
+  range.insertNode(node);
+}
+function applyHighlight(color){
+  const range=getNotesRange();
+  if(!range || range.collapsed){ toast('Select some text to mark first'); return; }
+  const frag=range.extractContents();
+  flattenMarks(frag);
+  const mark=document.createElement('mark');
+  mark.style.backgroundColor=color;
+  mark.appendChild(frag);
+  insertAtCleanPoint(range,mark);
+  const sel=window.getSelection();
+  sel.removeAllRanges();
+  const newRange=document.createRange();
+  newRange.selectNodeContents(mark);
+  sel.addRange(newRange);
+  savedRange=newRange.cloneRange();
+}
+/* Clearing has to handle a selection that only partly overlaps a <mark> (e.g.
+   just the last word of a longer highlighted phrase) as well as one that
+   exactly matches it. A plain extractContents()+reinsert only reliably works
+   when the removed content sits in the middle of a run — at either edge it
+   can leave an empty shell that swallows the reinserted text right back up
+   (see insertAtCleanPoint above), or double-wrap a partial overlap. So instead
+   we find every <mark> the selection touches and, for each, explicitly split
+   it into "kept" (still highlighted, outside the selection) and "cleared"
+   (now-plain, inside the selection) pieces using precise boundary points. */
+function leafPoint(node,fromEnd){
+  while(node.nodeType===1 && (fromEnd?node.lastChild:node.firstChild)) node=fromEnd?node.lastChild:node.firstChild;
+  if(!fromEnd) return {node,offset:0};
+  return {node,offset:(node.nodeType===3?node.data.length:node.childNodes.length)};
+}
+function getMarkClearPlan(mark,range){
+  const leafStart=leafPoint(mark,false), leafEnd=leafPoint(mark,true);
+  const cmpStart=range.comparePoint(leafStart.node,leafStart.offset);
+  const cmpEnd=range.comparePoint(leafEnd.node,leafEnd.offset);
+  const overlapStart=(cmpStart===-1)?{node:range.startContainer,offset:range.startOffset}:{node:mark,offset:0};
+  const overlapEnd=(cmpEnd===1)?{node:range.endContainer,offset:range.endOffset}:{node:mark,offset:mark.childNodes.length};
+  const beforeRange=(cmpStart===-1)?makeSubRange(mark,0,overlapStart.node,overlapStart.offset):null;
+  const afterRange=(cmpEnd===1)?makeSubRange(overlapEnd.node,overlapEnd.offset,mark,mark.childNodes.length):null;
+  const middleRange=makeSubRange(overlapStart.node,overlapStart.offset,overlapEnd.node,overlapEnd.offset);
+  return {
+    beforeContent: beforeRange ? beforeRange.cloneContents() : null,
+    middleContent: middleRange.cloneContents(),
+    afterContent: afterRange ? afterRange.cloneContents() : null,
+    color: mark.style.backgroundColor
+  };
+}
+function makeSubRange(sN,sO,eN,eO){
+  const r=document.createRange(); r.setStart(sN,sO); r.setEnd(eN,eO); return r;
+}
+function hasContent(frag){ return !!frag && (frag.textContent.length>0 || frag.childNodes.length>0); }
+function applyMarkClearPlan(mark,plan){
+  const parent=mark.parentNode;
+  if(!parent) return;
+  const replacement=document.createDocumentFragment();
+  if(hasContent(plan.beforeContent)){
+    const m=document.createElement('mark');
+    m.style.backgroundColor=plan.color;
+    m.appendChild(plan.beforeContent);
+    replacement.appendChild(m);
+  }
+  flattenMarks(plan.middleContent);
+  replacement.appendChild(plan.middleContent);
+  if(hasContent(plan.afterContent)){
+    const m=document.createElement('mark');
+    m.style.backgroundColor=plan.color;
+    m.appendChild(plan.afterContent);
+    replacement.appendChild(m);
+  }
+  parent.replaceChild(replacement,mark);
+}
+function clearHighlight(){
+  const range=getNotesRange();
+  if(!range || range.collapsed){ toast('Select highlighted text to clear'); return; }
+  const marks=[...notesArea.querySelectorAll('mark')].filter(m=>range.intersectsNode(m));
+  if(marks.length===0){ toast("That text isn't marked"); return; }
+  // Compute every plan up front (all reads against the untouched DOM) before
+  // mutating anything, so mutating one mark can't invalidate the range for
+  // the next one.
+  const plans=marks.map(m=>({mark:m,plan:getMarkClearPlan(m,range)}));
+  plans.forEach(({mark,plan})=>applyMarkClearPlan(mark,plan));
+  window.getSelection().removeAllRanges();
+  savedRange=null;
+  toast('Highlight cleared');
+}
+let currentHighlightColor='#fff1a8';
+const hiliteSwatch=document.getElementById('hiliteSwatch');
+const hiliteColorInput=document.getElementById('hiliteColor');
+function setActivePreset(color){
+  document.querySelectorAll('.hilite-preset').forEach(p=>{
+    p.classList.toggle('active-state', p.dataset.color.toLowerCase()===color.toLowerCase());
+  });
+}
+function setCurrentHighlightColor(color){
+  currentHighlightColor=color;
+  hiliteSwatch.style.background=color;
+  setActivePreset(color);
+}
+// One click on a preset swatch applies it straight away — no picker, no separate apply step.
+document.querySelectorAll('.hilite-preset').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    setCurrentHighlightColor(btn.dataset.color);
+    hiliteColorInput.value=btn.dataset.color;
+    applyHighlight(btn.dataset.color);
+  });
+});
+// The custom color input only updates the chosen color + swatch while you're picking —
+// it does NOT apply anything by itself. Hit "Highlight" (or a preset) to apply.
+hiliteColorInput.addEventListener('input',(e)=>{
+  setCurrentHighlightColor(e.target.value);
+});
+document.getElementById('highlightApplyBtn').addEventListener('click',()=>{
+  applyHighlight(currentHighlightColor);
+});
+document.getElementById('clearHighlightBtn').addEventListener('click',()=>{
+  clearHighlight();
+});
+
+/* ---------------- UNDO / REDO ----------------
+   Our custom highlight/definition code inserts nodes directly via
+   range.insertNode(), which the browser's native contenteditable undo
+   manager doesn't reliably track — so Ctrl/Cmd+Z stopped working for those.
+   Instead we keep our own per-page snapshot history (full innerHTML strings)
+   and take over Ctrl/Cmd+Z / Ctrl/Cmd+Shift+Z entirely. */
+const notesUndoBtn=document.getElementById('notesUndoBtn');
+const notesRedoBtn=document.getElementById('notesRedoBtn');
+let pageHistories=[];
+let suppressHistory=false;
+let historyDebounceTimer=null;
+function createHistory(html){ return {stack:[html], index:0}; }
+function currentHistory(){ return pageHistories[currentPageIndex]; }
+function updateUndoRedoButtons(){
+  const h=currentHistory();
+  notesUndoBtn.disabled = !h || h.index<=0;
+  notesRedoBtn.disabled = !h || h.index>=h.stack.length-1;
+}
+function pushHistorySnapshot(){
+  const h=currentHistory();
+  if(!h) return;
+  const html=notesArea.innerHTML;
+  if(h.stack[h.index]===html) return;
+  h.stack=h.stack.slice(0,h.index+1);
+  h.stack.push(html);
+  if(h.stack.length>100) h.stack.shift();
+  h.index=h.stack.length-1;
+  updateUndoRedoButtons();
+}
+function scheduleHistorySnapshot(){
+  clearTimeout(historyDebounceTimer);
+  historyDebounceTimer=setTimeout(pushHistorySnapshot,400);
+}
+function restoreHistoryHtml(html){
+  suppressHistory=true;
+  notesArea.innerHTML=html;
+  notesPages[currentPageIndex]=html;
+  refreshWordBankLinks(notesArea);
+  savedRange=null;
+  updateUndoRedoButtons();
+  requestAnimationFrame(()=>{ suppressHistory=false; });
+}
+function undoNotes(){
+  const h=currentHistory();
+  if(!h||h.index<=0) return;
+  h.index--;
+  restoreHistoryHtml(h.stack[h.index]);
+}
+function redoNotes(){
+  const h=currentHistory();
+  if(!h||h.index>=h.stack.length-1) return;
+  h.index++;
+  restoreHistoryHtml(h.stack[h.index]);
+}
+notesUndoBtn.addEventListener('click',undoNotes);
+notesRedoBtn.addEventListener('click',redoNotes);
+new MutationObserver(()=>{
+  if(suppressHistory) return;
+  scheduleHistorySnapshot();
+}).observe(notesArea,{childList:true,subtree:true,characterData:true,attributes:true});
+document.addEventListener('keydown',(e)=>{
+  const mod=e.ctrlKey||e.metaKey;
+  if(!mod) return;
+  const inNotes = notesArea.contains(document.activeElement) || document.activeElement===notesArea;
+  if(!inNotes) return;
+  if(e.key==='z'||e.key==='Z'){
+    e.preventDefault();
+    if(e.shiftKey) redoNotes(); else undoNotes();
+  } else if(e.key==='y'||e.key==='Y'){
+    e.preventDefault();
+    redoNotes();
+  }
+});
+
+/* ---------------- NOTEBOOK PAGE TURN ---------------- */
+let notesPages=[notesArea.innerHTML];
+let currentPageIndex=0;
+pageHistories=[createHistory(notesArea.innerHTML)];
+updateUndoRedoButtons();
+let isFlipping=false;
+const pageLeaf=document.getElementById('pageLeaf');
+const pagePrevBtn=document.getElementById('pagePrevBtn');
+const pageNextBtn=document.getElementById('pageNextBtn');
+const pageIndicator=document.getElementById('pageIndicator');
+
+function syncCurrentPage(){
+  notesPages[currentPageIndex]=notesArea.innerHTML;
+  clearTimeout(historyDebounceTimer);
+  pushHistorySnapshot();
+}
+function updatePageControls(){
+  pageIndicator.textContent='Page '+(currentPageIndex+1)+' of '+notesPages.length;
+  pagePrevBtn.disabled = currentPageIndex<=0 || isFlipping;
+  pageNextBtn.disabled = currentPageIndex>=notesPages.length-1 || isFlipping;
+  renderPageSidebar();
+}
+function loadPageIntoDom(index){
+  suppressHistory=true;
+  notesArea.innerHTML = notesPages[index] || '';
+  refreshWordBankLinks(notesArea);
+  savedRange=null;
+  if(!pageHistories[index]) pageHistories[index]=createHistory(notesArea.innerHTML);
+  updateUndoRedoButtons();
+  requestAnimationFrame(()=>{ suppressHistory=false; });
+}
+function flipToPage(newIndex){
+  if(isFlipping||newIndex<0||newIndex>=notesPages.length||newIndex===currentPageIndex) return;
+  const direction = newIndex>currentPageIndex ? 'next' : 'prev';
+  isFlipping=true;
+  updatePageControls();
+  syncCurrentPage();
+  const outClass = direction==='next' ? 'flip-out-next' : 'flip-out-prev';
+  const inClass = direction==='next' ? 'flip-in-next' : 'flip-in-prev';
+  pageLeaf.classList.add(outClass);
+  setTimeout(()=>{
+    pageLeaf.classList.remove(outClass);
+    currentPageIndex=newIndex;
+    loadPageIntoDom(currentPageIndex);
+    pageLeaf.classList.add(inClass);
+    setTimeout(()=>{
+      pageLeaf.classList.remove(inClass);
+      isFlipping=false;
+      updatePageControls();
+    },290);
+  },290);
+}
+pagePrevBtn.addEventListener('click',()=>flipToPage(currentPageIndex-1));
+pageNextBtn.addEventListener('click',()=>flipToPage(currentPageIndex+1));
+
+/* ---------------- PAGE SIDEBAR (list + drag to reorder) ---------------- */
+const pageSidebarList=document.getElementById('pageSidebarList');
+let dragSrcIndex=null;
+function pageTextSnippet(html){
+  const tmp=document.createElement('div');
+  tmp.innerHTML=html||'';
+  const text=(tmp.textContent||'').trim().replace(/\s+/g,' ');
+  if(!text) return 'Empty page';
+  return text.length>30 ? text.slice(0,30)+'…' : text;
+}
+function movePage(oldIndex,newIndex){
+  if(oldIndex===newIndex||oldIndex<0||newIndex<0||oldIndex>=notesPages.length||newIndex>=notesPages.length) return;
+  syncCurrentPage();
+  const wasCurrent=currentPageIndex;
+  const [moved]=notesPages.splice(oldIndex,1);
+  notesPages.splice(newIndex,0,moved);
+  const [movedHist]=pageHistories.splice(oldIndex,1);
+  pageHistories.splice(newIndex,0,movedHist);
+  if(wasCurrent===oldIndex){
+    currentPageIndex=newIndex;
+  } else if(oldIndex<wasCurrent && newIndex>=wasCurrent){
+    currentPageIndex=wasCurrent-1;
+  } else if(oldIndex>wasCurrent && newIndex<=wasCurrent){
+    currentPageIndex=wasCurrent+1;
+  }
+  updatePageControls();
+  toast('Page moved');
+}
+function renderPageSidebar(){
+  syncCurrentPage();
+  pageSidebarList.innerHTML='';
+  notesPages.forEach((html,i)=>{
+    const item=document.createElement('div');
+    item.className='page-side-item'+(i===currentPageIndex?' active':'');
+    item.draggable=true;
+    item.dataset.index=i;
+    item.title='Click to go to this page. Drag to reorder.';
+    const num=document.createElement('span');
+    num.className='page-side-num';
+    num.textContent=i+1;
+    const snippet=document.createElement('span');
+    snippet.className='page-side-snippet';
+    snippet.textContent=pageTextSnippet(html);
+    item.appendChild(num);
+    item.appendChild(snippet);
+
+    item.addEventListener('click',()=>{ if(i!==currentPageIndex) flipToPage(i); });
+    item.addEventListener('dragstart',(e)=>{
+      dragSrcIndex=i;
+      item.classList.add('dragging');
+      e.dataTransfer.effectAllowed='move';
+      e.dataTransfer.setData('text/plain',String(i));
+    });
+    item.addEventListener('dragend',()=>{
+      item.classList.remove('dragging');
+      pageSidebarList.querySelectorAll('.page-side-item').forEach(el=>el.classList.remove('drag-over'));
+      dragSrcIndex=null;
+    });
+    item.addEventListener('dragover',(e)=>{
+      e.preventDefault();
+      e.dataTransfer.dropEffect='move';
+      item.classList.add('drag-over');
+    });
+    item.addEventListener('dragleave',()=>{ item.classList.remove('drag-over'); });
+    item.addEventListener('drop',(e)=>{
+      e.preventDefault();
+      item.classList.remove('drag-over');
+      const srcIndex = dragSrcIndex!==null ? dragSrcIndex : parseInt(e.dataTransfer.getData('text/plain'),10);
+      const targetIndex=parseInt(item.dataset.index,10);
+      if(Number.isNaN(srcIndex)||Number.isNaN(targetIndex)) return;
+      movePage(srcIndex,targetIndex);
+    });
+    pageSidebarList.appendChild(item);
+  });
+}
+document.getElementById('addPageBtn').addEventListener('click',()=>{
+  syncCurrentPage();
+  notesPages.push('<p><br></p>');
+  pageHistories.push(createHistory('<p><br></p>'));
+  flipToPage(notesPages.length-1);
+  toast('New page added');
+});
+document.getElementById('deletePageBtn').addEventListener('click',()=>{
+  if(notesPages.length<=1){ toast("You can't delete the only page"); return; }
+  if(!confirm('Delete this page? This cannot be undone.')) return;
+  notesPages.splice(currentPageIndex,1);
+  pageHistories.splice(currentPageIndex,1);
+  const newIndex=Math.min(currentPageIndex,notesPages.length-1);
+  currentPageIndex=newIndex;
+  loadPageIntoDom(currentPageIndex);
+  updatePageControls();
+  toast('Page deleted');
+});
+updatePageControls();
+
+/* Mixed text rendering: turns $...$ into KaTeX spans */
+function renderMixedText(str){
+  const parts=str.split(/(\$[^$]+\$)/g);
+  return parts.map(p=>{
+    if(p.startsWith('$')&&p.endsWith('$')&&p.length>1){
+      try{ return katex.renderToString(p.slice(1,-1),{throwOnError:false}); }
+      catch(err){ return p; }
+    }
+    return p.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  }).join('');
+}
+
+/* Definitions */
+const defModal=document.getElementById('defModal');
+let pendingRange=null;
+document.getElementById('defineBtn').addEventListener('click',()=>{
+  const sel=window.getSelection();
+  if(sel.rangeCount===0||sel.isCollapsed){ toast('Select some text first'); return; }
+  const range=sel.getRangeAt(0);
+  if(!notesArea.contains(range.commonAncestorContainer)){ toast('Selection must be inside the notes'); return; }
+  pendingRange=range.cloneRange();
+  document.getElementById('defSelectedText').textContent=sel.toString();
+  document.getElementById('defText').value='';
+  defModal.classList.add('open');
+});
+document.getElementById('defCancel').addEventListener('click',()=>defModal.classList.remove('open'));
+document.getElementById('defSave').addEventListener('click',()=>{
+  const defText=document.getElementById('defText').value.trim();
+  if(!defText||!pendingRange){ defModal.classList.remove('open'); return; }
+  const termText=document.getElementById('defSelectedText').textContent;
+  const span=document.createElement('span');
+  span.className='defined-term';
+  span.dataset.def=encodeURIComponent(defText);
+  span.appendChild(pendingRange.extractContents());
+  pendingRange.insertNode(span);
+  attachTooltip(span);
+  if(document.getElementById('defAlsoWordbank').checked && termText.trim()){
+    addWordEntry(termText.trim(), defText);
+  }
+  defModal.classList.remove('open');
+  toast('Definition saved');
+});
+function attachTooltip(span){
+  // JS property, not a data- attribute: the attribute gets serialized into
+  // innerHTML (page switches, undo, project load) and would then wrongly
+  // make us skip re-attaching the listeners on the restored element.
+  if(span._ttAttached) return;
+  span._ttAttached=true;
+  let tip=null;
+  span.addEventListener('mouseenter',()=>{
+    let defSource;
+    if(span.dataset.wbTerm){
+      const entry=wordBank.find(w=>w.term.trim().toLowerCase()===span.dataset.wbTerm);
+      if(!entry) return; // stale link; will be cleaned up on next relink pass
+      defSource=entry.definition;
+    } else {
+      defSource=decodeURIComponent(span.dataset.def);
+    }
+    tip=document.createElement('div');
+    tip.className='def-tooltip';
+    tip.innerHTML=renderMixedText(defSource);
+    document.body.appendChild(tip);
+    const r=span.getBoundingClientRect();
+    tip.style.left=Math.min(r.left,window.innerWidth-336)+'px';
+    tip.style.top=(r.bottom+8)+'px';
+  });
+  span.addEventListener('mouseleave',()=>{ if(tip){ tip.remove(); tip=null; } });
+}
+document.querySelectorAll('.defined-term').forEach(attachTooltip);
+
+/* ---------------- AUTO-LINK NOTES TO WORD BANK ---------------- */
+function unlinkAutoLinkedTerms(root){
+  root.querySelectorAll('.wb-linked').forEach(span=>{
+    span.replaceWith(document.createTextNode(span.textContent));
+  });
+  root.normalize();
+}
+function autoLinkWordBankTerms(root){
+  const terms=[...new Set(wordBank.map(w=>w.term.trim()).filter(Boolean))]
+    .sort((a,b)=>b.length-a.length);
+  if(!terms.length) return;
+  const escaped=terms.map(t=>t.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'));
+  const pattern=new RegExp('\\b(?:'+escaped.join('|')+')\\b','gi');
+  const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{
+    acceptNode(node){
+      let p=node.parentNode;
+      while(p&&p!==root){
+        if(p.classList&&(p.classList.contains('defined-term')||p.classList.contains('katex-chip')||p.classList.contains('katex'))) return NodeFilter.FILTER_REJECT;
+        if(p.tagName==='CODE') return NodeFilter.FILTER_REJECT;
+        p=p.parentNode;
+      }
+      return node.nodeValue.trim() ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT;
+    }
+  });
+  const textNodes=[];
+  let n; while(n=walker.nextNode()) textNodes.push(n);
+  textNodes.forEach(node=>{
+    const text=node.nodeValue;
+    pattern.lastIndex=0;
+    if(!pattern.test(text)) return;
+    pattern.lastIndex=0;
+    const frag=document.createDocumentFragment();
+    let lastIndex=0, m;
+    while((m=pattern.exec(text))){
+      if(m.index>lastIndex) frag.appendChild(document.createTextNode(text.slice(lastIndex,m.index)));
+      const span=document.createElement('span');
+      span.className='defined-term wb-linked';
+      span.dataset.wbTerm=m[0].toLowerCase();
+      span.textContent=m[0];
+      frag.appendChild(span);
+      lastIndex=pattern.lastIndex;
+    }
+    if(lastIndex<text.length) frag.appendChild(document.createTextNode(text.slice(lastIndex)));
+    node.parentNode.replaceChild(frag,node);
+  });
+  root.querySelectorAll('.wb-linked').forEach(attachTooltip);
+}
+function refreshWordBankLinks(root){
+  unlinkAutoLinkedTerms(root);
+  autoLinkWordBankTerms(root);
+  root.querySelectorAll('.defined-term').forEach(attachTooltip);
+}
+function getCaretOffset(el){
+  const sel=window.getSelection();
+  if(!sel.rangeCount) return null;
+  const range=sel.getRangeAt(0).cloneRange();
+  if(!el.contains(range.endContainer)) return null;
+  range.selectNodeContents(el);
+  range.setEnd(sel.getRangeAt(0).endContainer,sel.getRangeAt(0).endOffset);
+  return range.toString().length;
+}
+function setCaretOffset(el,offset){
+  if(offset===null) return;
+  const walker=document.createTreeWalker(el,NodeFilter.SHOW_TEXT,null);
+  let node,remaining=offset,lastNode=null;
+  while(node=walker.nextNode()){
+    lastNode=node;
+    if(remaining<=node.length){
+      const range=document.createRange();
+      range.setStart(node,Math.max(0,remaining));
+      range.collapse(true);
+      const sel=window.getSelection();
+      sel.removeAllRanges(); sel.addRange(range);
+      return;
+    }
+    remaining-=node.length;
+  }
+  if(lastNode){
+    const range=document.createRange();
+    range.setStart(lastNode,lastNode.length);
+    range.collapse(true);
+    const sel=window.getSelection();
+    sel.removeAllRanges(); sel.addRange(range);
+  }
+}
+let relinkTimer=null;
+notesArea.addEventListener('input',()=>{
+  // Typing must not trigger an innerHTML rewrite. Re-linking Word Bank terms
+  // replaces text nodes and is what caused the caret to jump to another line.
+  // The live DOM is already the source of truth; commit it without rewriting it.
+  if(notesBatchDepth) return;   // a helper below is mid-edit and will sync once when done
+  syncCurrentPage();
+  saveSelectionIfInside();
+});
+
+
+/* ---------------- TAB KEY (indent / outdent) ----------------
+   Tab used to fall through to the browser and move focus out of the editor.
+   Now: in a list it nests/un-nests the item; with a caret it inserts a real
+   tab character; with a selection it indents/outdents the selected blocks
+   (it never replaces the selected text). Shift+Tab reverses each of these. */
+try{ document.execCommand('defaultParagraphSeparator',false,'p'); }catch(_){}
+
+/* Chrome's execCommand (indent/outdent/insertHTML) sometimes leaves behind
+   <span style="white-space: normal"> wrappers, which would collapse tab
+   characters inside them. Run an edit, strip those wrappers, restore the
+   selection by character offset, and commit to history once. */
+let notesBatchDepth=0;
+function getSelOffsets(){
+  const sel=window.getSelection();
+  if(!sel.rangeCount) return null;
+  const r=sel.getRangeAt(0);
+  if(!notesArea.contains(r.startContainer)||!notesArea.contains(r.endContainer)) return null;
+  const pre=document.createRange();
+  pre.selectNodeContents(notesArea);
+  pre.setEnd(r.startContainer,r.startOffset);
+  const s0=pre.toString().length;
+  return {s:s0,e:s0+r.toString().length};
+}
+function setSelOffsets(o){
+  if(!o) return;
+  const walker=document.createTreeWalker(notesArea,NodeFilter.SHOW_TEXT);
+  const range=document.createRange();
+  let pos=0,node,startSet=false,endSet=false,lastNode=null;
+  while((node=walker.nextNode())){
+    lastNode=node;
+    const len=node.nodeValue.length;
+    if(!startSet && o.s<=pos+len){ range.setStart(node,o.s-pos); startSet=true; }
+    if(startSet && !endSet && o.e<=pos+len){ range.setEnd(node,o.e-pos); endSet=true; break; }
+    pos+=len;
+  }
+  if(!startSet && lastNode) range.setStart(lastNode,lastNode.nodeValue.length);
+  if(!endSet) range.setEnd(range.startContainer,range.startOffset);
+  const sel=window.getSelection();
+  sel.removeAllRanges(); sel.addRange(range);
+}
+function unwrapWhiteSpaceArtifacts(){
+  notesArea.querySelectorAll('span[style]').forEach(sp=>{
+    if(sp.attributes.length!==1) return;
+    const st=sp.getAttribute('style').replace(/\s+/g,'').toLowerCase();
+    if(st==='white-space:normal;'||st==='white-space:normal'){
+      while(sp.firstChild) sp.parentNode.insertBefore(sp.firstChild,sp);
+      sp.remove();
+    }
+  });
+}
+function runNotesEdit(fn){
+  notesBatchDepth++;
+  let ok=false;
+  try{ ok=fn(); }
+  finally{
+    notesBatchDepth--;
+    if(!notesBatchDepth){
+      const o=getSelOffsets();
+      unwrapWhiteSpaceArtifacts();
+      setSelOffsets(o);
+      syncCurrentPage();
+      saveSelectionIfInside();
+    }
+  }
+  return ok;
+}
+function caretInListItem(){
+  const sel=window.getSelection();
+  let n=sel.anchorNode;
+  while(n && n!==notesArea){
+    if(n.nodeType===1 && n.tagName==='LI') return true;
+    n=n.parentNode;
+  }
+  return false;
+}
+notesArea.addEventListener('keydown',(e)=>{
+  if(e.key!=='Tab' || e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return;
+  const sel=window.getSelection();
+  if(!sel.rangeCount || !notesArea.contains(sel.anchorNode)) return;
+  e.preventDefault();
+  runNotesEdit(()=>{
+    if(caretInListItem() || !sel.isCollapsed){
+      return document.execCommand(e.shiftKey ? 'outdent' : 'indent');
+    }
+    if(e.shiftKey){
+      const r=sel.getRangeAt(0), node=r.startContainer;
+      if(node.nodeType===3 && r.startOffset>0 && node.nodeValue[r.startOffset-1]==='\t'){
+        return document.execCommand('delete');   // remove the tab just before the caret
+      }
+      return document.execCommand('outdent');
+    }
+    return document.execCommand('insertText',false,'\t');
+  });
+});
+
+/* ---------------- PASTE CLEANUP ----------------
+   Pasting used to drop the source page's raw HTML into the editor: foreign
+   fonts/sizes/colors/backgrounds, nested <div>/<span> soup, Word/Docs wrapper
+   tags, source-code whitespace turned into stray line breaks, and so on.
+   We now rebuild the clipboard content from a small whitelist of semantic tags
+   (bold/italic/underline, headings, lists, tables, links, code), keep this
+   app's own formula chips / definitions / marks, and drop everything else. */
+const PASTE_DROP=new Set(['SCRIPT','STYLE','META','LINK','TITLE','HEAD','NOSCRIPT','IMG','SVG','PICTURE','IFRAME','OBJECT','EMBED','VIDEO','AUDIO','CANVAS','BUTTON','INPUT','SELECT','TEXTAREA','FORM','HR','COLGROUP','COL']);
+const PASTE_KEEP={P:'p',H1:'h1',H2:'h2',H3:'h3',H4:'h4',H5:'h5',H6:'h6',UL:'ul',OL:'ol',LI:'li',BLOCKQUOTE:'blockquote',PRE:'pre',
+  TABLE:'table',THEAD:'thead',TBODY:'tbody',TFOOT:'tfoot',TR:'tr',TD:'td',TH:'th',
+  B:'b',STRONG:'b',I:'i',EM:'i',U:'u',S:'s',STRIKE:'s',DEL:'s',SUB:'sub',SUP:'sup',CODE:'code'};
+const PASTE_BLOCKISH=new Set(['DIV','SECTION','ARTICLE','HEADER','FOOTER','MAIN','ASIDE','NAV','FIGURE','FIGCAPTION','ADDRESS','DETAILS','SUMMARY','DL','DT','DD','FIELDSET','CAPTION']);
+const OUT_BLOCKS=new Set(['P','H1','H2','H3','H4','H5','H6','UL','OL','BLOCKQUOTE','PRE','TABLE']);
+const OUT_TEXTBLOCKS=['p','li','h1','h2','h3','h4','h5','h6','blockquote','td','th'];
+
+function pasteStyleTags(el){
+  const s=el.style, t=[];
+  const fw=(s.fontWeight||'').toLowerCase();
+  if(fw==='bold'||fw==='bolder'||parseInt(fw,10)>=600) t.push('b');
+  if((s.fontStyle||'').toLowerCase()==='italic') t.push('i');
+  const td=((s.textDecorationLine||'')+' '+(s.textDecoration||'')).toLowerCase();
+  if(td.includes('underline')) t.push('u');
+  if(td.includes('line-through')) t.push('s');
+  const va=(s.verticalAlign||'').toLowerCase();
+  if(va==='super') t.push('sup'); else if(va==='sub') t.push('sub');
+  return t;
+}
+function hasBlockChild(el){
+  return [...el.children].some(c=>PASTE_BLOCKISH.has(c.tagName)||OUT_BLOCKS.has(c.tagName)||c.tagName==='LI'||c.tagName==='TABLE');
+}
+function cleanPasteInto(node,out,inPre){
+  if(node.nodeType===3){
+    let t=node.nodeValue.replace(/\u00a0/g,' ');
+    if(!inPre) t=t.replace(/[ \t\r\n\f]+/g,' ');   // HTML whitespace collapsing
+    if(t) out.appendChild(document.createTextNode(t));
+    return;
+  }
+  if(node.nodeType!==1) return;
+  const tag=node.tagName.toUpperCase();
+  if(PASTE_DROP.has(tag)) return;
+  if(node.style && node.style.display==='none') return;
+  const cls=node.classList;
+
+  // This app's own content, copied from the notes: keep it intact.
+  if(cls.contains('katex-chip')){
+    const c=node.cloneNode(true); c.removeAttribute('style'); c.setAttribute('contenteditable','false');
+    out.appendChild(c); return;
+  }
+  if(cls.contains('katex') && !node.closest('.katex-chip')){ out.appendChild(node.cloneNode(true)); return; }
+  if(cls.contains('defined-term')){
+    if(cls.contains('wb-linked') || !node.getAttribute('data-def')){
+      node.childNodes.forEach(ch=>cleanPasteInto(ch,out,inPre)); return;   // auto-links are regenerated
+    }
+    const span=document.createElement('span');
+    span.className='defined-term';
+    span.setAttribute('data-def',node.getAttribute('data-def'));
+    out.appendChild(span);
+    node.childNodes.forEach(ch=>cleanPasteInto(ch,span,inPre));
+    return;
+  }
+  if(tag==='MARK'){
+    const bg=node.style && node.style.backgroundColor;
+    if(bg){
+      const m=document.createElement('mark'); m.style.backgroundColor=bg;
+      out.appendChild(m);
+      node.childNodes.forEach(ch=>cleanPasteInto(ch,m,inPre));
+    } else node.childNodes.forEach(ch=>cleanPasteInto(ch,out,inPre));
+    return;
+  }
+  if(tag==='BR'){ out.appendChild(document.createElement('br')); return; }
+
+  // Work out which clean element(s) (if any) wrap this node's children.
+  const chain=[];
+  let preNow=inPre || tag==='PRE';
+  if(tag==='A'){
+    const href=node.getAttribute('href')||'';
+    if(/^(https?:|mailto:)/i.test(href)){
+      const a=document.createElement('a'); a.setAttribute('href',href);
+      a.setAttribute('target','_blank'); a.setAttribute('rel','noopener noreferrer');
+      chain.push(a);
+    }
+  } else if(PASTE_KEEP[tag]){
+    let name=PASTE_KEEP[tag];
+    // Google Docs wraps everything in <b style="font-weight:normal">; honour the override.
+    if(name==='b' && /^(normal|[1-5]00)$/i.test(node.style.fontWeight||'')) name=null;
+    if(name==='i' && (node.style.fontStyle||'').toLowerCase()==='normal') name=null;
+    if(name) chain.push(document.createElement(name));
+  } else if(PASTE_BLOCKISH.has(tag)){
+    // A <div> that only holds inline content is a paragraph; one that holds blocks is just a wrapper.
+    if(!hasBlockChild(node) && !(node.parentNode && node.parentNode.tagName==='LI')) chain.push(document.createElement('p'));
+  }
+  // Inline formatting expressed as CSS (<span style="font-weight:700">…)
+  if(!['B','STRONG','I','EM','U','S','STRIKE','DEL','SUB','SUP'].includes(tag) && node.style){
+    pasteStyleTags(node).forEach(n=>chain.push(document.createElement(n)));
+  }
+  // <p> inside <li> (Docs/Word): flatten so list items don't get extra paragraph gaps.
+  if(tag==='P' && node.parentNode && node.parentNode.tagName==='LI'){
+    chain.length=0;
+    node.childNodes.forEach(ch=>cleanPasteInto(ch,out,preNow));
+    if(node.nextElementSibling) out.appendChild(document.createElement('br'));
+    return;
+  }
+  let cur=out;
+  chain.forEach(el=>{ cur.appendChild(el); cur=el; });
+  node.childNodes.forEach(ch=>cleanPasteInto(ch,cur,preNow));
+}
+function normalizePasteFragment(frag){
+  // 1. Wrap loose top-level inline runs in paragraphs; drop whitespace-only gaps between blocks.
+  const kids=[...frag.childNodes];
+  let run=[];
+  const flush=()=>{
+    if(!run.length) return;
+    const only=run.every(n=>n.nodeType===3 && !n.nodeValue.trim());
+    if(!only){
+      const p=document.createElement('p');
+      run[0].parentNode.insertBefore(p,run[0]);
+      run.forEach(n=>p.appendChild(n));
+    } else run.forEach(n=>n.remove());
+    run=[];
+  };
+  kids.forEach(n=>{
+    if(n.nodeType===1 && OUT_BLOCKS.has(n.tagName)) flush(); else run.push(n);
+  });
+  flush();
+  // 2. Whitespace-only text between list/table scaffolding is just markup noise.
+  frag.querySelectorAll('ul,ol,table,thead,tbody,tfoot,tr').forEach(el=>{
+    [...el.childNodes].forEach(n=>{ if(n.nodeType===3 && !n.nodeValue.trim()) n.remove(); });
+  });
+  // 3. Blocks preserve whitespace now, so trim collapsed edge spaces.
+  frag.querySelectorAll(OUT_TEXTBLOCKS.join(',')).forEach(b=>{
+    const w=document.createTreeWalker(b,NodeFilter.SHOW_TEXT);
+    let first=null,last=null,t;
+    while(t=w.nextNode()){ if(!first) first=t; last=t; }
+    if(first) first.nodeValue=first.nodeValue.replace(/^ +/,'');
+    if(last)  last.nodeValue=last.nodeValue.replace(/ +$/,'');
+  });
+  // 4. Remove empty shells (e.g. <p></p> left by Word spacer paragraphs, empty <b>).
+  let changed=true;
+  while(changed){
+    changed=false;
+    frag.querySelectorAll('p,b,i,u,s,sub,sup,code,span,a,li,blockquote').forEach(el=>{
+      if(el.classList.contains('katex-chip')) return;
+      if(!el.textContent.length && !el.querySelector('br,.katex-chip,.katex,table')){ el.remove(); changed=true; }
+    });
+  }
+  return frag;
+}
+function escapeHtmlText(t){return t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+function plainTextToHtml(text){
+  const paras=text.replace(/\r\n?/g,'\n').replace(/\u00a0/g,' ').split(/\n{2,}/).filter(x=>x.trim().length);
+  return paras.map(pt=>'<p>'+escapeHtmlText(pt.replace(/^\n+|\n+$/g,'')).replace(/\n/g,'<br>')+'</p>').join('');
+}
+function buildPasteHtml(clip){
+  const html=clip.getData('text/html');
+  const text=clip.getData('text/plain');
+  let outHtml='';
+  if(html && html.trim()){
+    const doc=new DOMParser().parseFromString(html,'text/html');   // inert: no scripts run, no images load
+    const frag=document.createDocumentFragment();
+    doc.body.childNodes.forEach(n=>cleanPasteInto(n,frag,false));
+    normalizePasteFragment(frag);
+    const holder=document.createElement('div'); holder.appendChild(frag);
+    outHtml=holder.innerHTML;
+    if(!holder.textContent.trim() && !holder.querySelector('.katex-chip,.katex,table')) outHtml='';   // nothing usable: fall back to text
+  }
+  if(!outHtml && text) outHtml=plainTextToHtml(text);
+  // A single paragraph pastes inline so it doesn't split the current line into two paragraphs.
+  const probe=document.createElement('div'); probe.innerHTML=outHtml;
+  if(probe.children.length===1 && probe.firstElementChild.tagName==='P' && probe.childNodes.length===1){
+    outHtml=probe.firstElementChild.innerHTML;
+  }
+  return outHtml;
+}
+notesArea.addEventListener('paste',(e)=>{
+  const clip=e.clipboardData;
+  if(!clip) return;
+  const hasText=clip.types.includes('text/html')||clip.types.includes('text/plain');
+  if(!hasText) return;                       // e.g. a bare image: leave to the browser
+  const out=buildPasteHtml(clip);
+  if(!out){ return; }
+  e.preventDefault();
+  const hasBlocks=/<(p|h[1-6]|ul|ol|li|blockquote|pre|table)[\s>]/i.test(out);
+  runNotesEdit(()=>{
+    if(hasBlocks){
+      // Multi-block content: let the browser split the current block around it.
+      return document.execCommand('insertHTML',false,out);
+    }
+    // Inline-only content: insert straight at the caret. This keeps formula chips
+    // and definitions inside the current paragraph and avoids the browser's
+    // style-wrapper artifacts.
+    const sel=window.getSelection();
+    if(!sel.rangeCount) return false;
+    const range=sel.getRangeAt(0);
+    if(!notesArea.contains(range.commonAncestorContainer)) return false;
+    range.deleteContents();
+    const tpl=document.createElement('template'); tpl.innerHTML=out;
+    const frag=tpl.content, last=frag.lastChild;
+    if(!last) return false;
+    insertAtCleanPoint(range,frag);
+    const after=document.createRange();
+    after.setStartAfter(last); after.collapse(true);
+    sel.removeAllRanges(); sel.addRange(after);
+    return true;
+  });
+  notesArea.querySelectorAll('.defined-term').forEach(attachTooltip);
+});
+
+/* ---------------- WORD BANK ---------------- */
+let wordBank=[]; // {id, term, definition}
+let wbCounter=0;
+let wbEditingId=null;
+const wordModal=document.getElementById('wordModal');
+const wordbankList=document.getElementById('wordbankList');
+const wbEmptyHint=document.getElementById('wbEmptyHint');
+
+function addWordEntry(term,definition){
+  wordBank.push({id:'w'+(++wbCounter),term,definition});
+  renderWordBank();
+  refreshWordBankLinks(notesArea);
+}
+
+function renderWordBank(){
+  const filter=(document.getElementById('wbSearch').value||'').trim().toLowerCase();
+  const items=wordBank
+    .filter(w=>!filter || w.term.toLowerCase().includes(filter) || w.definition.toLowerCase().includes(filter))
+    .sort((a,b)=>a.term.localeCompare(b.term));
+  wordbankList.innerHTML='';
+  wbEmptyHint.style.display = wordBank.length===0 ? 'block' : 'none';
+  items.forEach(w=>{
+    const card=document.createElement('div');
+    card.className='wb-card';
+    card.innerHTML=`
+      <div>
+        <p class="wb-term"></p>
+        <div class="wb-def"></div>
+      </div>
+      <div class="wb-actions">
+        <button class="wb-edit" title="Edit">✎ Edit</button>
+        <button class="wb-del" title="Delete">🗑</button>
+      </div>`;
+    card.querySelector('.wb-term').textContent=w.term;
+    card.querySelector('.wb-def').innerHTML=renderMixedText(w.definition);
+    card.querySelector('.wb-edit').addEventListener('click',()=>openWordModal(w.id));
+    card.querySelector('.wb-del').addEventListener('click',()=>{
+      if(!confirm('Delete "'+w.term+'" from the word bank?')) return;
+      wordBank=wordBank.filter(x=>x.id!==w.id);
+      renderWordBank();
+      refreshWordBankLinks(notesArea);
+    });
+    wordbankList.appendChild(card);
+  });
+}
+
+function openWordModal(editId){
+  wbEditingId=editId||null;
+  const entry = editId ? wordBank.find(w=>w.id===editId) : null;
+  document.getElementById('wordModalTitle').textContent = entry ? 'Edit word' : 'Add a word';
+  document.getElementById('wbTermInput').value = entry ? entry.term : '';
+  document.getElementById('wbDefInput').value = entry ? entry.definition : '';
+  wordModal.classList.add('open');
+  document.getElementById('wbTermInput').focus();
+}
+document.getElementById('wbAddBtn').addEventListener('click',()=>openWordModal(null));
+document.getElementById('wbCancel').addEventListener('click',()=>wordModal.classList.remove('open'));
+document.getElementById('wbSave').addEventListener('click',()=>{
+  const term=document.getElementById('wbTermInput').value.trim();
+  const definition=document.getElementById('wbDefInput').value.trim();
+  if(!term||!definition){ toast('A word needs both a term and a definition'); return; }
+  if(wbEditingId){
+    const entry=wordBank.find(w=>w.id===wbEditingId);
+    if(entry){ entry.term=term; entry.definition=definition; }
+  } else {
+    wordBank.push({id:'w'+(++wbCounter),term,definition});
+  }
+  wordModal.classList.remove('open');
+  renderWordBank();
+  refreshWordBankLinks(notesArea);
+  toast('Word saved');
+});
+document.getElementById('wbSearch').addEventListener('input',renderWordBank);
+renderWordBank();
+
+/* ---------------- MATH SYMBOLS ---------------- */
+const greek=['\\alpha','\\beta','\\gamma','\\delta','\\epsilon','\\theta','\\lambda','\\mu','\\pi','\\sigma','\\phi','\\omega','\\Delta','\\Sigma','\\Omega','\\Gamma'];
+const ops=['\\pm','\\times','\\div','\\leq','\\geq','\\neq','\\approx','\\infty','\\partial','\\nabla','\\cdot','\\propto','\\rightarrow','\\Rightarrow','\\in','\\forall'];
+const structs=[
+  ['x^{2}','x^{}'],['x_{i}','x_{}'],['\\frac{a}{b}','\\frac{}{}'],['\\sqrt{x}','\\sqrt{}'],
+  ['\\int_{a}^{b}','\\int_{}^{}'],['\\sum_{i=1}^{n}','\\sum_{}^{}'],['\\lim_{x\\to 0}','\\lim_{x\\to }'],
+  ['\\begin{pmatrix}a&b\\\\c&d\\end{pmatrix}','matrix']
+];
+function buildGrid(container,items,isStruct){
+  items.forEach(item=>{
+    const label = isStruct ? item[0] : item;
+    const insertVal = isStruct ? item[1] : item;
+    const b=document.createElement('button');
+    b.innerHTML = isStruct ? katex.renderToString(item[0],{throwOnError:false}) : katex.renderToString(item,{throwOnError:false});
+    b.title=insertVal;
+    b.addEventListener('click',()=>insertAtCursor(document.getElementById('latexInput'),insertVal));
+    container.appendChild(b);
+  });
+}
+buildGrid(document.getElementById('greekGrid'),greek,false);
+buildGrid(document.getElementById('opGrid'),ops,false);
+buildGrid(document.getElementById('structGrid'),structs,true);
+
+function insertAtCursor(field,text){
+  const start=field.selectionStart, end=field.selectionEnd;
+  field.value = field.value.slice(0,start) + text + field.value.slice(end);
+  field.focus();
+  field.selectionStart=field.selectionEnd=start+text.length;
+  updateLatexPreview();
+}
+const latexInput=document.getElementById('latexInput');
+const latexPreview=document.getElementById('latexPreview');
+function updateLatexPreview(){
+  const v=latexInput.value.trim();
+  if(!v){ latexPreview.textContent='preview appears here'; return; }
+  try{ latexPreview.innerHTML=katex.renderToString(v,{throwOnError:false,displayMode:true}); }
+  catch(err){ latexPreview.textContent='Could not render this formula.'; }
+}
+latexInput.addEventListener('input',updateLatexPreview);
+document.getElementById('clearLatex').addEventListener('click',()=>{ latexInput.value=''; updateLatexPreview(); });
+
+document.getElementById('insertFormulaFromNotes').addEventListener('click',()=>{
+  document.querySelector('nav.tabs button[data-tab="math"]').click();
+  toast('Build your formula, then use "Insert into Notes"');
+});
+document.getElementById('insertIntoNotesBtn').addEventListener('click',()=>{
+  const v=latexInput.value.trim();
+  if(!v){ toast('Write a formula first'); return; }
+  let html;
+  try{ html=katex.renderToString(v,{throwOnError:false}); }
+  catch(err){ toast('Formula could not be rendered'); return; }
+  const chip=document.createElement('span');
+  chip.className='katex-chip';
+  chip.innerHTML=html;
+  chip.contentEditable=false;
+  document.querySelector('nav.tabs button[data-tab="notes"]').click();
+  notesArea.focus();
+  if(savedRange){
+    const sel=window.getSelection();
+    sel.removeAllRanges(); sel.addRange(savedRange);
+    savedRange.deleteContents();
+    savedRange.insertNode(chip);
+    savedRange.setStartAfter(chip); savedRange.collapse(true);
+    sel.removeAllRanges(); sel.addRange(savedRange);
+  } else {
+    notesArea.appendChild(chip);
+  }
+  toast('Formula inserted into Notes');
+});
+
+/* ---------------- PLOTS ---------------- */
+let plotCounter=0;
+const plotsContainer=document.getElementById('plotsContainer');
+const chartRegistry={};
+
+function makePlotCard(prefillFn, restoreConfig){
+  plotCounter++;
+  const id='plot'+plotCounter;
+  const wrap=document.createElement('div');
+  wrap.className='plot-card';
+  wrap.innerHTML=`
+    <div class="plot-topbar">
+      <h3>Plot ${plotCounter}</h3>
+      <button class="icon-btn" data-role="delete">✕ Remove</button>
+    </div>
+    <div class="plot-controls">
+      <div><label>Chart type</label>
+        <select data-role="type">
+          <option value="line">Line</option>
+          <option value="bar">Bar</option>
+          <option value="scatter">Scatter</option>
+          <option value="pie">Pie</option>
+          <option value="radar">Radar</option>
+        </select>
+      </div>
+      <div><label>Chart title</label><input type="text" data-role="title" placeholder="e.g. Reaction time by condition"></div>
+      <div><label>X-axis label</label><input type="text" data-role="xlabel" placeholder="e.g. Trial"></div>
+      <div><label>Y-axis label</label><input type="text" data-role="ylabel" placeholder="e.g. Reward (a.u.)"></div>
+    </div>
+    <div data-role="datasets"></div>
+    <div style="display:flex;gap:8px;margin:8px 0 14px;">
+      <button class="ghost-btn" data-role="addDataset">＋ Add dataset</button>
+      <button class="primary-btn teal" data-role="render">Render / Update</button>
+    </div>
+    <canvas class="plot-canvas" id="${id}"></canvas>
+  `;
+  plotsContainer.appendChild(wrap);
+
+  const datasetsHolder=wrap.querySelector('[data-role="datasets"]');
+  function addDatasetRow(labelDefault,dataDefault,colorDefault){
+    const row=document.createElement('div');
+    row.className='dataset-row';
+    const colors=['#2c3560','#a4502f','#3f7d76','#c99a3b'];
+    row.innerHTML=`
+      <input type="text" data-role="dsLabel" placeholder="Series name" value="${labelDefault||''}">
+      <input type="color" data-role="dsColor" value="${colorDefault||colors[(datasetsHolder.children.length)%colors.length]}">
+      <textarea data-role="dsData" placeholder="x,y per line e.g.&#10;1,2&#10;2,4&#10;3,9">${dataDefault||''}</textarea>
+      <button class="icon-btn" data-role="dsDel">✕</button>
+    `;
+    row.querySelector('[data-role="dsDel"]').addEventListener('click',()=>row.remove());
+    datasetsHolder.appendChild(row);
+  }
+  if(restoreConfig){
+    wrap.querySelector('[data-role="type"]').value=restoreConfig.type||'line';
+    wrap.querySelector('[data-role="title"]').value=restoreConfig.title||'';
+    wrap.querySelector('[data-role="xlabel"]').value=restoreConfig.xlabel||'';
+    wrap.querySelector('[data-role="ylabel"]').value=restoreConfig.ylabel||'';
+    (restoreConfig.datasets&&restoreConfig.datasets.length?restoreConfig.datasets:[{label:'Series 1',data:'',color:'#2c3560'}])
+      .forEach(ds=>addDatasetRow(ds.label,ds.data,ds.color));
+  } else {
+    addDatasetRow('Series 1', prefillFn ? prefillFn() : '1,1\n2,4\n3,9\n4,16\n5,25');
+  }
+
+  wrap.querySelector('[data-role="addDataset"]').addEventListener('click',()=>addDatasetRow());
+  wrap.querySelector('[data-role="delete"]').addEventListener('click',()=>{
+    if(chartRegistry[id]) chartRegistry[id].destroy();
+    delete chartRegistry[id];
+    wrap.remove();
+  });
+
+  function parseDataText(txt,isPie){
+    const lines=txt.split('\n').map(l=>l.trim()).filter(Boolean);
+    return lines.map(l=>{
+      const parts=l.split(',').map(s=>s.trim());
+      if(isPie) return {label:parts[0], value:parseFloat(parts[1])};
+      return {x:isNaN(parts[0])?parts[0]:parseFloat(parts[0]), y:parseFloat(parts[1])};
+    });
+  }
+
+  wrap.querySelector('[data-role="render"]').addEventListener('click',()=>{
+    const type=wrap.querySelector('[data-role="type"]').value;
+    const title=wrap.querySelector('[data-role="title"]').value||'Untitled plot';
+    const xlabel=wrap.querySelector('[data-role="xlabel"]').value||'';
+    const ylabel=wrap.querySelector('[data-role="ylabel"]').value||'';
+    const rows=[...datasetsHolder.querySelectorAll('.dataset-row')];
+
+    let chartData, options;
+    if(type==='pie'){
+      const parsed=parseDataText(rows[0].querySelector('[data-role="dsData"]').value,true);
+      chartData={
+        labels:parsed.map(p=>p.label),
+        datasets:[{data:parsed.map(p=>p.value),
+          backgroundColor:['#2c3560','#a4502f','#3f7d76','#c99a3b','#7d3f6d','#4a6fa5']}]
+      };
+      options={plugins:{title:{display:true,text:title,font:{size:16}}}};
+    } else {
+      const datasets=rows.map(row=>{
+        const label=row.querySelector('[data-role="dsLabel"]').value||'Series';
+        const color=row.querySelector('[data-role="dsColor"]').value;
+        const parsed=parseDataText(row.querySelector('[data-role="dsData"]').value,false);
+        return {
+          label,
+          data: type==='scatter' ? parsed.map(p=>({x:p.x,y:p.y})) : parsed.map(p=>p.y),
+          labels: parsed.map(p=>p.x),
+          borderColor:color, backgroundColor:color+'55',
+          borderWidth:2, tension:0.25, pointRadius:type==='scatter'?5:3
+        };
+      });
+      const xTicks = type!=='scatter' ? datasets[0].labels : undefined;
+      chartData = type==='scatter'
+        ? {datasets: datasets.map(d=>({label:d.label,data:d.data,backgroundColor:d.borderColor,borderColor:d.borderColor}))}
+        : {labels:xTicks, datasets};
+      options={
+        responsive:true,
+        plugins:{title:{display:true,text:title,font:{size:16}},legend:{display:true}},
+        scales: type==='pie' ? {} : {
+          x:{title:{display:!!xlabel,text:xlabel}},
+          y:{title:{display:!!ylabel,text:ylabel}}
+        }
+      };
+    }
+
+    if(chartRegistry[id]) chartRegistry[id].destroy();
+    const ctx=document.getElementById(id).getContext('2d');
+    chartRegistry[id]=new Chart(ctx,{type:type==='scatter'?'scatter':type, data:chartData, options});
+  });
+
+  // auto-render once
+  wrap.querySelector('[data-role="render"]').click();
+  wrap._plotId=id;
+  return wrap;
+}
+
+function gatherPlotConfig(wrap){
+  return {
+    type: wrap.querySelector('[data-role="type"]').value,
+    title: wrap.querySelector('[data-role="title"]').value,
+    xlabel: wrap.querySelector('[data-role="xlabel"]').value,
+    ylabel: wrap.querySelector('[data-role="ylabel"]').value,
+    datasets: [...wrap.querySelectorAll('.dataset-row')].map(row=>({
+      label: row.querySelector('[data-role="dsLabel"]').value,
+      color: row.querySelector('[data-role="dsColor"]').value,
+      data: row.querySelector('[data-role="dsData"]').value
+    }))
+  };
+}
+
+document.getElementById('addPlotBtn').addEventListener('click',()=>makePlotCard());
+
+/* ---- LaTeX -> math.js expression conversion (best-effort, not a full parser) ---- */
+function replaceBraced(str,cmd,argCount,build){
+  const re=new RegExp('\\\\'+cmd+'\\{','g');
+  let m;
+  while((m=re.exec(str))){
+    const start=m.index, braceStart=start+m[0].length-1;
+    const args=[]; let pos=braceStart;
+    for(let i=0;i<argCount;i++){
+      if(str[pos]!=='{') break;
+      let depth=0,j=pos;
+      for(;j<str.length;j++){
+        if(str[j]==='{') depth++;
+        else if(str[j]==='}'){ depth--; if(depth===0){ j++; break; } }
+      }
+      args.push(str.slice(pos+1,j-1)); pos=j;
+    }
+    if(args.length===argCount){ str=str.slice(0,start)+build(args)+str.slice(pos); re.lastIndex=0; }
+    else break;
+  }
+  return str;
+}
+function convertNthRoot(str){
+  let out='', i=0;
+  while(i<str.length){
+    if(str.slice(i,i+6)==='\\sqrt['){
+      let j=i+6, idxStart=j;
+      while(j<str.length && str[j]!==']') j++;
+      const n=str.slice(idxStart,j); j++;
+      if(str[j]==='{'){
+        let depth=0,k=j;
+        for(;k<str.length;k++){
+          if(str[k]==='{') depth++;
+          else if(str[k]==='}'){ depth--; if(depth===0){ k++; break; } }
+        }
+        out+='nthRoot('+str.slice(j+1,k-1)+','+n+')'; i=k; continue;
+      }
+    }
+    out+=str[i]; i++;
+  }
+  return out;
+}
+function convertSupSubBraces(s){
+  function convertOne(str,marker,drop){
+    let out='',i=0;
+    while(i<str.length){
+      if(str[i]===marker && str[i+1]==='{'){
+        let depth=0,j=i+1;
+        for(;j<str.length;j++){
+          if(str[j]==='{') depth++;
+          else if(str[j]==='}'){ depth--; if(depth===0){ j++; break; } }
+        }
+        out += drop ? '' : marker+'('+str.slice(i+2,j-1)+')';
+        i=j;
+      } else { out+=str[i]; i++; }
+    }
+    return out;
+  }
+  s=convertOne(s,'^',false);
+  s=convertOne(s,'_',true); // subscripts aren't evaluable — dropped
+  return s;
+}
+const MATHJS_FN_WORDS=['nthRoot','sqrt','asin','acos','atan','sinh','cosh','tanh','sin','cos','tan','log','exp','min','max','abs','pi'];
+function latexToMathExpr(latex){
+  let s=latex.trim();
+  s=convertNthRoot(s);
+  s=s.replace(/\\left|\\right/g,'');
+  s=s.replace(/\\cdot|\\times/g,'*');
+  s=s.replace(/\\div/g,'/');
+  s=s.replace(/\\pi/g,'pi');
+  s=replaceBraced(s,'sqrt',1,(a)=>'sqrt('+a[0]+')');
+  s=replaceBraced(s,'frac',2,(a)=>'(('+a[0]+')/('+a[1]+'))');
+  s=convertSupSubBraces(s);
+  s=s.replace(/\\(sin|cos|tan|asin|acos|atan|sinh|cosh|tanh|log|ln|exp|min|max|abs)/g,'$1');
+  s=s.replace(/\bln\(/g,'log(');
+  s=s.replace(/\\[a-zA-Z]+/g,''); // drop other unhandled LaTeX commands (spacing etc.)
+  s=s.replace(/\\/g,'');
+  // implicit multiplication: digit next to letter/paren, and paren next to letter/digit
+  s=s.replace(/(\d)\s*([a-zA-Z(])/g,'$1*$2');
+  s=s.replace(/\)\s*\(/g,')*(');
+  s=s.replace(/\)\s*([a-zA-Z0-9])/g,')*$1');
+  // split runs of adjacent bare letters into single-letter variables (ax -> a*x),
+  // preserving recognized function names as whole words (sin, sqrt, nthRoot, ...)
+  s=s.replace(/[a-zA-Z]+/g,(run)=>{
+    if(run.length===1) return run;
+    for(const w of MATHJS_FN_WORDS){
+      if(run.startsWith(w)){
+        const rest=run.slice(w.length);
+        return rest ? w+'*'+rest.split('').join('*') : w;
+      }
+    }
+    return run.split('').join('*');
+  });
+  return s;
+}
+/* \pm / \mp expand into a "+" and a "−" branch, each plotted as its own curve */
+function expandPlusMinus(latex){
+  if(!/\\pm|\\mp/.test(latex)) return [{label:'',src:latex}];
+  return [
+    {label:' (+ branch)', src: latex.replace(/\\pm/g,'+').replace(/\\mp/g,'-')},
+    {label:' (\u2212 branch)', src: latex.replace(/\\pm/g,'-').replace(/\\mp/g,'+')}
+  ];
+}
+/* Detects free variables besides x (e.g. a,b,c in ax^2+bx+c) via the parsed AST,
+   so it isn't fooled by math.js's built-in unit symbols (b, c, etc. are also unit
+   abbreviations, so an "undefined symbol" check alone would miss them). */
+const MATHJS_KNOWN_CONSTANTS=new Set(['pi','e','i','tau','phi','Infinity','NaN','LN2','LN10','LOG2E','LOG10E','SQRT1_2','SQRT2','version','true','false','null','undefined','x']);
+function detectParams(expr){
+  let node;
+  try{ node=math.parse(expr); } catch(e){ return {error:e.message}; }
+  const params=[];
+  node.filter(n=>n.isSymbolNode).forEach(n=>{
+    if(MATHJS_KNOWN_CONSTANTS.has(n.name)) return;
+    if(typeof math[n.name]==='function') return;
+    if(!params.includes(n.name)) params.push(n.name);
+  });
+  return {params};
+}
+
+const formulaParamsPanel=document.getElementById('formulaParamsPanel');
+let formulaParamInputs={}; // name -> input element, persists values as the formula changes
+function refreshFormulaParamsPanel(){
+  const raw=latexInput.value.trim();
+  const branch=expandPlusMinus(raw)[0];
+  let params=[];
+  if(branch && branch.src){
+    const expr=latexToMathExpr(branch.src);
+    const d=detectParams(expr);
+    if(!d.error) params=d.params;
+  }
+  const prevValues={}; Object.keys(formulaParamInputs).forEach(k=>prevValues[k]=formulaParamInputs[k].value);
+  formulaParamsPanel.innerHTML='';
+  formulaParamInputs={};
+  params.forEach(name=>{
+    const label=document.createElement('label');
+    label.style.cssText='font-size:11px;color:var(--ink-soft);display:flex;align-items:center;gap:4px;';
+    label.innerHTML=`<span style="font-family:var(--mono);">${name}</span>`;
+    const input=document.createElement('input');
+    input.type='number'; input.style.width='60px'; input.step='any';
+    input.value = prevValues[name]!==undefined ? prevValues[name] : '1';
+    label.appendChild(input);
+    formulaParamsPanel.appendChild(label);
+    formulaParamInputs[name]=input;
+  });
+}
+latexInput.addEventListener('input',refreshFormulaParamsPanel);
+
+document.getElementById('newPlotFromFormula').addEventListener('click',()=>{
+  const raw=latexInput.value.trim();
+  if(!raw){ toast('Write a formula first'); return; }
+  const xMin=parseFloat(document.getElementById('plotFnXMin').value);
+  const xMax=parseFloat(document.getElementById('plotFnXMax').value);
+  if(isNaN(xMin)||isNaN(xMax)||xMin>=xMax){ toast('Check your x min/max range'); return; }
+  refreshFormulaParamsPanel();
+  const paramScope={};
+  Object.keys(formulaParamInputs).forEach(name=>{
+    const v=parseFloat(formulaParamInputs[name].value);
+    paramScope[name]=isNaN(v)?1:v;
+  });
+
+  const wantFn=document.getElementById('modeFn').checked;
+  const wantDeriv=document.getElementById('modeDeriv').checked;
+  const wantInteg=document.getElementById('modeInteg').checked;
+  if(!wantFn && !wantDeriv && !wantInteg){ toast('Pick at least one of f(x) / derivative / integral'); return; }
+
+  const steps=80;
+  const colors=['#2c3560','#a4502f','#3f7d76','#c99a3b','#7d3f6d'];
+  const datasets=[];
+  let colorI=0;
+
+  expandPlusMinus(raw).forEach(branch=>{
+    const expr=latexToMathExpr(branch.src);
+    let compiled;
+    try{ compiled=math.compile(expr); }
+    catch(err){ toast('Could not parse this formula'+branch.label); return; }
+
+    const xs=[], fys=[];
+    for(let i=0;i<=steps;i++){
+      const x=xMin+(xMax-xMin)*i/steps;
+      let y;
+      try{ y=compiled.evaluate({...paramScope,x}); }catch(e){ y=NaN; }
+      xs.push(x);
+      fys.push(typeof y==='number' && isFinite(y) ? y : NaN);
+    }
+
+    if(wantFn){
+      const rows=xs.map((x,i)=>isNaN(fys[i])?null:x.toFixed(4)+','+fys[i].toFixed(6)).filter(Boolean);
+      if(rows.length) datasets.push({label:'f(x)'+branch.label, data:rows.join('\n'), color:colors[colorI++%colors.length]});
+    }
+    if(wantDeriv){
+      try{
+        const derivNode=math.derivative(expr,'x');
+        const rows=xs.map(x=>{
+          let dy; try{ dy=derivNode.evaluate({...paramScope,x}); }catch(e){ dy=NaN; }
+          return (typeof dy==='number'&&isFinite(dy)) ? x.toFixed(4)+','+dy.toFixed(6) : null;
+        }).filter(Boolean);
+        if(rows.length) datasets.push({label:"f'(x)"+branch.label, data:rows.join('\n'), color:colors[colorI++%colors.length]});
+      }catch(e){ toast('Could not differentiate this formula'+branch.label); }
+    }
+    if(wantInteg){
+      // numeric cumulative integral from x min, via trapezoidal rule on the f(x) samples
+      const dx=(xMax-xMin)/steps;
+      let acc=0; const rows=[];
+      for(let i=0;i<=steps;i++){
+        if(i>0 && !isNaN(fys[i]) && !isNaN(fys[i-1])) acc += (fys[i]+fys[i-1])/2*dx;
+        if(!isNaN(fys[i])) rows.push(xs[i].toFixed(4)+','+acc.toFixed(6));
+      }
+      if(rows.length) datasets.push({label:'\u222bf(x)dx'+branch.label, data:rows.join('\n'), color:colors[colorI++%colors.length]});
+    }
+  });
+
+  if(!datasets.length){ toast('Formula produced no valid points over that x range'); return; }
+
+  toast('New plot created from your formula');
+  document.querySelector('nav.tabs button[data-tab="plots"]').click();
+  makePlotCard(null,{type:'line', title:raw, xlabel:'x', ylabel:'y', datasets});
+});
+
+/* ---------------- ROADMAP ---------------- */
+const rmCanvas=document.getElementById('roadmapCanvas');
+const rmSvg=document.getElementById('roadmapSvg');
+let rmNodes=[]; // {id,x,y,label,el,milestone}
+let rmEdges=[]; // {from,to}
+let rmNodeSeq=0;
+let connectMode=false;
+let connectFirst=null;
+
+function rmAddNode(x,y,label,milestone,forcedId){
+  let id;
+  if(forcedId){
+    id=forcedId;
+    const num=parseInt(String(forcedId).replace(/\D/g,''),10);
+    if(!isNaN(num)&&num>rmNodeSeq) rmNodeSeq=num;
+  } else {
+    rmNodeSeq++;
+    id='n'+rmNodeSeq;
+  }
+  const el=document.createElement('div');
+  el.className='rm-node'+(milestone?' milestone':'');
+  el.style.left=x+'px'; el.style.top=y+'px';
+  el.innerHTML=`${milestone?'◆ ':''}<span data-role="label">${label}</span><button class="rm-del">✕</button>`;
+  rmCanvas.appendChild(el);
+  const node={id,x,y,label,el,milestone:!!milestone};
+  rmNodes.push(node);
+
+  el.querySelector('.rm-del').addEventListener('click',(e)=>{
+    e.stopPropagation();
+    rmEdges=rmEdges.filter(ed=>ed.from!==id&&ed.to!==id);
+    rmNodes=rmNodes.filter(n=>n.id!==id);
+    el.remove();
+    drawEdges();
+  });
+
+  el.addEventListener('dblclick',(e)=>{
+    e.stopPropagation();
+    const newLabel=prompt('Node text:', node.label);
+    if(newLabel!==null){ node.label=newLabel; el.querySelector('[data-role="label"]').textContent=newLabel; }
+  });
+
+  let dragging=false, offX=0, offY=0;
+  el.addEventListener('mousedown',(e)=>{
+    if(e.target.classList.contains('rm-del')) return;
+    if(connectMode){
+      e.stopPropagation();
+      if(!connectFirst){ connectFirst=node; el.classList.add('selected'); }
+      else if(connectFirst.id!==node.id){
+        rmEdges.push({from:connectFirst.id,to:node.id});
+        connectFirst.el.classList.remove('selected');
+        connectFirst=null;
+        drawEdges();
+      } else {
+        connectFirst.el.classList.remove('selected');
+        connectFirst=null;
+      }
+      return;
+    }
+    dragging=true;
+    el.style.cursor='grabbing';
+    offX=e.clientX-el.offsetLeft; offY=e.clientY-el.offsetTop;
+    e.stopPropagation();
+  });
+  document.addEventListener('mousemove',(e)=>{
+    if(!dragging) return;
+    let nx=e.clientX-offX, ny=e.clientY-offY;
+    nx=Math.max(0,Math.min(nx,rmCanvas.clientWidth-el.offsetWidth));
+    ny=Math.max(0,Math.min(ny,rmCanvas.clientHeight-el.offsetHeight));
+    el.style.left=nx+'px'; el.style.top=ny+'px';
+    node.x=nx; node.y=ny;
+    drawEdges();
+  });
+  document.addEventListener('mouseup',()=>{ dragging=false; el.style.cursor='grab'; });
+
+  drawEdges();
+  return node;
+}
+
+function drawEdges(){
+  while(rmSvg.children.length>1) rmSvg.removeChild(rmSvg.lastChild);
+  rmEdges.forEach(edge=>{
+    const a=rmNodes.find(n=>n.id===edge.from), b=rmNodes.find(n=>n.id===edge.to);
+    if(!a||!b) return;
+    const ax=a.x+a.el.offsetWidth/2, ay=a.y+a.el.offsetHeight/2;
+    const bx=b.x+b.el.offsetWidth/2, by=b.y+b.el.offsetHeight/2;
+    const line=document.createElementNS('http://www.w3.org/2000/svg','line');
+    line.setAttribute('x1',ax); line.setAttribute('y1',ay);
+    line.setAttribute('x2',bx); line.setAttribute('y2',by);
+    line.setAttribute('stroke','#2c3560'); line.setAttribute('stroke-width','2');
+    line.setAttribute('marker-end','url(#arrowhead)');
+    rmSvg.appendChild(line);
+  });
+}
+
+rmCanvas.addEventListener('dblclick',(e)=>{
+  if(e.target!==rmCanvas) return;
+  const rect=rmCanvas.getBoundingClientRect();
+  const label=prompt('Node text:','New step');
+  if(label===null) return;
+  rmAddNode(e.clientX-rect.left-60, e.clientY-rect.top-20, label,false);
+});
+document.getElementById('rmAddNode').addEventListener('click',()=>{
+  const label=prompt('Node text:','New step');
+  if(label===null) return;
+  rmAddNode(40+Math.random()*200,40+Math.random()*200,label,false);
+});
+document.getElementById('rmAddMilestone').addEventListener('click',()=>{
+  const label=prompt('Milestone text:','Milestone');
+  if(label===null) return;
+  rmAddNode(40+Math.random()*200,40+Math.random()*200,label,true);
+});
+document.getElementById('rmConnectMode').addEventListener('click',(e)=>{
+  connectMode=!connectMode;
+  e.target.textContent='🔗 Connect Nodes: '+(connectMode?'On':'Off');
+  e.target.classList.toggle('active-state',connectMode);
+  if(!connectMode&&connectFirst){ connectFirst.el.classList.remove('selected'); connectFirst=null; }
+});
+document.getElementById('rmClear').addEventListener('click',()=>{
+  if(!confirm('Clear the whole roadmap board?')) return;
+  rmNodes.forEach(n=>n.el.remove());
+  rmNodes=[]; rmEdges=[];
+  drawEdges();
+});
+
+/* seed roadmap with a small example */
+rmAddNode(40,40,'Pilot data collection',false);
+rmAddNode(260,40,'Analysis pipeline',false);
+rmAddNode(480,40,'Preregistration',true);
+rmEdges.push({from:'n1',to:'n2'},{from:'n2',to:'n3'});
+drawEdges();
+
+/* ---------------- SAVE / LOAD PROJECT ---------------- */
+function gatherState(){
+  // Preserve the exact live DOM, including <mark> highlight elements.
+  // Do not call refreshWordBankLinks here: it rewrites the editor DOM during
+  // saving and can remove the user's current selection/caret.
+  syncCurrentPage();
+  return {
+    fieldnotesProject: true,
+    version: 2,
+    savedAt: new Date().toISOString(),
+    notesHTML: notesArea.innerHTML,
+    notesPages: notesPages.slice(),
+    notesCurrentPage: currentPageIndex,
+    wordBank: wordBank.map(w=>({term:w.term,definition:w.definition})),
+    plots: [...document.querySelectorAll('.plot-card')].map(gatherPlotConfig),
+    roadmap: {
+      nodes: rmNodes.map(n=>({id:n.id,x:n.x,y:n.y,label:n.label,milestone:n.milestone})),
+      edges: rmEdges.slice()
+    }
+  };
+}
+
+function restoreState(state){
+  // Word bank (set first so notes below auto-link against the restored terms)
+  wordBank = (state.wordBank||[]).map(w=>({id:'w'+(++wbCounter),term:w.term,definition:w.definition}));
+  renderWordBank();
+
+  // Notes (paginated). Fall back to the old single-page format for older project files.
+  notesPages = (state.notesPages && state.notesPages.length) ? state.notesPages.slice() : [state.notesHTML || ''];
+  currentPageIndex = Math.min(state.notesCurrentPage||0, notesPages.length-1);
+  pageHistories = notesPages.map(html=>createHistory(html));
+  isFlipping=false;
+  pageLeaf.classList.remove('flip-out-next','flip-out-prev','flip-in-next','flip-in-prev');
+  loadPageIntoDom(currentPageIndex);
+  updatePageControls();
+
+  // Plots
+  Object.keys(chartRegistry).forEach(k=>{ chartRegistry[k].destroy(); delete chartRegistry[k]; });
+  plotsContainer.innerHTML='';
+  plotCounter=0;
+  (state.plots||[]).forEach(cfg=>makePlotCard(null,cfg));
+
+  // Roadmap
+  rmNodes.forEach(n=>n.el.remove());
+  rmNodes=[]; rmEdges=[]; rmNodeSeq=0;
+  const rm=state.roadmap||{nodes:[],edges:[]};
+  rm.nodes.forEach(n=>rmAddNode(n.x,n.y,n.label,n.milestone,n.id));
+  rmEdges = (rm.edges||[]).slice();
+  drawEdges();
+}
+
+/* ---------------- SAVE / LOAD PROJECT (in-place where possible) ----------------
+   When the File System Access API is available (Chrome/Edge/most Chromium
+   browsers), opening a project grabs a real FileSystemFileHandle. From then on,
+   Save Project writes straight back into that same file instead of downloading
+   a new copy each time. Safari/Firefox don't support the API, so they keep the
+   old "download a fresh copy" behavior. */
+let projectFileHandle=null;
+const saveProjectBtnEl=document.getElementById('saveProjectBtn');
+
+function updateSaveButtonLabel(){
+  saveProjectBtnEl.textContent = projectFileHandle ? '💾 Save' : '💾 Save Project';
+}
+
+async function verifyWritePermission(handle){
+  const opts={mode:'readwrite'};
+  if((await handle.queryPermission(opts))==='granted') return true;
+  if((await handle.requestPermission(opts))==='granted') return true;
+  return false;
+}
+
+async function downloadProjectFallback(state){
+  const blob=new Blob([JSON.stringify(state,null,2)],{type:'application/json'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');
+  a.href=url; a.download='fieldnotes-project.json';
+  document.body.appendChild(a); a.click(); a.remove();
+  URL.revokeObjectURL(url);
+  toast('Project downloaded — keep this file to continue editing later');
+}
+
+async function saveProject(){
+  const state=gatherState();
+
+  if(projectFileHandle){
+    try{
+      const ok=await verifyWritePermission(projectFileHandle);
+      if(!ok) throw new Error('Permission denied');
+      const writable=await projectFileHandle.createWritable();
+      await writable.write(JSON.stringify(state,null,2));
+      await writable.close();
+      toast('Project saved');
+      return;
+    }catch(err){
+      console.error(err);
+      toast('Could not save to the file — try Load Project again, or use Save to download a copy');
+      // fall through to download so work isn't lost
+    }
+  }
+
+  if('showSaveFilePicker' in window && !projectFileHandle){
+    try{
+      const handle=await window.showSaveFilePicker({
+        suggestedName:'fieldnotes-project.json',
+        types:[{description:'Fieldnotes project',accept:{'application/json':['.json']}}]
+      });
+      const writable=await handle.createWritable();
+      await writable.write(JSON.stringify(state,null,2));
+      await writable.close();
+      projectFileHandle=handle;
+      updateSaveButtonLabel();
+      toast('Project saved — future saves will write to this file');
+      return;
+    }catch(err){
+      if(err && err.name==='AbortError') return; // user cancelled the picker
+      console.error(err);
+      // fall through to plain download
+    }
+  }
+
+  await downloadProjectFallback(state);
+}
+
+saveProjectBtnEl.addEventListener('click', saveProject);
+document.addEventListener('keydown',(e)=>{
+  const isSaveShortcut=(e.ctrlKey||e.metaKey) && !e.shiftKey && (e.key==='s'||e.key==='S');
+  if(isSaveShortcut){
+    e.preventDefault();
+    saveProject();
+  }
+});
+
+async function loadStateIntoApp(state){
+  if(!state || !state.fieldnotesProject){
+    toast('This file doesn\'t look like a Fieldnotes project');
+    return false;
+  }
+  restoreState(state);
+  toast('Project loaded');
+  return true;
+}
+
+document.getElementById('loadProjectBtn').addEventListener('click', async ()=>{
+  if('showOpenFilePicker' in window){
+    try{
+      const [handle]=await window.showOpenFilePicker({
+        types:[{description:'Fieldnotes project',accept:{'application/json':['.json']}}],
+        multiple:false
+      });
+      const file=await handle.getFile();
+      const text=await file.text();
+      const state=JSON.parse(text);
+      const ok=await loadStateIntoApp(state);
+      if(ok){
+        projectFileHandle=handle;
+        updateSaveButtonLabel();
+        toast('Project loaded — Save will write back to this file');
+      }
+      return;
+    }catch(err){
+      if(err && err.name==='AbortError') return; // user cancelled the picker
+      console.error(err);
+      toast('Could not open that file');
+      return;
+    }
+  }
+  // Fallback for browsers without the File System Access API
+  document.getElementById('loadProjectInput').click();
+});
+document.getElementById('loadProjectInput').addEventListener('change',(e)=>{
+  const file=e.target.files[0];
+  if(!file) return;
+  const reader=new FileReader();
+  reader.onload=async ()=>{
+    try{
+      const state=JSON.parse(reader.result);
+      await loadStateIntoApp(state);
+      // No handle available via <input type=file>, so Save stays as a download.
+      projectFileHandle=null;
+      updateSaveButtonLabel();
+    }catch(err){
+      console.error(err);
+      toast('Could not read that file');
+    }
+  };
+  reader.readAsText(file);
+  e.target.value='';
+});
+
+/* ---------------- EXPORT TO PDF ---------------- */
+document.getElementById('exportBtn').addEventListener('click', async ()=>{
+  const btn=document.getElementById('exportBtn');
+  btn.disabled=true; btn.textContent='Exporting…';
+
+  if(typeof html2canvas==='undefined' || !window.jspdf){
+    toast('PDF tools failed to load — check your connection and reload the page');
+    btn.disabled=false; btn.textContent='⬇ Export as PDF';
+    return;
+  }
+
+  const { jsPDF } = window.jspdf;
+  const pdf=new jsPDF('p','pt','a4');
+  const pageW=pdf.internal.pageSize.getWidth();
+  const pageH=pdf.internal.pageSize.getHeight();
+  const margin=36;
+  const usableH=pageH-margin*2;
+  let wroteAnything=false;
+  const failures=[];
+
+  async function addSection(title, node){
+    try{
+      const canvas=await html2canvas(node,{scale:1.5,backgroundColor:'#ffffff',useCORS:true,logging:false});
+      const imgData=canvas.toDataURL('image/png');
+      const imgW=pageW-margin*2;
+      const imgH=canvas.height*imgW/canvas.width;
+
+      if(wroteAnything) pdf.addPage();
+      wroteAnything=true;
+      pdf.setFont('helvetica','bold'); pdf.setFontSize(14);
+      pdf.text(title, margin, margin);
+
+      // Slice the tall image across as many pages as needed.
+      const firstPageBudget = usableH-16;
+      let shownSoFar=0;
+      pdf.addImage(imgData,'PNG',margin, margin+16, imgW, imgH);
+      shownSoFar += firstPageBudget;
+      let guard=0;
+      while(shownSoFar < imgH && guard<30){
+        pdf.addPage();
+        const position = margin - shownSoFar;
+        pdf.addImage(imgData,'PNG',margin, position, imgW, imgH);
+        shownSoFar += usableH;
+        guard++;
+      }
+    }catch(err){
+      console.error('Failed to export section:', title, err);
+      failures.push(title+': '+(err && err.message ? err.message : 'unknown error'));
+    }
+  }
+
+  // Hidden tabs have no size, so they came out blank. Show every tab while exporting.
+  const hiddenPanes=[...document.querySelectorAll('section.pane:not(.active)')];
+  hiddenPanes.forEach(p=>{ p.style.display='block'; });
+  await new Promise(r=>setTimeout(r,250));
+
+  try{
+    refreshWordBankLinks(notesArea);
+    syncCurrentPage();
+    if(notesPages.length<=1){
+      await addSection('Notes', notesArea);
+    } else {
+      // Render each notebook page off-screen so every page is exported, not just the visible one.
+      const offscreen=document.createElement('div');
+      offscreen.style.position='fixed';
+      offscreen.style.left='-9999px';
+      offscreen.style.top='0';
+      offscreen.style.width=notesArea.offsetWidth+'px';
+      offscreen.className='notesArea-export-clone';
+      document.body.appendChild(offscreen);
+      for(let i=0;i<notesPages.length;i++){
+        offscreen.innerHTML=notesPages[i];
+        await addSection('Notes — Page '+(i+1)+' of '+notesPages.length, offscreen);
+      }
+      offscreen.remove();
+    }
+
+    if(wordBank.length>0){
+      await addSection('Word Bank', wordbankList);
+    }
+
+    const plotCards=[...document.querySelectorAll('.plot-card')];
+    for(const card of plotCards){
+      const titleInput=card.querySelector('[data-role="title"]');
+      await addSection('Plot: '+(titleInput.value||'Untitled'), card);
+    }
+
+    if(rmNodes.length>0){
+      await addSection('Roadmap', rmCanvas);
+    }
+
+    if(!wroteAnything){
+      toast('Nothing could be exported: '+(failures[0]||'unknown error'));
+    } else {
+      pdf.save('fieldnotes-export.pdf');
+      toast(failures.length ? ('PDF exported, but skipped: '+failures.join('; ')) : 'PDF exported');
+    }
+  }catch(err){
+    console.error(err);
+    toast('Export failed: '+(err && err.message ? err.message : 'unknown error'));
+  }finally{
+    hiddenPanes.forEach(p=>{ p.style.display=''; });
+    btn.disabled=false; btn.textContent='⬇ Export as PDF';
+  }
+});
+</script>
+</body>
+</html>

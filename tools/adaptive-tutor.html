@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Adaptive Tutor | NeuroReedLab</title>
+  <meta name="description" content="A math tutor that watches how you work and changes the difficulty to match.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;1,9..40,300&family=DM+Serif+Display:ital@0;1&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/style.css">
+  <link rel="stylesheet" href="../css/tools.css">
+</head>
+<body>
+  <div id="navbar"></div>
+
+  <main class="tool-page">
+    <a class="tool-back" href="../tools.html">All tools</a>
+    <h1>Adaptive Tutor</h1>
+    <p class="tool-lead">A math tutor that watches how you work and changes the difficulty to match.</p>
+    <div class="tool-actions"><a class="tool-run" href="apps/adaptive-tutor/index.html" target="_blank" rel="noopener">Run Adaptive Tutor</a><span class="tool-note">Opens in a new tab</span></div>
+    <img class="tool-shot" src="images/adaptive-tutor.jpg" alt="Screenshot of Adaptive Tutor" loading="lazy">
+    <section>
+      <h2>What it is</h2>
+      <p>The tutor gives you math problems and pays attention to how you answer them. It looks at your timing, your pauses, your corrections and your mistakes. From those it makes a guess at your focus, fatigue and overload, then picks the next problem.</p>
+      <p>It is a small version of what I want to work on, which is estimating how a person is doing from noisy signals.</p>
+    </section>
+    <section>
+      <h2>How to use it</h2>
+      <ol>
+        <li>Press Start session and type your answers.</li>
+        <li>Watch the panel on the side. It updates every second and a half.</li>
+        <li>Read the line under each problem. It tells you why the level changed.</li>
+        <li>Press End session to see your summary.</li>
+      </ol>
+    </section>
+    <section>
+      <h2>Good to know</h2>
+      <ul>
+        <li>The scores are a guess. The weights were picked by hand and have not been tested against real measurements of focus or fatigue.</li>
+        <li>It uses only typing and timing. There is no EEG in it.</li>
+        <li>Your answers and timing stay in the browser tab and are gone when you close it.</li>
+      </ul><p>The <a href="https://github.com/Reed02/NeuroReedLab/tree/main/tools/apps/adaptive-tutor/src">source code</a> is on GitHub. The scoring is in <code>lib/cognitiveState.ts</code>.</p>
+    </section>
+    <p class="tool-made">I came up with this tool and built it with help from AI, mainly Claude and ChatGPT.</p>
+    <nav class="tool-next" aria-label="More tools"><a href="kitchen.html">Kitchen</a><a href="fieldnotes.html">Fieldnotes</a></nav>
+  </main>
+
+  <div id="footer"></div>
+  <script>window.SITE_BASE = "../";</script>
+  <script src="../js/nav.js"></script>
+  <script src="../js/projects.js"></script>
+</body>
+</html>

@@ -22,7 +22,8 @@
 
 (function () {
 
-  const JSON_PATH = 'data/projects.json';
+  const BASE = window.SITE_BASE || '';
+  const JSON_PATH = BASE + 'data/projects.json';
 
   /* SVG icons — add more as needed, keyed by tag name (lowercase) */
   const ICONS = {
@@ -77,7 +78,8 @@
 
   function buildDropdownLink(project) {
     const target = project.external ? 'target="_blank" rel="noopener noreferrer"' : '';
-    return `<a href="${project.url}" ${target}>${project.title}</a>`;
+    const href = project.external ? project.url : BASE + project.url;
+    return `<a href="${href}" ${target}>${project.title}</a>`;
   }
 
   function buildFeaturedCard(project) {

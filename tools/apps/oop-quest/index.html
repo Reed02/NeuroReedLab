@@ -1,0 +1,1775 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OOP Quest</title>
+<meta name="claude:search" content="A browser game that teaches object-oriented programming in Python. Players walk a hero through twelve dungeon rooms, each with a short lesson and a coding task, write real Python classes in an in-page editor and run checks to unlock the next door. Dark stone dungeon look with pixel-style lettering, a torch-lit corridor map and a dragon boss room. Similar to coding puzzle games and interactive programming tutorials.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Atkinson+Hyperlegible:wght@400;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.css">
+<style>
+:root{color-scheme:dark;--bg:#10201f;--deep:#0a1514;--stone:#1b3331;--line:#2c4a47;--ink:#e6efec;--mute:#9fb8b3;--paper:#dfe8e4;--pink:#ff4f8b;--gold:#f2c14e;--ok:#5fd38d;--bad:#ff7a6b}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Atkinson Hyperlegible",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Pixelify Sans","Atkinson Hyperlegible",sans-serif;font-weight:700;line-height:1.05;margin:0}
+button{font:inherit;cursor:pointer}
+button:focus-visible,.door:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;justify-content:space-between;padding:14px max(4vw,16px);background:var(--deep);border-bottom:2px solid var(--line)}
+header h1{font-size:clamp(26px,4vw,38px);color:var(--ink)}
+header h1 span{color:var(--pink)}
+.stats{display:flex;gap:18px;flex-wrap:wrap;font-family:"Pixelify Sans",sans-serif;font-size:18px}
+.stats b{color:var(--gold);font-weight:700}
+.xpbar{width:140px;height:12px;background:var(--stone);border:2px solid var(--line);border-radius:3px;align-self:center;overflow:hidden}
+.xpbar i{display:block;height:100%;background:var(--pink);width:0;transition:width .6s}
+</style>
+<header>
+  <h1>OOP <span>Quest</span></h1>
+  <div class="stats">
+    <div>Rank <b id="rank">Squire</b></div>
+    <div>XP <b id="xp">0</b></div>
+    <div class="xpbar" title="Progress to next rank"><i id="xpfill"></i></div>
+    <div>Rooms <b id="cleared">0/12</b></div>
+  </div>
+</header>
+
+<style>
+.map{position:relative;background:linear-gradient(#0d1b1a,#16302d 70%,#1f3a36);border-bottom:4px solid #0a1514}
+.corridor{width:max-content;min-width:100%;display:flex;gap:10px;padding:26px max(4vw,16px) 0;min-height:230px;align-items:flex-end;position:relative}
+.floor{position:absolute;left:0;right:0;bottom:0;height:46px;background:repeating-linear-gradient(90deg,#26443f 0 58px,#1f3b37 58px 60px),#26443f;border-top:3px solid #33554f}
+.room{flex:none;width:92px;position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;padding-bottom:50px}
+.door{background:none;border:0;padding:0;display:block;width:92px}
+.door svg{display:block;width:92px;height:132px}
+.door[disabled]{cursor:not-allowed}
+.room .tag{font-family:"Pixelify Sans",sans-serif;font-size:14px;color:var(--mute);margin-top:4px;text-align:center}
+.room.cur .tag{color:var(--gold)}
+.room.done .tag{color:var(--ok)}
+.torch{flex:none;width:18px;align-self:flex-start;margin-top:40px;z-index:1}
+.torch i{display:block;width:10px;height:16px;margin:0 auto;border-radius:50% 50% 40% 40%;background:radial-gradient(circle at 50% 70%,#fff4c2,#f2c14e 40%,#ff6a3d 75%,transparent 76%);animation:flick 1.4s infinite alternate}
+.torch b{display:block;width:6px;height:26px;margin:0 auto;background:#5a3b22;border-radius:2px}
+.torch::before{content:"";position:absolute;width:120px;height:120px;margin:-50px 0 0 -51px;border-radius:50%;background:radial-gradient(rgba(242,193,78,.16),transparent 70%);pointer-events:none}
+@keyframes flick{to{transform:scaleY(1.18) translateY(-2px)}}
+#hero{position:absolute;bottom:8px;width:56px;height:72px;z-index:3;transition:left .9s cubic-bezier(.5,0,.3,1);pointer-events:none}
+#hero.walk svg{animation:bob .22s infinite alternate}
+@keyframes bob{to{transform:translateY(-4px)}}
+.maphint{position:absolute;right:max(4vw,16px);top:10px;font-size:14px;color:var(--mute)}
+</style>
+<section class="map">
+  <div class="scroll" id="mapscroll">
+    <div class="corridor" id="corridor"><div class="floor"></div></div>
+  </div>
+  <div class="maphint">Pick any open door</div>
+</section>
+
+<style>
+main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:0;min-height:60vh}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}}
+.lesson{background:var(--paper);color:#122423;padding:clamp(20px,3vw,40px) max(4vw,16px)}
+.lesson .lvl{font-family:"Pixelify Sans",sans-serif;font-size:16px;color:#4b6a66}
+.lesson h2{font-size:clamp(30px,4vw,44px);margin:4px 0 6px;color:#0d1c1b}
+.lesson .concept{display:inline-block;background:#122423;color:var(--paper);font-weight:700;padding:3px 10px;border-radius:3px;font-size:15px}
+.lesson p{max-width:66ch;margin:14px 0}
+.lesson li{margin:6px 0;max-width:64ch}
+.lesson pre{background:#122423;color:#d8ece6;padding:14px 16px;border-radius:6px;font:14px/1.5 "JetBrains Mono",monospace;margin:14px 0}
+.task{margin-top:26px;background:#fff;border:3px solid #122423;border-radius:8px;padding:16px 20px;box-shadow:6px 6px 0 var(--pink)}
+.task h3{font-size:24px;color:#0d1c1b}
+.task ol{padding-left:22px;margin:10px 0 0}
+.task ul{padding-left:20px}
+.task code,.lesson p code{font:14px "JetBrains Mono",monospace;background:#e6eeeb;padding:1px 5px;border-radius:3px}
+</style>
+<main>
+  <article class="lesson" id="lesson" aria-live="polite"></article>
+
+<style>
+.forge{background:var(--deep);padding:clamp(16px,2.4vw,28px) max(3vw,16px);display:flex;flex-direction:column;gap:12px}
+.forgehead{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px}
+.forgehead h3{font-size:22px}
+#pystatus{font-size:14px;color:var(--mute)}
+#pystatus.ready{color:var(--ok)}
+.editorwrap{border:2px solid var(--line);border-radius:8px;overflow:hidden}
+.CodeMirror{height:clamp(300px,46vh,520px);font:15px/1.5 "JetBrains Mono",monospace;background:#0d1a19;color:#e6efec}
+.CodeMirror-gutters{background:#0a1514;border-right:1px solid var(--line)}
+.CodeMirror-linenumber{color:#557370}
+.CodeMirror-cursor{border-left:2px solid var(--gold)}
+.CodeMirror-selected,.CodeMirror-focused .CodeMirror-selected{background:#2c4a47!important}
+.cm-s-quest .cm-keyword{color:#ff7eb0}.cm-s-quest .cm-def{color:#7fd4ff}.cm-s-quest .cm-string{color:#b4e58a}.cm-s-quest .cm-comment{color:#6d8d88;font-style:italic}.cm-s-quest .cm-number{color:#f2c14e}.cm-s-quest .cm-builtin{color:#9fc6ff}.cm-s-quest .cm-variable-2{color:#f6d38a}.cm-s-quest .cm-meta{color:#ffb27a}.cm-s-quest .cm-operator,.cm-s-quest .cm-variable,.cm-s-quest .cm-property{color:#e6efec}
+#code{width:100%;height:340px;background:#0d1a19;color:var(--ink);font:15px/1.5 "JetBrains Mono",monospace;border:0;padding:10px}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+.btns button{min-height:44px;padding:0 16px;border-radius:6px;border:2px solid var(--line);background:var(--stone);color:var(--ink);font-weight:700}
+.btns button:hover:not([disabled]){border-color:var(--mute)}
+.btns button[disabled]{opacity:.45;cursor:not-allowed}
+#run{background:var(--pink);border-color:var(--pink);color:#1a0610;font-family:"Pixelify Sans",sans-serif;font-size:19px;padding:0 22px}
+#run:hover:not([disabled]){filter:brightness(1.1)}
+.kbd{font-size:13px;color:var(--mute);align-self:center}
+.results{border:2px solid var(--line);border-radius:8px;padding:14px 16px;background:#0d1a19;min-height:90px}
+.results h4{margin:0 0 8px;font-family:"Pixelify Sans",sans-serif;font-size:18px;font-weight:500}
+.results ul{list-style:none;margin:0;padding:0}
+.results li{padding:6px 0;border-top:1px solid #1d3532}
+.results li:first-child{border-top:0}
+.mk{display:inline-block;width:22px;font-weight:700}
+.pass .mk{color:var(--ok)}.fail .mk{color:var(--bad)}
+.why{display:block;margin:4px 0 0 22px;color:#ffd4a8;font-size:15px}
+.printed{margin-top:10px;font:13px/1.5 "JetBrains Mono",monospace;color:var(--mute);white-space:pre-wrap;border-left:3px solid var(--line);padding-left:10px}
+.empty{color:var(--mute)}
+.hints{display:flex;flex-direction:column;gap:6px}
+.hint{background:#2b2a14;border:1px solid #5a5421;color:#f6e7a6;border-radius:6px;padding:8px 12px;font-size:15px}
+.hint b{color:var(--gold)}
+.sol{background:#0d1a19;border:2px dashed var(--gold);border-radius:8px;padding:12px 14px}
+.sol pre{margin:6px 0 0;font:14px/1.5 "JetBrains Mono",monospace;color:#d8ece6}
+.sol p{margin:0;color:var(--gold);font-size:14px}
+</style>
+  <section class="forge">
+    <div class="forgehead">
+      <h3>Your spellbook</h3>
+      <span id="pystatus">Loading Python…</span>
+    </div>
+    <div class="editorwrap"><textarea id="code" spellcheck="false" aria-label="Python code editor"></textarea></div>
+    <div class="btns">
+      <button id="run" disabled>Cast (check)</button>
+      <button id="hintbtn">Hint</button>
+      <button id="solbtn">Solution</button>
+      <button id="resetbtn">Reset code</button>
+      <span class="kbd">Ctrl/⌘ + Enter to check</span>
+    </div>
+    <div class="hints" id="hints"></div>
+    <div id="solbox"></div>
+    <div class="results" id="results"><span class="empty">Write your code, then press Cast to run the checks.</span></div>
+  </section>
+</main>
+
+<style>
+.modal{position:fixed;inset:0;background:rgba(5,12,11,.78);display:none;align-items:center;justify-content:center;padding:16px;z-index:10}
+.modal.on{display:flex}
+.card{background:var(--paper);color:#122423;max-width:460px;width:100%;border-radius:10px;border:3px solid #122423;box-shadow:8px 8px 0 var(--pink);padding:24px;text-align:center}
+.card h2{font-size:34px;margin-bottom:8px}
+.card .big{font-family:"Pixelify Sans",sans-serif;font-size:44px;color:#c2185b}
+.card p{margin:10px 0}
+.card .btns{justify-content:center;margin-top:14px}
+.card .btns button{background:#122423;color:var(--paper);border-color:#122423}
+.card .btns button.pri{background:var(--pink);border-color:var(--pink);color:#1a0610}
+footer{padding:18px max(4vw,16px);color:var(--mute);font-size:14px;background:var(--deep);border-top:2px solid var(--line)}
+</style>
+<div class="modal" id="modal" role="dialog" aria-modal="true"><div class="card" id="card"></div></div>
+<footer>Your code runs in your own browser with real Python (Pyodide). Progress is kept in this browser only.</footer>
+
+<script type="application/json" id="levels-data">[{"title": "The First Blueprint", "concept": "Classes and objects", "lesson": "\nA CLASS is a blueprint. An OBJECT (also called an INSTANCE) is a thing built\nfrom that blueprint. One blueprint can build many objects.\n\n    class Dog:          # the blueprint\n        pass            # 'pass' means \"nothing here yet\"\n\n    rex = Dog()         # build an object from the blueprint\n    fido = Dog()        # build another, separate object\n\nClass names use CapitalizedWords by convention. You create an object by\n\"calling\" the class with parentheses, like a function.\n", "task": "\nYou wake up in a dungeon. To escape you need a hero!\n  1. Define a class called Hero (it can be empty).\n  2. Create an instance of it and store it in a variable called my_hero.\n", "starter": "\n# Write your code below.\n\n", "hints": ["Start with the line:  class Hero:   and put 'pass' indented on the next line.", "After the class (not indented), write:  my_hero = Hero()"], "solution": "\nclass Hero:\n    pass\n\nmy_hero = Hero()\n"}, {"title": "Breathing Life Into Objects", "concept": "__init__ and instance attributes", "lesson": "\nObjects can store data in ATTRIBUTES. The special method __init__ runs\nautomatically every time you create a new object, so it is where you set\nthe starting attributes.\n\n    class Dog:\n        def __init__(self, name, age=1):\n            self.name = name     # attribute stored on THIS dog\n            self.age = age\n\n    rex = Dog(\"Rex\", 3)\n    print(rex.name)   # Rex\n\n'self' is the object being created. Python passes it in automatically, so\nDog(\"Rex\", 3) fills in name=\"Rex\" and age=3. Parameters can have default\nvalues, like age=1 above.\n", "task": "\nGive your hero a name and some health.\n  1. Define a class Hero with an __init__ method that takes a name and a\n     health value. health should default to 100.\n  2. Store them as the attributes self.name and self.health.\n", "starter": "\nclass Hero:\n    def __init__(self, name, health=100):\n        # Store name and health on self here\n        pass\n", "hints": ["Inside __init__, write:  self.name = name", "Do the same for health:  self.health = health"], "solution": "\nclass Hero:\n    def __init__(self, name, health=100):\n        self.name = name\n        self.health = health\n"}, {"title": "Swords and Scratches", "concept": "Methods (behaviour)", "lesson": "\nMETHODS are functions that live inside a class. They describe what an\nobject can DO, and they can read and change the object's attributes\nthrough self.\n\n    class Lamp:\n        def __init__(self):\n            self.on = False\n\n        def toggle(self):\n            self.on = not self.on\n\n        def is_on(self):\n            return self.on\n\n    lamp = Lamp()\n    lamp.toggle()        # Python turns this into Lamp.toggle(lamp)\n    print(lamp.is_on())  # True\n\nEvery method takes self as its first parameter.\n", "task": "\nA goblin attacks! Your hero needs to take hits.\nStart from your Hero class (name, health=100) and add:\n  1. take_damage(self, amount): lowers health by amount. Health must never\n     go below 0.\n  2. is_alive(self): returns True if health is above 0, otherwise False.\n", "starter": "\nclass Hero:\n    def __init__(self, name, health=100):\n        self.name = name\n        self.health = health\n\n    def take_damage(self, amount):\n        pass\n\n    def is_alive(self):\n        pass\n", "hints": ["In take_damage: self.health = self.health - amount, then fix it up if it's negative.", "max(0, value) returns whichever is bigger, so self.health = max(0, self.health - amount) works.", "is_alive can be one line:  return self.health > 0"], "solution": "\nclass Hero:\n    def __init__(self, name, health=100):\n        self.name = name\n        self.health = health\n\n    def take_damage(self, amount):\n        self.health = max(0, self.health - amount)\n\n    def is_alive(self):\n        return self.health > 0\n"}, {"title": "The Goblin Census", "concept": "Class attributes vs instance attributes", "lesson": "\nAn INSTANCE attribute (self.x) belongs to one object. A CLASS attribute is\nwritten directly in the class body and is SHARED by every instance.\n\n    class Cat:\n        species = \"Felis catus\"   # class attribute: shared by all cats\n        total = 0\n\n        def __init__(self, name):\n            self.name = name      # instance attribute: one per cat\n            Cat.total += 1        # update the shared counter\n\n    Cat(\"Tom\"); Cat(\"Kit\")\n    print(Cat.total)              # 2\n\nTo change a class attribute, go through the class name (Cat.total), not\nself. Writing self.total += 1 would create a new attribute on just that\none object.\n", "task": "\nTrack how many goblins are in the dungeon.\n  1. Define a class Goblin with a class attribute species = \"goblin\" and a\n     class attribute count = 0.\n  2. __init__(self, name) stores self.name and adds 1 to Goblin.count.\n", "starter": "\nclass Goblin:\n    # class attributes go here\n\n    def __init__(self, name):\n        pass\n", "hints": ["Directly under 'class Goblin:', write  species = \"goblin\"  and  count = 0", "Inside __init__, use  Goblin.count += 1  (not self.count)."], "solution": "\nclass Goblin:\n    species = \"goblin\"\n    count = 0\n\n    def __init__(self, name):\n        self.name = name\n        Goblin.count += 1\n"}, {"title": "The Alchemist's Table", "concept": "Dunder (magic) methods", "lesson": "\nMethods with double underscores (\"dunder\" methods) let your objects work\nwith Python's built-in operations.\n\n    class Coin:\n        def __init__(self, value):\n            self.value = value\n\n        def __str__(self):            # used by print() and str()\n            return f\"{self.value}c coin\"\n\n        def __eq__(self, other):      # used by ==\n            return isinstance(other, Coin) and self.value == other.value\n\n        def __add__(self, other):     # used by +\n            return Coin(self.value + other.value)\n\n    print(Coin(5))                    # 5c coin\n    Coin(5) == Coin(5)                # True (without __eq__ it'd be False)\n\nWithout __eq__, == only checks whether two variables point to the very\nsame object.\n", "task": "\nBrew some potions. Define a class Potion with:\n  1. __init__(self, name, power) storing both.\n  2. __str__ returning exactly:  Potion of <name> (+<power>)\n     e.g. str(Potion(\"Healing\", 25)) -> \"Potion of Healing (+25)\"\n  3. __eq__: two potions are equal if name AND power match.\n  4. __add__: combining two potions returns a NEW Potion whose name is\n     \"<name1> & <name2>\" and whose power is the sum of both powers.\n", "starter": "\nclass Potion:\n    def __init__(self, name, power):\n        pass\n\n    def __str__(self):\n        pass\n\n    def __eq__(self, other):\n        pass\n\n    def __add__(self, other):\n        pass\n", "hints": ["__str__ must RETURN a string, e.g.  return f\"Potion of {self.name} (+{self.power})\"", "__eq__:  return isinstance(other, Potion) and self.name == other.name and self.power == other.power", "__add__:  return Potion(f\"{self.name} & {other.name}\", self.power + other.power)"], "solution": "\nclass Potion:\n    def __init__(self, name, power):\n        self.name = name\n        self.power = power\n\n    def __str__(self):\n        return f\"Potion of {self.name} (+{self.power})\"\n\n    def __eq__(self, other):\n        return isinstance(other, Potion) and self.name == other.name and self.power == other.power\n\n    def __add__(self, other):\n        return Potion(f\"{self.name} & {other.name}\", self.power + other.power)\n"}, {"title": "The Dwarven Vault", "concept": "Encapsulation and properties", "lesson": "\nENCAPSULATION means an object protects its own data and only lets the\noutside world change it through methods that follow the rules.\n\nBy convention, a leading underscore (self._balance) means \"internal: don't\ntouch from outside\". A @property lets people READ a value like an attribute\nwhile you keep control over WRITING it.\n\n    class Thermostat:\n        def __init__(self):\n            self._temp = 20\n\n        @property\n        def temp(self):              # t.temp works, no () needed\n            return self._temp\n\n        def set_temp(self, value):\n            if not 10 <= value <= 30:\n                raise ValueError(\"Temperature out of range\")\n            self._temp = value\n\nWith only a getter, t.temp = 99 raises an error. The data is read-only from\noutside. 'raise ValueError(\"message\")' stops the method and reports a problem.\n", "task": "\nBuild a vault that can't be cheated. Define a class Vault with:\n  1. __init__(self, gold=0) storing the gold in self._gold.\n  2. A read-only property gold that returns self._gold.\n  3. deposit(self, amount): adds gold. Raise ValueError if amount <= 0.\n  4. withdraw(self, amount): removes gold. Raise ValueError if amount <= 0\n     or if there isn't enough gold.\n", "starter": "\nclass Vault:\n    def __init__(self, gold=0):\n        pass\n\n    @property\n    def gold(self):\n        pass\n\n    def deposit(self, amount):\n        pass\n\n    def withdraw(self, amount):\n        pass\n", "hints": ["The property just needs:  return self._gold", "In deposit: first  if amount <= 0: raise ValueError(\"Deposit must be positive\")  then add.", "In withdraw, also check  if amount > self._gold: raise ValueError(\"Not enough gold\")"], "solution": "\nclass Vault:\n    def __init__(self, gold=0):\n        self._gold = gold\n\n    @property\n    def gold(self):\n        return self._gold\n\n    def deposit(self, amount):\n        if amount <= 0:\n            raise ValueError(\"Deposit must be positive\")\n        self._gold += amount\n\n    def withdraw(self, amount):\n        if amount <= 0:\n            raise ValueError(\"Withdrawal must be positive\")\n        if amount > self._gold:\n            raise ValueError(\"Not enough gold\")\n        self._gold -= amount\n"}, {"title": "The Wizard's Apprentice", "concept": "Inheritance and super()", "lesson": "\nINHERITANCE lets a new class (the child) reuse everything from an existing\nclass (the parent) and then add or change things.\n\n    class Vehicle:\n        def __init__(self, wheels):\n            self.wheels = wheels\n\n        def describe(self):\n            return f\"I have {self.wheels} wheels\"\n\n    class Bike(Vehicle):                 # Bike inherits from Vehicle\n        def __init__(self, color):\n            super().__init__(2)          # run the parent's __init__ first\n            self.color = color           # then add something new\n\n    b = Bike(\"red\")\n    b.describe()                         # \"I have 2 wheels\" (inherited!)\n    isinstance(b, Vehicle)               # True: a Bike IS A Vehicle\n\nsuper() gives you access to the parent class so you don't repeat its code.\n", "task": "\n  1. Define a class Character with __init__(self, name, health) and a method\n     describe() returning \"<name> has <health> HP\", e.g. \"Aria has 80 HP\".\n  2. Define a class Wizard that inherits from Character.\n     __init__(self, name, health, mana=30) must call super().__init__ and\n     also store self.mana.\n  3. Give Wizard a method cast(): if mana is at least 10, subtract 10 and\n     return \"Fireball!\". Otherwise return \"Not enough mana\".\n", "starter": "\nclass Character:\n    def __init__(self, name, health):\n        pass\n\n    def describe(self):\n        pass\n\n\nclass Wizard(Character):\n    def __init__(self, name, health, mana=30):\n        pass\n\n    def cast(self):\n        pass\n", "hints": ["Character.describe:  return f\"{self.name} has {self.health} HP\"", "First line of Wizard.__init__:  super().__init__(name, health)", "cast():  if self.mana >= 10:  subtract 10 and return \"Fireball!\"   else return \"Not enough mana\""], "solution": "\nclass Character:\n    def __init__(self, name, health):\n        self.name = name\n        self.health = health\n\n    def describe(self):\n        return f\"{self.name} has {self.health} HP\"\n\n\nclass Wizard(Character):\n    def __init__(self, name, health, mana=30):\n        super().__init__(name, health)\n        self.mana = mana\n\n    def cast(self):\n        if self.mana >= 10:\n            self.mana -= 10\n            return \"Fireball!\"\n        return \"Not enough mana\"\n"}, {"title": "The Menagerie", "concept": "Method overriding and polymorphism", "lesson": "\nA child class can OVERRIDE a parent's method by defining one with the same\nname. POLYMORPHISM means code can call that method on any object in the\nfamily without caring which exact class it is.\n\n    class Shape:\n        def name(self):\n            raise NotImplementedError(\"Subclasses must implement name()\")\n\n    class Square(Shape):\n        def name(self):\n            return \"square\"\n\n    class Triangle(Shape):\n        def name(self):\n            return \"triangle\"\n\n    for s in [Square(), Triangle()]:\n        print(s.name())     # each object answers in its own way\n\nThe loop never checks types with if/else. Each object knows how to answer.\n", "task": "\n  1. Define a base class Creature with a method speak() that raises\n     NotImplementedError.\n  2. Define Dog, Cat and Dragon, each inheriting from Creature, whose\n     speak() returns \"Woof\", \"Meow\" and \"ROAR\" respectively.\n  3. Write a plain function chorus(creatures) that takes a list of\n     creatures and returns a list of what each one says.\n     chorus([Dog(), Dragon()]) -> [\"Woof\", \"ROAR\"]\n     Don't use if/isinstance in chorus. Let polymorphism do the work.\n", "starter": "\nclass Creature:\n    def speak(self):\n        raise NotImplementedError\n\n\n# Dog, Cat and Dragon go here\n\n\ndef chorus(creatures):\n    pass\n", "hints": ["class Dog(Creature):  then  def speak(self): return \"Woof\"", "chorus can use a list comprehension:  return [c.speak() for c in creatures]"], "solution": "\nclass Creature:\n    def speak(self):\n        raise NotImplementedError\n\n\nclass Dog(Creature):\n    def speak(self):\n        return \"Woof\"\n\n\nclass Cat(Creature):\n    def speak(self):\n        return \"Meow\"\n\n\nclass Dragon(Creature):\n    def speak(self):\n        return \"ROAR\"\n\n\ndef chorus(creatures):\n    return [c.speak() for c in creatures]\n"}, {"title": "The Architect's Seal", "concept": "Abstract base classes", "lesson": "\nRaising NotImplementedError only fails when the method is CALLED. An\nABSTRACT BASE CLASS (ABC) is stricter: Python refuses to even create an\nobject unless every abstract method has been implemented.\n\n    from abc import ABC, abstractmethod\n\n    class Payment(ABC):\n        @abstractmethod\n        def pay(self, amount):\n            ...\n\n    class Card(Payment):\n        def pay(self, amount):\n            return f\"Paid {amount} by card\"\n\n    Card().pay(5)     # fine\n    Payment()         # TypeError: can't instantiate abstract class\n\nABCs are a contract: \"anything that calls itself a Payment MUST have pay()\".\n", "task": "\n  1. Import ABC and abstractmethod from the abc module.\n  2. Define an abstract class Shape(ABC) with an abstract method area().\n  3. Define Circle(radius) and Rectangle(width, height), both inheriting\n     from Shape, each with an area() method.\n     Use math.pi for circles (import math).\n", "starter": "\nimport math\nfrom abc import ABC, abstractmethod\n\n\nclass Shape(ABC):\n    pass\n\n\n# Circle and Rectangle go here\n", "hints": ["Inside Shape:  @abstractmethod  on one line, then  def area(self): ...  on the next.", "Circle area is  math.pi * self.radius ** 2", "Rectangle area is  self.width * self.height"], "solution": "\nimport math\nfrom abc import ABC, abstractmethod\n\n\nclass Shape(ABC):\n    @abstractmethod\n    def area(self):\n        ...\n\n\nclass Circle(Shape):\n    def __init__(self, radius):\n        self.radius = radius\n\n    def area(self):\n        return math.pi * self.radius ** 2\n\n\nclass Rectangle(Shape):\n    def __init__(self, width, height):\n        self.width = width\n        self.height = height\n\n    def area(self):\n        return self.width * self.height\n"}, {"title": "The Adventurer's Backpack", "concept": "Composition (objects containing objects)", "lesson": "\nInheritance is an \"IS A\" relationship (a Wizard IS A Character).\nCOMPOSITION is a \"HAS A\" relationship: one object holds other objects\nand works with them. It is often simpler and more flexible.\n\n    class Song:\n        def __init__(self, title, seconds):\n            self.title = title\n            self.seconds = seconds\n\n    class Playlist:\n        def __init__(self):\n            self.songs = []            # a Playlist HAS songs\n\n        def add(self, song):\n            self.songs.append(song)\n\n        def total_time(self):\n            return sum(s.seconds for s in self.songs)\n\n        def __len__(self):             # lets you call len(playlist)\n            return len(self.songs)\n", "task": "\n  1. Define Item(name, weight).\n  2. Define Inventory(max_weight) that holds a list of items in self.items.\n  3. add(item): adds the item and returns True, unless it would push the\n     total weight over max_weight. In that case don't add it, return False.\n  4. total_weight(): sum of all item weights.\n  5. __len__: number of items.\n  6. __contains__(name): lets you write  \"Rope\" in inventory  to check if\n     an item with that name is inside.\n", "starter": "\nclass Item:\n    def __init__(self, name, weight):\n        pass\n\n\nclass Inventory:\n    def __init__(self, max_weight):\n        pass\n\n    def add(self, item):\n        pass\n\n    def total_weight(self):\n        pass\n\n    def __len__(self):\n        pass\n\n    def __contains__(self, name):\n        pass\n", "hints": ["In Inventory.__init__:  self.max_weight = max_weight  and  self.items = []", "In add:  if self.total_weight() + item.weight > self.max_weight: return False", "__contains__:  return any(i.name == name for i in self.items)"], "solution": "\nclass Item:\n    def __init__(self, name, weight):\n        self.name = name\n        self.weight = weight\n\n\nclass Inventory:\n    def __init__(self, max_weight):\n        self.max_weight = max_weight\n        self.items = []\n\n    def add(self, item):\n        if self.total_weight() + item.weight > self.max_weight:\n            return False\n        self.items.append(item)\n        return True\n\n    def total_weight(self):\n        return sum(i.weight for i in self.items)\n\n    def __len__(self):\n        return len(self.items)\n\n    def __contains__(self, name):\n        return any(i.name == name for i in self.items)\n"}, {"title": "The Spellbook", "concept": "@classmethod and @staticmethod", "lesson": "\nMost methods work on an instance (self). Two other kinds exist:\n\n  @classmethod receives the CLASS (cls) instead of an instance. A common use\n  is an alternative constructor: another way to build objects.\n\n  @staticmethod receives neither. It's a plain helper function that lives\n  inside the class because it belongs there logically.\n\n    class Date:\n        def __init__(self, year, month, day):\n            self.year, self.month, self.day = year, month, day\n\n        @classmethod\n        def from_string(cls, text):          # \"2026-12-17\"\n            y, m, d = text.split(\"-\")\n            return cls(int(y), int(m), int(d))\n\n        @staticmethod\n        def is_leap(year):\n            return year % 4 == 0 and (year % 100 != 0 or year % 400 == 0)\n\n    Date.from_string(\"2026-12-17\")\n    Date.is_leap(2028)                       # True\n", "task": "\nDefine a class Spell with:\n  1. __init__(self, name, damage).\n  2. A classmethod from_string(cls, text) that builds a Spell from text like\n     \"Fireball:30\" (name, a colon, then damage as an int).\n  3. A staticmethod is_valid_damage(value) returning True if value is\n     between 0 and 100 inclusive, otherwise False.\n", "starter": "\nclass Spell:\n    def __init__(self, name, damage):\n        pass\n\n    @classmethod\n    def from_string(cls, text):\n        pass\n\n    @staticmethod\n    def is_valid_damage(value):\n        pass\n", "hints": ["text.split(\":\") turns \"Fireball:30\" into [\"Fireball\", \"30\"]", "Return  cls(name, int(damage))  so it also works for subclasses.", "is_valid_damage:  return 0 <= value <= 100"], "solution": "\nclass Spell:\n    def __init__(self, name, damage):\n        self.name = name\n        self.damage = damage\n\n    @classmethod\n    def from_string(cls, text):\n        name, damage = text.split(\":\")\n        return cls(name, int(damage))\n\n    @staticmethod\n    def is_valid_damage(value):\n        return 0 <= value <= 100\n"}, {"title": "BOSS: The Final Battle", "concept": "Everything together", "lesson": "\nTime to combine it all: inheritance, overriding, encapsulation, dunder\nmethods and composition. Nothing new here. Plan before you code:\n\n  * What do all fighters have in common? That goes in the parent class.\n  * What does each kind do differently? That's an overridden method.\n  * What holds the group together? That's composition.\n\nTip: build and test one class at a time. Press C as often as you like.\n", "task": "\n  1. Fighter(name, max_health): stores name and max_health, and starts\n     with health equal to max_health.\n       - take_damage(amount): health drops, never below 0.\n       - heal(amount): health rises, never above max_health.\n       - is_alive(): True if health > 0.\n       - act(target): raises NotImplementedError.\n       - __str__: \"<name> (<health>/<max_health>)\"  e.g. \"Aria (80/100)\"\n  2. Warrior(name, max_health, strength): a Fighter whose act(target) makes\n     the target take damage equal to strength.\n  3. Healer(name, max_health): a Fighter whose act(target) heals target by 20.\n  4. Party(): holds fighters in self.members.\n       - add(fighter)\n       - alive(): list of members that are still alive\n       - __iter__: lets you write  for f in party:  (hint: return iter(...))\n", "starter": "\nclass Fighter:\n    def __init__(self, name, max_health):\n        pass\n\n\nclass Warrior(Fighter):\n    pass\n\n\nclass Healer(Fighter):\n    pass\n\n\nclass Party:\n    pass\n", "hints": ["Fighter.__init__ sets self.name, self.max_health and self.health = max_health.", "heal:  self.health = min(self.max_health, self.health + amount)", "Warrior.__init__ calls super().__init__(name, max_health) then stores self.strength.", "Warrior.act:  target.take_damage(self.strength).   Healer.act:  target.heal(20)", "Party.__iter__:  return iter(self.members).   alive:  return [m for m in self.members if m.is_alive()]"], "solution": "\nclass Fighter:\n    def __init__(self, name, max_health):\n        self.name = name\n        self.max_health = max_health\n        self.health = max_health\n\n    def take_damage(self, amount):\n        self.health = max(0, self.health - amount)\n\n    def heal(self, amount):\n        self.health = min(self.max_health, self.health + amount)\n\n    def is_alive(self):\n        return self.health > 0\n\n    def act(self, target):\n        raise NotImplementedError\n\n    def __str__(self):\n        return f\"{self.name} ({self.health}/{self.max_health})\"\n\n\nclass Warrior(Fighter):\n    def __init__(self, name, max_health, strength):\n        super().__init__(name, max_health)\n        self.strength = strength\n\n    def act(self, target):\n        target.take_damage(self.strength)\n\n\nclass Healer(Fighter):\n    def act(self, target):\n        target.heal(20)\n\n\nclass Party:\n    def __init__(self):\n        self.members = []\n\n    def add(self, fighter):\n        self.members.append(fighter)\n\n    def alive(self):\n        return [m for m in self.members if m.is_alive()]\n\n    def __iter__(self):\n        return iter(self.members)\n"}]</script>
+<script type="text/x-python" id="engine">import contextlib, io, json, textwrap, traceback
+
+class CheckFail(Exception):
+    pass
+
+
+def need(ns, name, kind="class"):
+    """Get a name from the player's code, or fail with a friendly message."""
+    if name not in ns:
+        raise CheckFail(f"I can't find a {kind} called '{name}'. Check the spelling (Python is case-sensitive).")
+    obj = ns[name]
+    if kind == "class" and not isinstance(obj, type):
+        raise CheckFail(f"'{name}' exists but it isn't a class. Define it with:  class {name}:")
+    if kind == "function" and not callable(obj):
+        raise CheckFail(f"'{name}' exists but it isn't a function.")
+    return obj
+
+
+def expect(condition, message):
+    if not condition:
+        raise CheckFail(message)
+
+
+def has_method(cls, name):
+    expect(callable(getattr(cls, name, None)), f"{cls.__name__} needs a method called '{name}'.")
+
+
+def defined_in_class(cls, name):
+    """True if `name` is written in this class's own body (not only inherited)."""
+    return name in cls.__dict__
+
+
+# --------------------------------------------------------------------------
+# LEVELS
+# Each level: title, concept, lesson, task, starter, hints, solution, checks
+# --------------------------------------------------------------------------
+LEVELS = []
+
+
+def level(**kw):
+    def register(check_fn):
+        kw["checks"] = check_fn
+        LEVELS.append(kw)
+        return check_fn
+    return register
+
+
+# ---- Level 1 -------------------------------------------------------------
+@level(
+    title="The First Blueprint",
+    concept="Classes and objects",
+    lesson="""
+A CLASS is a blueprint. An OBJECT (also called an INSTANCE) is a thing built
+from that blueprint. One blueprint can build many objects.
+
+    class Dog:          # the blueprint
+        pass            # 'pass' means "nothing here yet"
+
+    rex = Dog()         # build an object from the blueprint
+    fido = Dog()        # build another, separate object
+
+Class names use CapitalizedWords by convention. You create an object by
+"calling" the class with parentheses, like a function.
+""",
+    task="""
+You wake up in a dungeon. To escape you need a hero!
+  1. Define a class called Hero (it can be empty).
+  2. Create an instance of it and store it in a variable called my_hero.
+""",
+    starter="""
+# Write your code below.
+
+""",
+    hints=[
+        "Start with the line:  class Hero:   and put 'pass' indented on the next line.",
+        "After the class (not indented), write:  my_hero = Hero()",
+    ],
+    solution="""
+class Hero:
+    pass
+
+my_hero = Hero()
+""",
+)
+def _l1(ns, check):
+    @check("A class named Hero exists")
+    def _():
+        need(ns, "Hero")
+
+    @check("my_hero is an instance of Hero")
+    def _():
+        Hero = need(ns, "Hero")
+        hero = need(ns, "my_hero", "variable")
+        expect(not isinstance(hero, type), "my_hero holds the class itself. Did you forget the () in Hero()?")
+        expect(isinstance(hero, Hero), "my_hero exists, but it wasn't built from the Hero class.")
+
+
+# ---- Level 2 -------------------------------------------------------------
+@level(
+    title="Breathing Life Into Objects",
+    concept="__init__ and instance attributes",
+    lesson="""
+Objects can store data in ATTRIBUTES. The special method __init__ runs
+automatically every time you create a new object, so it is where you set
+the starting attributes.
+
+    class Dog:
+        def __init__(self, name, age=1):
+            self.name = name     # attribute stored on THIS dog
+            self.age = age
+
+    rex = Dog("Rex", 3)
+    print(rex.name)   # Rex
+
+'self' is the object being created. Python passes it in automatically, so
+Dog("Rex", 3) fills in name="Rex" and age=3. Parameters can have default
+values, like age=1 above.
+""",
+    task="""
+Give your hero a name and some health.
+  1. Define a class Hero with an __init__ method that takes a name and a
+     health value. health should default to 100.
+  2. Store them as the attributes self.name and self.health.
+""",
+    starter="""
+class Hero:
+    def __init__(self, name, health=100):
+        # Store name and health on self here
+        pass
+""",
+    hints=[
+        "Inside __init__, write:  self.name = name",
+        "Do the same for health:  self.health = health",
+    ],
+    solution="""
+class Hero:
+    def __init__(self, name, health=100):
+        self.name = name
+        self.health = health
+""",
+)
+def _l2(ns, check):
+    @check("Hero('Aria', 80) stores name and health")
+    def _():
+        h = need(ns, "Hero")("Aria", 80)
+        expect(getattr(h, "name", None) == "Aria", "hero.name should be 'Aria'. Did you write self.name = name?")
+        expect(getattr(h, "health", None) == 80, "hero.health should be 80. Did you write self.health = health?")
+
+    @check("health defaults to 100")
+    def _():
+        h = need(ns, "Hero")("Bram")
+        expect(getattr(h, "health", None) == 100, "Hero('Bram') should start with health 100.")
+
+    @check("Each hero has its own data")
+    def _():
+        Hero = need(ns, "Hero")
+        a, b = Hero("A", 10), Hero("B", 20)
+        expect(a.name == "A" and b.name == "B" and a.health == 10 and b.health == 20,
+               "Two heroes are sharing data. Store values on self, not on the class.")
+
+
+# ---- Level 3 -------------------------------------------------------------
+@level(
+    title="Swords and Scratches",
+    concept="Methods (behaviour)",
+    lesson="""
+METHODS are functions that live inside a class. They describe what an
+object can DO, and they can read and change the object's attributes
+through self.
+
+    class Lamp:
+        def __init__(self):
+            self.on = False
+
+        def toggle(self):
+            self.on = not self.on
+
+        def is_on(self):
+            return self.on
+
+    lamp = Lamp()
+    lamp.toggle()        # Python turns this into Lamp.toggle(lamp)
+    print(lamp.is_on())  # True
+
+Every method takes self as its first parameter.
+""",
+    task="""
+A goblin attacks! Your hero needs to take hits.
+Start from your Hero class (name, health=100) and add:
+  1. take_damage(self, amount): lowers health by amount. Health must never
+     go below 0.
+  2. is_alive(self): returns True if health is above 0, otherwise False.
+""",
+    starter="""
+class Hero:
+    def __init__(self, name, health=100):
+        self.name = name
+        self.health = health
+
+    def take_damage(self, amount):
+        pass
+
+    def is_alive(self):
+        pass
+""",
+    hints=[
+        "In take_damage: self.health = self.health - amount, then fix it up if it's negative.",
+        "max(0, value) returns whichever is bigger, so self.health = max(0, self.health - amount) works.",
+        "is_alive can be one line:  return self.health > 0",
+    ],
+    solution="""
+class Hero:
+    def __init__(self, name, health=100):
+        self.name = name
+        self.health = health
+
+    def take_damage(self, amount):
+        self.health = max(0, self.health - amount)
+
+    def is_alive(self):
+        return self.health > 0
+""",
+)
+def _l3(ns, check):
+    @check("take_damage lowers health")
+    def _():
+        Hero = need(ns, "Hero")
+        has_method(Hero, "take_damage")
+        h = Hero("Aria")
+        h.take_damage(30)
+        expect(h.health == 70, f"After 30 damage, health should be 70 but it is {h.health!r}.")
+
+    @check("Health never drops below 0")
+    def _():
+        h = need(ns, "Hero")("Aria", 20)
+        h.take_damage(50)
+        expect(h.health == 0, f"Health was 20, took 50 damage, should be 0 but it is {h.health!r}.")
+
+    @check("is_alive reports correctly")
+    def _():
+        Hero = need(ns, "Hero")
+        has_method(Hero, "is_alive")
+        h = Hero("Aria", 10)
+        expect(h.is_alive() is True, "A hero with 10 health should be alive (return True).")
+        h.take_damage(10)
+        expect(h.is_alive() is False, "A hero with 0 health should not be alive (return False).")
+
+
+# ---- Level 4 -------------------------------------------------------------
+@level(
+    title="The Goblin Census",
+    concept="Class attributes vs instance attributes",
+    lesson="""
+An INSTANCE attribute (self.x) belongs to one object. A CLASS attribute is
+written directly in the class body and is SHARED by every instance.
+
+    class Cat:
+        species = "Felis catus"   # class attribute: shared by all cats
+        total = 0
+
+        def __init__(self, name):
+            self.name = name      # instance attribute: one per cat
+            Cat.total += 1        # update the shared counter
+
+    Cat("Tom"); Cat("Kit")
+    print(Cat.total)              # 2
+
+To change a class attribute, go through the class name (Cat.total), not
+self. Writing self.total += 1 would create a new attribute on just that
+one object.
+""",
+    task="""
+Track how many goblins are in the dungeon.
+  1. Define a class Goblin with a class attribute species = "goblin" and a
+     class attribute count = 0.
+  2. __init__(self, name) stores self.name and adds 1 to Goblin.count.
+""",
+    starter="""
+class Goblin:
+    # class attributes go here
+
+    def __init__(self, name):
+        pass
+""",
+    hints=[
+        "Directly under 'class Goblin:', write  species = \"goblin\"  and  count = 0",
+        "Inside __init__, use  Goblin.count += 1  (not self.count).",
+    ],
+    solution="""
+class Goblin:
+    species = "goblin"
+    count = 0
+
+    def __init__(self, name):
+        self.name = name
+        Goblin.count += 1
+""",
+)
+def _l4(ns, check):
+    @check("Goblin has class attributes species and count")
+    def _():
+        G = need(ns, "Goblin")
+        expect(defined_in_class(G, "species") and G.species == "goblin",
+               "Goblin.species should be the class attribute \"goblin\".")
+        expect(defined_in_class(G, "count"), "Goblin needs a class attribute 'count'.")
+
+    @check("Each new goblin increases Goblin.count by 1")
+    def _():
+        G = need(ns, "Goblin")
+        start = G.count
+        G("Snik"); G("Grub"); G("Zog")
+        expect(G.count == start + 3,
+               f"After creating 3 goblins, count should go up by 3 but it went from {start} to {G.count}. "
+               "Use Goblin.count += 1, not self.count += 1.")
+
+    @check("Each goblin keeps its own name")
+    def _():
+        G = need(ns, "Goblin")
+        a, b = G("Snik"), G("Grub")
+        expect(getattr(a, "name", None) == "Snik" and getattr(b, "name", None) == "Grub",
+               "Each goblin should store its own self.name.")
+        expect(a.species == "goblin", "Instances should be able to read the shared species attribute.")
+
+
+# ---- Level 5 -------------------------------------------------------------
+@level(
+    title="The Alchemist's Table",
+    concept="Dunder (magic) methods",
+    lesson="""
+Methods with double underscores ("dunder" methods) let your objects work
+with Python's built-in operations.
+
+    class Coin:
+        def __init__(self, value):
+            self.value = value
+
+        def __str__(self):            # used by print() and str()
+            return f"{self.value}c coin"
+
+        def __eq__(self, other):      # used by ==
+            return isinstance(other, Coin) and self.value == other.value
+
+        def __add__(self, other):     # used by +
+            return Coin(self.value + other.value)
+
+    print(Coin(5))                    # 5c coin
+    Coin(5) == Coin(5)                # True (without __eq__ it'd be False)
+
+Without __eq__, == only checks whether two variables point to the very
+same object.
+""",
+    task="""
+Brew some potions. Define a class Potion with:
+  1. __init__(self, name, power) storing both.
+  2. __str__ returning exactly:  Potion of <name> (+<power>)
+     e.g. str(Potion("Healing", 25)) -> "Potion of Healing (+25)"
+  3. __eq__: two potions are equal if name AND power match.
+  4. __add__: combining two potions returns a NEW Potion whose name is
+     "<name1> & <name2>" and whose power is the sum of both powers.
+""",
+    starter="""
+class Potion:
+    def __init__(self, name, power):
+        pass
+
+    def __str__(self):
+        pass
+
+    def __eq__(self, other):
+        pass
+
+    def __add__(self, other):
+        pass
+""",
+    hints=[
+        "__str__ must RETURN a string, e.g.  return f\"Potion of {self.name} (+{self.power})\"",
+        "__eq__:  return isinstance(other, Potion) and self.name == other.name and self.power == other.power",
+        "__add__:  return Potion(f\"{self.name} & {other.name}\", self.power + other.power)",
+    ],
+    solution="""
+class Potion:
+    def __init__(self, name, power):
+        self.name = name
+        self.power = power
+
+    def __str__(self):
+        return f"Potion of {self.name} (+{self.power})"
+
+    def __eq__(self, other):
+        return isinstance(other, Potion) and self.name == other.name and self.power == other.power
+
+    def __add__(self, other):
+        return Potion(f"{self.name} & {other.name}", self.power + other.power)
+""",
+)
+def _l5(ns, check):
+    @check("str() gives 'Potion of Healing (+25)'")
+    def _():
+        P = need(ns, "Potion")
+        s = str(P("Healing", 25))
+        expect(s == "Potion of Healing (+25)", f"Expected 'Potion of Healing (+25)' but got {s!r}.")
+
+    @check("== compares name and power")
+    def _():
+        P = need(ns, "Potion")
+        expect(P("Mana", 10) == P("Mana", 10), "Two Potion('Mana', 10) objects should be equal.")
+        expect(not (P("Mana", 10) == P("Mana", 99)), "Potions with different power should NOT be equal.")
+        expect(not (P("Mana", 10) == P("Fire", 10)), "Potions with different names should NOT be equal.")
+        expect(not (P("Mana", 10) == "Mana"), "A Potion compared with a string should not be equal.")
+
+    @check("+ creates a new combined potion")
+    def _():
+        P = need(ns, "Potion")
+        a, b = P("Fire", 10), P("Ice", 5)
+        c = a + b
+        expect(isinstance(c, P), "a + b should return a Potion object.")
+        expect(c.name == "Fire & Ice" and c.power == 15,
+               f"Expected name 'Fire & Ice' and power 15, got {getattr(c, 'name', None)!r} and {getattr(c, 'power', None)!r}.")
+        expect(a.power == 10 and b.power == 5, "Adding should not change the original potions.")
+
+
+# ---- Level 6 -------------------------------------------------------------
+@level(
+    title="The Dwarven Vault",
+    concept="Encapsulation and properties",
+    lesson="""
+ENCAPSULATION means an object protects its own data and only lets the
+outside world change it through methods that follow the rules.
+
+By convention, a leading underscore (self._balance) means "internal: don't
+touch from outside". A @property lets people READ a value like an attribute
+while you keep control over WRITING it.
+
+    class Thermostat:
+        def __init__(self):
+            self._temp = 20
+
+        @property
+        def temp(self):              # t.temp works, no () needed
+            return self._temp
+
+        def set_temp(self, value):
+            if not 10 <= value <= 30:
+                raise ValueError("Temperature out of range")
+            self._temp = value
+
+With only a getter, t.temp = 99 raises an error. The data is read-only from
+outside. 'raise ValueError("message")' stops the method and reports a problem.
+""",
+    task="""
+Build a vault that can't be cheated. Define a class Vault with:
+  1. __init__(self, gold=0) storing the gold in self._gold.
+  2. A read-only property gold that returns self._gold.
+  3. deposit(self, amount): adds gold. Raise ValueError if amount <= 0.
+  4. withdraw(self, amount): removes gold. Raise ValueError if amount <= 0
+     or if there isn't enough gold.
+""",
+    starter="""
+class Vault:
+    def __init__(self, gold=0):
+        pass
+
+    @property
+    def gold(self):
+        pass
+
+    def deposit(self, amount):
+        pass
+
+    def withdraw(self, amount):
+        pass
+""",
+    hints=[
+        "The property just needs:  return self._gold",
+        "In deposit: first  if amount <= 0: raise ValueError(\"Deposit must be positive\")  then add.",
+        "In withdraw, also check  if amount > self._gold: raise ValueError(\"Not enough gold\")",
+    ],
+    solution="""
+class Vault:
+    def __init__(self, gold=0):
+        self._gold = gold
+
+    @property
+    def gold(self):
+        return self._gold
+
+    def deposit(self, amount):
+        if amount <= 0:
+            raise ValueError("Deposit must be positive")
+        self._gold += amount
+
+    def withdraw(self, amount):
+        if amount <= 0:
+            raise ValueError("Withdrawal must be positive")
+        if amount > self._gold:
+            raise ValueError("Not enough gold")
+        self._gold -= amount
+""",
+)
+def _l6(ns, check):
+    def raises(fn, *args):
+        try:
+            fn(*args)
+        except ValueError:
+            return True
+        return False
+
+    @check("gold is a read-only property backed by _gold")
+    def _():
+        V = need(ns, "Vault")
+        expect(isinstance(V.__dict__.get("gold"), property), "gold should be defined with @property.")
+        v = V(50)
+        expect(getattr(v, "_gold", None) == 50, "Vault(50) should store 50 in self._gold.")
+        expect(v.gold == 50, f"v.gold should be 50, got {v.gold!r}.")
+        try:
+            v.gold = 1_000_000
+            ok = False
+        except AttributeError:
+            ok = True
+        expect(ok, "Setting v.gold = 1000000 should fail. Don't write a setter for this property.")
+
+    @check("deposit adds gold and rejects bad amounts")
+    def _():
+        v = need(ns, "Vault")()
+        v.deposit(30)
+        expect(v.gold == 30, f"After depositing 30 into an empty vault, gold should be 30, got {v.gold!r}.")
+        expect(raises(v.deposit, 0), "deposit(0) should raise ValueError.")
+        expect(raises(v.deposit, -5), "deposit(-5) should raise ValueError.")
+        expect(v.gold == 30, "A rejected deposit should not change the gold.")
+
+    @check("withdraw removes gold and refuses overdrafts")
+    def _():
+        v = need(ns, "Vault")(100)
+        v.withdraw(40)
+        expect(v.gold == 60, f"100 - 40 should leave 60, got {v.gold!r}.")
+        expect(raises(v.withdraw, 61), "Withdrawing more than you have should raise ValueError.")
+        expect(raises(v.withdraw, -1), "withdraw(-1) should raise ValueError.")
+        expect(v.gold == 60, "A rejected withdrawal should not change the gold.")
+
+
+# ---- Level 7 -------------------------------------------------------------
+@level(
+    title="The Wizard's Apprentice",
+    concept="Inheritance and super()",
+    lesson="""
+INHERITANCE lets a new class (the child) reuse everything from an existing
+class (the parent) and then add or change things.
+
+    class Vehicle:
+        def __init__(self, wheels):
+            self.wheels = wheels
+
+        def describe(self):
+            return f"I have {self.wheels} wheels"
+
+    class Bike(Vehicle):                 # Bike inherits from Vehicle
+        def __init__(self, color):
+            super().__init__(2)          # run the parent's __init__ first
+            self.color = color           # then add something new
+
+    b = Bike("red")
+    b.describe()                         # "I have 2 wheels" (inherited!)
+    isinstance(b, Vehicle)               # True: a Bike IS A Vehicle
+
+super() gives you access to the parent class so you don't repeat its code.
+""",
+    task="""
+  1. Define a class Character with __init__(self, name, health) and a method
+     describe() returning "<name> has <health> HP", e.g. "Aria has 80 HP".
+  2. Define a class Wizard that inherits from Character.
+     __init__(self, name, health, mana=30) must call super().__init__ and
+     also store self.mana.
+  3. Give Wizard a method cast(): if mana is at least 10, subtract 10 and
+     return "Fireball!". Otherwise return "Not enough mana".
+""",
+    starter="""
+class Character:
+    def __init__(self, name, health):
+        pass
+
+    def describe(self):
+        pass
+
+
+class Wizard(Character):
+    def __init__(self, name, health, mana=30):
+        pass
+
+    def cast(self):
+        pass
+""",
+    hints=[
+        "Character.describe:  return f\"{self.name} has {self.health} HP\"",
+        "First line of Wizard.__init__:  super().__init__(name, health)",
+        "cast():  if self.mana >= 10:  subtract 10 and return \"Fireball!\"   else return \"Not enough mana\"",
+    ],
+    solution="""
+class Character:
+    def __init__(self, name, health):
+        self.name = name
+        self.health = health
+
+    def describe(self):
+        return f"{self.name} has {self.health} HP"
+
+
+class Wizard(Character):
+    def __init__(self, name, health, mana=30):
+        super().__init__(name, health)
+        self.mana = mana
+
+    def cast(self):
+        if self.mana >= 10:
+            self.mana -= 10
+            return "Fireball!"
+        return "Not enough mana"
+""",
+)
+def _l7(ns, check):
+    @check("Character.describe works")
+    def _():
+        c = need(ns, "Character")("Aria", 80)
+        d = c.describe()
+        expect(d == "Aria has 80 HP", f"Expected 'Aria has 80 HP', got {d!r}.")
+
+    @check("Wizard inherits from Character")
+    def _():
+        C, W = need(ns, "Character"), need(ns, "Wizard")
+        expect(issubclass(W, C), "Write  class Wizard(Character):  so Wizard inherits.")
+        expect(not defined_in_class(W, "describe"), "Wizard shouldn't redefine describe(). Let it inherit it.")
+
+    @check("Wizard uses super().__init__ and stores mana")
+    def _():
+        W = need(ns, "Wizard")
+        expect("super" in getattr(W.__init__, "__code__", type("x", (), {"co_names": ()})).co_names,
+               "Wizard.__init__ should call super().__init__(name, health).")
+        w = W("Merla", 60)
+        expect(getattr(w, "name", None) == "Merla" and getattr(w, "health", None) == 60,
+               "A Wizard should have name and health set by the parent's __init__.")
+        expect(getattr(w, "mana", None) == 30, "mana should default to 30.")
+        expect(w.describe() == "Merla has 60 HP", "The inherited describe() should work on a Wizard.")
+
+    @check("cast() spends mana and runs out")
+    def _():
+        w = need(ns, "Wizard")("Merla", 60, mana=25)
+        r1, r2, r3 = w.cast(), w.cast(), w.cast()
+        expect(r1 == "Fireball!" and r2 == "Fireball!", f"With 25 mana, the first two casts should return 'Fireball!' (got {r1!r}, {r2!r}).")
+        expect(w.mana == 5, f"After two casts from 25 mana, mana should be 5, got {w.mana!r}.")
+        expect(r3 == "Not enough mana", f"With 5 mana, cast() should return 'Not enough mana', got {r3!r}.")
+
+
+# ---- Level 8 -------------------------------------------------------------
+@level(
+    title="The Menagerie",
+    concept="Method overriding and polymorphism",
+    lesson="""
+A child class can OVERRIDE a parent's method by defining one with the same
+name. POLYMORPHISM means code can call that method on any object in the
+family without caring which exact class it is.
+
+    class Shape:
+        def name(self):
+            raise NotImplementedError("Subclasses must implement name()")
+
+    class Square(Shape):
+        def name(self):
+            return "square"
+
+    class Triangle(Shape):
+        def name(self):
+            return "triangle"
+
+    for s in [Square(), Triangle()]:
+        print(s.name())     # each object answers in its own way
+
+The loop never checks types with if/else. Each object knows how to answer.
+""",
+    task="""
+  1. Define a base class Creature with a method speak() that raises
+     NotImplementedError.
+  2. Define Dog, Cat and Dragon, each inheriting from Creature, whose
+     speak() returns "Woof", "Meow" and "ROAR" respectively.
+  3. Write a plain function chorus(creatures) that takes a list of
+     creatures and returns a list of what each one says.
+     chorus([Dog(), Dragon()]) -> ["Woof", "ROAR"]
+     Don't use if/isinstance in chorus. Let polymorphism do the work.
+""",
+    starter="""
+class Creature:
+    def speak(self):
+        raise NotImplementedError
+
+
+# Dog, Cat and Dragon go here
+
+
+def chorus(creatures):
+    pass
+""",
+    hints=[
+        "class Dog(Creature):  then  def speak(self): return \"Woof\"",
+        "chorus can use a list comprehension:  return [c.speak() for c in creatures]",
+    ],
+    solution="""
+class Creature:
+    def speak(self):
+        raise NotImplementedError
+
+
+class Dog(Creature):
+    def speak(self):
+        return "Woof"
+
+
+class Cat(Creature):
+    def speak(self):
+        return "Meow"
+
+
+class Dragon(Creature):
+    def speak(self):
+        return "ROAR"
+
+
+def chorus(creatures):
+    return [c.speak() for c in creatures]
+""",
+)
+def _l8(ns, check):
+    @check("Creature.speak raises NotImplementedError")
+    def _():
+        C = need(ns, "Creature")
+        try:
+            C().speak()
+            ok = False
+        except NotImplementedError:
+            ok = True
+        expect(ok, "Creature().speak() should raise NotImplementedError.")
+
+    @check("Dog, Cat and Dragon override speak()")
+    def _():
+        C = need(ns, "Creature")
+        for name, sound in [("Dog", "Woof"), ("Cat", "Meow"), ("Dragon", "ROAR")]:
+            cls = need(ns, name)
+            expect(issubclass(cls, C), f"{name} should inherit from Creature.")
+            got = cls().speak()
+            expect(got == sound, f"{name}().speak() should return {sound!r}, got {got!r}.")
+
+    @check("chorus() works on any mix of creatures")
+    def _():
+        chorus = need(ns, "chorus", "function")
+        D, Ca, Dr = need(ns, "Dog"), need(ns, "Cat"), need(ns, "Dragon")
+        got = chorus([D(), Dr(), Ca(), D()])
+        expect(got == ["Woof", "ROAR", "Meow", "Woof"], f"Expected ['Woof', 'ROAR', 'Meow', 'Woof'], got {got!r}.")
+        expect(chorus([]) == [], "chorus([]) should return an empty list.")
+
+    @check("chorus() works with a brand-new creature it has never seen")
+    def _():
+        C, chorus = need(ns, "Creature"), need(ns, "chorus", "function")
+        Owl = type("Owl", (C,), {"speak": lambda self: "Hoot"})
+        got = chorus([Owl()])
+        expect(got == ["Hoot"], "chorus should just call .speak() on each creature, so it works for new classes too.")
+
+
+# ---- Level 9 -------------------------------------------------------------
+@level(
+    title="The Architect's Seal",
+    concept="Abstract base classes",
+    lesson="""
+Raising NotImplementedError only fails when the method is CALLED. An
+ABSTRACT BASE CLASS (ABC) is stricter: Python refuses to even create an
+object unless every abstract method has been implemented.
+
+    from abc import ABC, abstractmethod
+
+    class Payment(ABC):
+        @abstractmethod
+        def pay(self, amount):
+            ...
+
+    class Card(Payment):
+        def pay(self, amount):
+            return f"Paid {amount} by card"
+
+    Card().pay(5)     # fine
+    Payment()         # TypeError: can't instantiate abstract class
+
+ABCs are a contract: "anything that calls itself a Payment MUST have pay()".
+""",
+    task="""
+  1. Import ABC and abstractmethod from the abc module.
+  2. Define an abstract class Shape(ABC) with an abstract method area().
+  3. Define Circle(radius) and Rectangle(width, height), both inheriting
+     from Shape, each with an area() method.
+     Use math.pi for circles (import math).
+""",
+    starter="""
+import math
+from abc import ABC, abstractmethod
+
+
+class Shape(ABC):
+    pass
+
+
+# Circle and Rectangle go here
+""",
+    hints=[
+        "Inside Shape:  @abstractmethod  on one line, then  def area(self): ...  on the next.",
+        "Circle area is  math.pi * self.radius ** 2",
+        "Rectangle area is  self.width * self.height",
+    ],
+    solution="""
+import math
+from abc import ABC, abstractmethod
+
+
+class Shape(ABC):
+    @abstractmethod
+    def area(self):
+        ...
+
+
+class Circle(Shape):
+    def __init__(self, radius):
+        self.radius = radius
+
+    def area(self):
+        return math.pi * self.radius ** 2
+
+
+class Rectangle(Shape):
+    def __init__(self, width, height):
+        self.width = width
+        self.height = height
+
+    def area(self):
+        return self.width * self.height
+""",
+)
+def _l9(ns, check):
+    @check("Shape is abstract and can't be created")
+    def _():
+        S = need(ns, "Shape")
+        expect("area" in getattr(S, "__abstractmethods__", ()),
+               "Shape should inherit from ABC and mark area() with @abstractmethod.")
+        try:
+            S()
+            ok = False
+        except TypeError:
+            ok = True
+        expect(ok, "Shape() should raise TypeError because it is abstract.")
+
+    @check("Circle computes its area")
+    def _():
+        import math
+        S, C = need(ns, "Shape"), need(ns, "Circle")
+        expect(issubclass(C, S), "Circle should inherit from Shape.")
+        a = C(2).area()
+        expect(abs(a - math.pi * 4) < 1e-9, f"Circle(2).area() should be about 12.566, got {a!r}.")
+
+    @check("Rectangle computes its area")
+    def _():
+        S, R = need(ns, "Shape"), need(ns, "Rectangle")
+        expect(issubclass(R, S), "Rectangle should inherit from Shape.")
+        a = R(3, 4).area()
+        expect(a == 12, f"Rectangle(3, 4).area() should be 12, got {a!r}.")
+
+    @check("A subclass that forgets area() is rejected")
+    def _():
+        S = need(ns, "Shape")
+        Lazy = type("Lazy", (S,), {})
+        try:
+            Lazy()
+            ok = False
+        except TypeError:
+            ok = True
+        expect(ok, "A Shape subclass without area() should be impossible to create.")
+
+
+# ---- Level 10 ------------------------------------------------------------
+@level(
+    title="The Adventurer's Backpack",
+    concept="Composition (objects containing objects)",
+    lesson="""
+Inheritance is an "IS A" relationship (a Wizard IS A Character).
+COMPOSITION is a "HAS A" relationship: one object holds other objects
+and works with them. It is often simpler and more flexible.
+
+    class Song:
+        def __init__(self, title, seconds):
+            self.title = title
+            self.seconds = seconds
+
+    class Playlist:
+        def __init__(self):
+            self.songs = []            # a Playlist HAS songs
+
+        def add(self, song):
+            self.songs.append(song)
+
+        def total_time(self):
+            return sum(s.seconds for s in self.songs)
+
+        def __len__(self):             # lets you call len(playlist)
+            return len(self.songs)
+""",
+    task="""
+  1. Define Item(name, weight).
+  2. Define Inventory(max_weight) that holds a list of items in self.items.
+  3. add(item): adds the item and returns True, unless it would push the
+     total weight over max_weight. In that case don't add it, return False.
+  4. total_weight(): sum of all item weights.
+  5. __len__: number of items.
+  6. __contains__(name): lets you write  "Rope" in inventory  to check if
+     an item with that name is inside.
+""",
+    starter="""
+class Item:
+    def __init__(self, name, weight):
+        pass
+
+
+class Inventory:
+    def __init__(self, max_weight):
+        pass
+
+    def add(self, item):
+        pass
+
+    def total_weight(self):
+        pass
+
+    def __len__(self):
+        pass
+
+    def __contains__(self, name):
+        pass
+""",
+    hints=[
+        "In Inventory.__init__:  self.max_weight = max_weight  and  self.items = []",
+        "In add:  if self.total_weight() + item.weight > self.max_weight: return False",
+        "__contains__:  return any(i.name == name for i in self.items)",
+    ],
+    solution="""
+class Item:
+    def __init__(self, name, weight):
+        self.name = name
+        self.weight = weight
+
+
+class Inventory:
+    def __init__(self, max_weight):
+        self.max_weight = max_weight
+        self.items = []
+
+    def add(self, item):
+        if self.total_weight() + item.weight > self.max_weight:
+            return False
+        self.items.append(item)
+        return True
+
+    def total_weight(self):
+        return sum(i.weight for i in self.items)
+
+    def __len__(self):
+        return len(self.items)
+
+    def __contains__(self, name):
+        return any(i.name == name for i in self.items)
+""",
+)
+def _l10(ns, check):
+    @check("Items can be added and weighed")
+    def _():
+        I, Inv = need(ns, "Item"), need(ns, "Inventory")
+        bag = Inv(10)
+        expect(bag.add(I("Rope", 3)) is True, "Adding a 3kg item to an empty 10kg bag should return True.")
+        expect(bag.add(I("Torch", 2)) is True, "Adding a 2kg item next should return True.")
+        expect(bag.total_weight() == 5, f"total_weight() should be 5, got {bag.total_weight()!r}.")
+
+    @check("The weight limit is enforced")
+    def _():
+        I, Inv = need(ns, "Item"), need(ns, "Inventory")
+        bag = Inv(10)
+        bag.add(I("Anvil", 8))
+        expect(bag.add(I("Shield", 3)) is False, "8kg + 3kg > 10kg, so add() should return False.")
+        expect(bag.total_weight() == 8, "The rejected item should not be in the bag.")
+        expect(bag.add(I("Gem", 2)) is True, "8kg + 2kg is exactly 10kg, which should be allowed.")
+
+    @check("len() and 'in' work on the inventory")
+    def _():
+        I, Inv = need(ns, "Item"), need(ns, "Inventory")
+        bag = Inv(50)
+        expect(len(bag) == 0, "An empty inventory should have len 0.")
+        bag.add(I("Rope", 1)); bag.add(I("Map", 1))
+        expect(len(bag) == 2, f"len(bag) should be 2, got {len(bag)!r}.")
+        expect("Rope" in bag, "'Rope' in bag should be True.")
+        expect("Sword" not in bag, "'Sword' in bag should be False.")
+
+    @check("Each inventory has its own items")
+    def _():
+        I, Inv = need(ns, "Item"), need(ns, "Inventory")
+        a, b = Inv(10), Inv(10)
+        a.add(I("Rope", 1))
+        expect(len(b) == 0, "Two inventories are sharing a list. Create self.items = [] inside __init__.")
+
+
+# ---- Level 11 ------------------------------------------------------------
+@level(
+    title="The Spellbook",
+    concept="@classmethod and @staticmethod",
+    lesson="""
+Most methods work on an instance (self). Two other kinds exist:
+
+  @classmethod receives the CLASS (cls) instead of an instance. A common use
+  is an alternative constructor: another way to build objects.
+
+  @staticmethod receives neither. It's a plain helper function that lives
+  inside the class because it belongs there logically.
+
+    class Date:
+        def __init__(self, year, month, day):
+            self.year, self.month, self.day = year, month, day
+
+        @classmethod
+        def from_string(cls, text):          # "2026-12-17"
+            y, m, d = text.split("-")
+            return cls(int(y), int(m), int(d))
+
+        @staticmethod
+        def is_leap(year):
+            return year % 4 == 0 and (year % 100 != 0 or year % 400 == 0)
+
+    Date.from_string("2026-12-17")
+    Date.is_leap(2028)                       # True
+""",
+    task="""
+Define a class Spell with:
+  1. __init__(self, name, damage).
+  2. A classmethod from_string(cls, text) that builds a Spell from text like
+     "Fireball:30" (name, a colon, then damage as an int).
+  3. A staticmethod is_valid_damage(value) returning True if value is
+     between 0 and 100 inclusive, otherwise False.
+""",
+    starter="""
+class Spell:
+    def __init__(self, name, damage):
+        pass
+
+    @classmethod
+    def from_string(cls, text):
+        pass
+
+    @staticmethod
+    def is_valid_damage(value):
+        pass
+""",
+    hints=[
+        "text.split(\":\") turns \"Fireball:30\" into [\"Fireball\", \"30\"]",
+        "Return  cls(name, int(damage))  so it also works for subclasses.",
+        "is_valid_damage:  return 0 <= value <= 100",
+    ],
+    solution="""
+class Spell:
+    def __init__(self, name, damage):
+        self.name = name
+        self.damage = damage
+
+    @classmethod
+    def from_string(cls, text):
+        name, damage = text.split(":")
+        return cls(name, int(damage))
+
+    @staticmethod
+    def is_valid_damage(value):
+        return 0 <= value <= 100
+""",
+)
+def _l11(ns, check):
+    @check("from_string is a classmethod that builds a Spell")
+    def _():
+        S = need(ns, "Spell")
+        expect(isinstance(S.__dict__.get("from_string"), classmethod), "Decorate from_string with @classmethod.")
+        s = S.from_string("Fireball:30")
+        expect(isinstance(s, S), "from_string should return a Spell.")
+        expect(s.name == "Fireball" and s.damage == 30,
+               f"Expected name 'Fireball' and damage 30 (an int), got {getattr(s, 'name', None)!r} and {getattr(s, 'damage', None)!r}.")
+
+    @check("from_string uses cls, so subclasses work")
+    def _():
+        S = need(ns, "Spell")
+        Ice = type("IceSpell", (S,), {})
+        s = Ice.from_string("Frost:12")
+        expect(type(s) is Ice, "IceSpell.from_string(...) should return an IceSpell. Return cls(...), not Spell(...).")
+
+    @check("is_valid_damage is a staticmethod with the right limits")
+    def _():
+        S = need(ns, "Spell")
+        expect(isinstance(S.__dict__.get("is_valid_damage"), staticmethod), "Decorate is_valid_damage with @staticmethod.")
+        for v, want in [(0, True), (50, True), (100, True), (-1, False), (101, False)]:
+            got = S.is_valid_damage(v)
+            expect(got is want, f"is_valid_damage({v}) should be {want}, got {got!r}.")
+
+
+# ---- Level 12 (boss) -----------------------------------------------------
+@level(
+    title="BOSS: The Final Battle",
+    concept="Everything together",
+    lesson="""
+Time to combine it all: inheritance, overriding, encapsulation, dunder
+methods and composition. Nothing new here. Plan before you code:
+
+  * What do all fighters have in common? That goes in the parent class.
+  * What does each kind do differently? That's an overridden method.
+  * What holds the group together? That's composition.
+
+Tip: build and test one class at a time. Press C as often as you like.
+""",
+    task="""
+  1. Fighter(name, max_health): stores name and max_health, and starts
+     with health equal to max_health.
+       - take_damage(amount): health drops, never below 0.
+       - heal(amount): health rises, never above max_health.
+       - is_alive(): True if health > 0.
+       - act(target): raises NotImplementedError.
+       - __str__: "<name> (<health>/<max_health>)"  e.g. "Aria (80/100)"
+  2. Warrior(name, max_health, strength): a Fighter whose act(target) makes
+     the target take damage equal to strength.
+  3. Healer(name, max_health): a Fighter whose act(target) heals target by 20.
+  4. Party(): holds fighters in self.members.
+       - add(fighter)
+       - alive(): list of members that are still alive
+       - __iter__: lets you write  for f in party:  (hint: return iter(...))
+""",
+    starter="""
+class Fighter:
+    def __init__(self, name, max_health):
+        pass
+
+
+class Warrior(Fighter):
+    pass
+
+
+class Healer(Fighter):
+    pass
+
+
+class Party:
+    pass
+""",
+    hints=[
+        "Fighter.__init__ sets self.name, self.max_health and self.health = max_health.",
+        "heal:  self.health = min(self.max_health, self.health + amount)",
+        "Warrior.__init__ calls super().__init__(name, max_health) then stores self.strength.",
+        "Warrior.act:  target.take_damage(self.strength).   Healer.act:  target.heal(20)",
+        "Party.__iter__:  return iter(self.members).   alive:  return [m for m in self.members if m.is_alive()]",
+    ],
+    solution="""
+class Fighter:
+    def __init__(self, name, max_health):
+        self.name = name
+        self.max_health = max_health
+        self.health = max_health
+
+    def take_damage(self, amount):
+        self.health = max(0, self.health - amount)
+
+    def heal(self, amount):
+        self.health = min(self.max_health, self.health + amount)
+
+    def is_alive(self):
+        return self.health > 0
+
+    def act(self, target):
+        raise NotImplementedError
+
+    def __str__(self):
+        return f"{self.name} ({self.health}/{self.max_health})"
+
+
+class Warrior(Fighter):
+    def __init__(self, name, max_health, strength):
+        super().__init__(name, max_health)
+        self.strength = strength
+
+    def act(self, target):
+        target.take_damage(self.strength)
+
+
+class Healer(Fighter):
+    def act(self, target):
+        target.heal(20)
+
+
+class Party:
+    def __init__(self):
+        self.members = []
+
+    def add(self, fighter):
+        self.members.append(fighter)
+
+    def alive(self):
+        return [m for m in self.members if m.is_alive()]
+
+    def __iter__(self):
+        return iter(self.members)
+""",
+)
+def _l12(ns, check):
+    @check("Fighter basics: health, damage, healing, str")
+    def _():
+        F = need(ns, "Fighter")
+        f = F("Aria", 100)
+        expect(f.health == 100, "A new Fighter should start at full health.")
+        f.take_damage(30)
+        expect(f.health == 70, f"After 30 damage health should be 70, got {f.health!r}.")
+        f.heal(50)
+        expect(f.health == 100, f"Healing should stop at max_health (100), got {f.health!r}.")
+        f.take_damage(500)
+        expect(f.health == 0 and f.is_alive() is False, "Health should stop at 0 and is_alive() should be False.")
+        f.heal(20)
+        expect(str(f) == "Aria (20/100)", f"str(fighter) should be 'Aria (20/100)', got {str(f)!r}.")
+
+    @check("Fighter.act is not implemented in the base class")
+    def _():
+        F = need(ns, "Fighter")
+        try:
+            F("X", 10).act(F("Y", 10))
+            ok = False
+        except NotImplementedError:
+            ok = True
+        expect(ok, "Fighter.act should raise NotImplementedError.")
+
+    @check("Warrior hits and Healer heals")
+    def _():
+        F, W, H = need(ns, "Fighter"), need(ns, "Warrior"), need(ns, "Healer")
+        expect(issubclass(W, F) and issubclass(H, F), "Warrior and Healer should both inherit from Fighter.")
+        w = W("Brom", 120, 25)
+        expect(w.health == 120 and w.strength == 25, "Warrior should set up Fighter fields (via super) and store strength.")
+        h = H("Lia", 80)
+        target = W("Orc", 100, 10)
+        w.act(target)
+        expect(target.health == 75, f"A warrior with strength 25 should drop the target to 75, got {target.health!r}.")
+        h.act(target)
+        expect(target.health == 95, f"The healer should restore 20 health (to 95), got {target.health!r}.")
+        h.act(target)
+        expect(target.health == 100, "Healing should not go above max_health.")
+
+    @check("Party holds members, filters the living, and is iterable")
+    def _():
+        P, W, H = need(ns, "Party"), need(ns, "Warrior"), need(ns, "Healer")
+        p = P()
+        a, b, c = W("A", 50, 5), H("B", 40), W("C", 60, 7)
+        for m in (a, b, c):
+            p.add(m)
+        b.take_damage(999)
+        alive = p.alive()
+        expect(alive == [a, c], f"alive() should return the two living members, got {[str(m) for m in alive]!r}.")
+        expect([m for m in p] == [a, b, c], "Iterating over the party should give every member in order.")
+        expect(len(P().members) == 0, "Each new Party should start with its own empty members list.")
+
+
+# --------------------------------------------------------------------------
+# Engine
+
+
+def check_level(i, source):
+    ns = {"__name__": "__oop_quest__"}
+    out = io.StringIO()
+    fname = "<your code>"
+    try:
+        compiled = compile(source, fname, "exec")
+    except SyntaxError as e:
+        msg = f"Syntax error on line {e.lineno}: {e.msg}"
+        if e.text:
+            msg += f"\n    {e.text.rstrip()}"
+        return json.dumps({"passed": False, "results": [["Your code runs", False, msg]], "output": ""})
+    try:
+        with contextlib.redirect_stdout(out):
+            exec(compiled, ns)
+    except Exception as e:
+        tb = traceback.extract_tb(e.__traceback__)
+        line = next((fr.lineno for fr in reversed(tb) if fr.filename == fname), "?")
+        return json.dumps({"passed": False, "results": [["Your code runs", False, f"{type(e).__name__} on line {line}: {e}"]], "output": out.getvalue()[:4000]})
+    results = []
+
+    def check(desc):
+        def deco(fn):
+            try:
+                with contextlib.redirect_stdout(out):
+                    fn()
+                results.append([desc, True, ""])
+            except CheckFail as e:
+                results.append([desc, False, str(e)])
+            except RecursionError:
+                results.append([desc, False, "Infinite recursion. Does a method call itself by accident?"])
+            except Exception as e:
+                results.append([desc, False, f"Your code raised {type(e).__name__}: {e}"])
+            return fn
+        return deco
+
+    LEVELS[i]["checks"](ns, check)
+    return json.dumps({"passed": all(r[1] for r in results), "results": results, "output": out.getvalue()[:4000]})
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/python/python.min.js"></script>
+<script>
+{
+const PYODIDE = "https://cdn.jsdelivr.net/pyodide/v0.26.4/full/";
+const LEVELS = JSON.parse(document.getElementById("levels-data").textContent);
+const ENGINE = document.getElementById("engine").textContent;
+const RANKS = [[0,"Squire"],[300,"Apprentice"],[600,"Adept"],[900,"Knight of Objects"],[1200,"Archmage of Classes"]];
+const UNLOCK = 3, KEY = "oopquest.v1";
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+// ---------- state ----------
+let S = {cur:0, xp:0, done:[], fails:{}, hints:{}, code:{}, sol:{}};
+try { Object.assign(S, JSON.parse(localStorage.getItem(KEY) || "{}")); } catch (e) {}
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
+const rankOf = xp => RANKS.filter(r => xp >= r[0]).pop()[1];
+const unlocked = i => i === 0 || S.done.includes(i - 1) || S.done.includes(i);
+
+// ---------- sprites ----------
+const doorSVG = (i, state) => {
+  const boss = i === LEVELS.length - 1;
+  const wood = state === "locked" ? "#3a3030" : boss ? "#5b1f2e" : "#7a4a2a";
+  const wood2 = state === "locked" ? "#2c2424" : boss ? "#45172a" : "#62391f";
+  const glow = state === "done" ? "#5fd38d" : state === "cur" ? "#f2c14e" : "none";
+  const n = i + 1;
+  return `<svg viewBox="0 0 92 132" aria-hidden="true">
+    <path d="M4 132V48a42 42 0 0 1 84 0v84z" fill="#3d5c57"/>
+    <path d="M4 132V48a42 42 0 0 1 84 0v84h-6V48a36 36 0 0 0-72 0v84z" fill="#4f726c"/>
+    ${[0,1,2,3].map(k=>`<path d="M4 ${66+k*16}h8M80 ${66+k*16}h8" stroke="#2c4a47" stroke-width="2"/>`).join("")}
+    <path d="M14 132V50a32 32 0 0 1 64 0v82z" fill="${wood}"/>
+    <path d="M46 18a32 32 0 0 1 32 32v82H46z" fill="${wood2}"/>
+    <path d="M30 26v106M46 18v114M62 26v106" stroke="#00000033" stroke-width="2"/>
+    <rect x="14" y="66" width="64" height="5" fill="#2a2a2a"/><rect x="14" y="108" width="64" height="5" fill="#2a2a2a"/>
+    ${state === "locked"
+      ? `<rect x="36" y="78" width="20" height="16" rx="2" fill="#8a8a8a"/><path d="M40 78v-6a6 6 0 0 1 12 0v6" stroke="#8a8a8a" stroke-width="3" fill="none"/><circle cx="46" cy="85" r="2.4" fill="#333"/>`
+      : `<circle cx="66" cy="90" r="4" fill="#d8b24a"/><circle cx="65" cy="89" r="1.5" fill="#fff4c2"/>`}
+    ${boss ? `<path d="M32 44q14-14 28 0q-14 10-28 0z" fill="#ffcf3f"/><ellipse cx="46" cy="44" rx="2.6" ry="6" fill="#200"/>` : `<rect x="34" y="36" width="24" height="18" rx="3" fill="#1b3331" stroke="#d8b24a" stroke-width="2"/><text x="46" y="50" text-anchor="middle" font-family="Pixelify Sans, sans-serif" font-size="14" fill="#f2c14e">${n}</text>`}
+    ${glow !== "none" ? `<path d="M4 132V48a42 42 0 0 1 84 0v84" fill="none" stroke="${glow}" stroke-width="3"/>` : ""}
+  </svg>`;
+};
+const heroSVG = `<svg viewBox="0 0 56 72" width="56" height="72" aria-hidden="true">
+  <ellipse cx="28" cy="69" rx="16" ry="3" fill="#00000055"/>
+  <path d="M14 34q-6 20 2 32h24q8-12 2-32z" fill="#c2185b"/>
+  <rect x="18" y="56" width="8" height="12" rx="2" fill="#3b4a5a"/><rect x="30" y="56" width="8" height="12" rx="2" fill="#2f3c4a"/>
+  <rect x="16" y="32" width="24" height="26" rx="5" fill="#a9b8c2"/><rect x="28" y="32" width="12" height="26" rx="5" fill="#8597a3"/>
+  <rect x="16" y="46" width="24" height="4" fill="#6b4a2a"/><rect x="26" y="45" width="5" height="6" fill="#f2c14e"/>
+  <circle cx="28" cy="20" r="13" fill="#b9c7d0"/><path d="M28 7a13 13 0 0 1 13 13H28z" fill="#93a5b1"/>
+  <rect x="17" y="18" width="22" height="5" rx="2" fill="#1a2630"/><circle cx="24" cy="20.5" r="1.4" fill="#7fd4ff"/><circle cx="32" cy="20.5" r="1.4" fill="#7fd4ff"/>
+  <path d="M28 7q2-7 9-6q-4 3-5 8z" fill="#ff4f8b"/>
+  <rect x="44" y="18" width="4" height="30" rx="1" fill="#dfe8e4"/><rect x="45.5" y="18" width="2.5" height="30" fill="#b9c7d0"/>
+  <rect x="40" y="46" width="12" height="3" rx="1" fill="#f2c14e"/><rect x="44.5" y="49" width="3" height="7" fill="#6b4a2a"/>
+  <rect x="38" y="44" width="8" height="6" rx="3" fill="#a9b8c2"/>
+</svg>`;
+
+// ---------- map ----------
+function drawMap() {
+  const c = $("corridor");
+  c.innerHTML = `<div class="floor"></div>` + LEVELS.map((L, i) => {
+    const st = S.done.includes(i) ? "done" : i === S.cur ? "cur" : unlocked(i) ? "open" : "locked";
+    const torch = i % 3 === 0 ? `<div class="torch"><i></i><b></b></div>` : "";
+    return torch + `<div class="room ${st}" id="room${i}">
+      <button class="door" data-i="${i}" ${st === "locked" ? "disabled" : ""} aria-label="Level ${i + 1}: ${esc(L.title)}${st === "locked" ? " (locked)" : ""}">${doorSVG(i, st)}</button>
+      <div class="tag">${i === LEVELS.length - 1 ? "Boss" : st === "done" ? "Cleared" : st === "locked" ? "Locked" : "Room " + (i + 1)}</div>
+    </div>`;
+  }).join("") + `<div id="hero">${heroSVG}</div>`;
+  placeHero(false);
+}
+function placeHero(walk) {
+  const room = $("room" + S.cur), hero = $("hero");
+  if (!room || !hero) return;
+  if (walk) { hero.classList.add("walk"); setTimeout(() => hero.classList.remove("walk"), 900); }
+  else hero.style.transition = "none";
+  hero.style.left = (room.offsetLeft + room.offsetWidth - 30) + "px";
+  if (!walk) { void hero.offsetWidth; hero.style.transition = ""; }
+  const sc = $("mapscroll");
+  sc.scrollTo({left: Math.max(0, room.offsetLeft - sc.clientWidth / 2 + 46), behavior: walk ? "smooth" : "auto"});
+}
+$("corridor").addEventListener("click", e => {
+  const d = e.target.closest(".door");
+  if (d && !d.disabled) go(+d.dataset.i, true);
+});
+
+// ---------- lesson text ----------
+function dedent(t) {
+  const lines = t.replace(/^\n+|\s+$/g, "").split("\n");
+  const ind = Math.min(...lines.filter(l => l.trim()).map(l => l.match(/^ */)[0].length));
+  return lines.map(l => l.slice(ind));
+}
+function inline(s) { return esc(s).replace(/(\b[A-Za-z_][\w.]*\([^()]*\)|__\w+__|\bself\.\w+|@\w+)/g, "<code>$1</code>"); }
+function renderProse(text) {
+  const out = []; let para = [], code = [], list = [];
+  const flushP = () => { if (para.length) out.push(`<p>${inline(para.join(" "))}</p>`); para = []; };
+  const flushL = () => { if (list.length) out.push(`<ul>${list.map(x => `<li>${inline(x)}</li>`).join("")}</ul>`); list = []; };
+  const flushC = () => { if (code.length) { while (!code[code.length-1].trim()) code.pop(); out.push(`<pre><code>${esc(dedent(code.join("\n")).join("\n"))}</code></pre>`); } code = []; };
+  for (const l of dedent(text)) {
+    if (/^ {4}/.test(l) || (code.length && !l.trim())) { flushP(); flushL(); code.push(l); continue; }
+    flushC();
+    if (!l.trim()) { flushP(); flushL(); continue; }
+    const b = l.match(/^\s*\*\s+(.*)/);
+    if (b) { flushP(); list.push(b[1]); }
+    else if (list.length && /^\s{2,}/.test(l)) list[list.length - 1] += " " + l.trim();
+    else { flushL(); para.push(l.trim()); }
+  }
+  flushP(); flushL(); flushC();
+  return out.join("");
+}
+function renderTask(text) {
+  let intro = [], items = [];
+  for (const l of dedent(text)) {
+    const n = l.match(/^\s*\d+\.\s+(.*)/), d = l.match(/^\s*-\s+(.*)/);
+    if (n) items.push({t: n[1], subs: []});
+    else if (d && items.length) items[items.length - 1].subs.push(d[1]);
+    else if (items.length) { const it = items[items.length - 1]; if (it.subs.length) it.subs[it.subs.length - 1] += " " + l.trim(); else it.t += " " + l.trim(); }
+    else if (l.trim()) intro.push(l.trim());
+  }
+  return (intro.length ? `<p>${inline(intro.join(" "))}</p>` : "") +
+    `<ol>${items.map(it => `<li>${inline(it.t)}${it.subs.length ? `<ul>${it.subs.map(s => `<li>${inline(s)}</li>`).join("")}</ul>` : ""}</li>`).join("")}</ol>`;
+}
+
+// ---------- editor ----------
+let cm = null;
+const starter = i => dedent(LEVELS[i].starter).join("\n") + "\n";
+if (window.CodeMirror) {
+  cm = CodeMirror.fromTextArea($("code"), {mode: "python", theme: "quest", lineNumbers: true, indentUnit: 4, tabSize: 4, matchBrackets: true,
+    extraKeys: {Tab: c => c.somethingSelected() ? c.indentSelection("add") : c.replaceSelection("    "), "Shift-Tab": c => c.indentSelection("subtract"),
+      "Ctrl-Enter": () => runCheck(), "Cmd-Enter": () => runCheck()}});
+  cm.on("change", () => { S.code[S.cur] = cm.getValue(); save(); });
+} else {
+  $("code").addEventListener("input", e => { S.code[S.cur] = e.target.value; save(); });
+  $("code").addEventListener("keydown", e => {
+    if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); runCheck(); }
+    if (e.key === "Tab") { e.preventDefault(); const t = e.target, s = t.selectionStart; t.setRangeText("    ", s, t.selectionEnd, "end"); t.dispatchEvent(new Event("input")); }
+  });
+}
+const getCode = () => cm ? cm.getValue() : $("code").value;
+const setCode = v => { if (cm) { cm.setValue(v); cm.clearHistory(); } else $("code").value = v; };
+
+// ---------- level view ----------
+function go(i, walk) {
+  S.cur = i; save();
+  const L = LEVELS[i];
+  $("lesson").innerHTML = `<div class="lvl">Room ${i + 1} of ${LEVELS.length}</div>
+    <h2>${esc(L.title)}</h2><span class="concept">${esc(L.concept)}</span>
+    ${renderProse(L.lesson)}
+    <div class="task"><h3>Your task</h3>${renderTask(L.task)}</div>`;
+  setCode(S.code[i] ?? starter(i));
+  $("results").innerHTML = `<span class="empty">Write your code, then press Cast to run the checks.</span>`;
+  drawHints(); drawSol(); drawMap(); placeHero(walk); updateStats();
+}
+function updateStats() {
+  $("xp").textContent = S.xp; $("rank").textContent = rankOf(S.xp);
+  $("cleared").textContent = `${S.done.length}/${LEVELS.length}`;
+  const nxt = RANKS.find(r => r[0] > S.xp), prev = RANKS.filter(r => r[0] <= S.xp).pop()[0];
+  $("xpfill").style.width = nxt ? ((S.xp - prev) / (nxt[0] - prev) * 100) + "%" : "100%";
+  const i = S.cur, fails = S.fails[i] || 0, used = S.hints[i] || 0, n = LEVELS[i].hints.length;
+  $("hintbtn").textContent = `Hint (${Math.min(used, n)}/${n})`;
+  const solOk = fails >= UNLOCK || S.done.includes(i);
+  $("solbtn").textContent = solOk ? "Solution" : `Solution (locked: ${UNLOCK - fails} more tr${UNLOCK - fails === 1 ? "y" : "ies"})`;
+  $("solbtn").disabled = !solOk;
+}
+function drawHints() {
+  const L = LEVELS[S.cur], used = Math.min(S.hints[S.cur] || 0, L.hints.length);
+  $("hints").innerHTML = L.hints.slice(0, used).map((h, k) => `<div class="hint"><b>Hint ${k + 1}:</b> ${esc(h)}</div>`).join("");
+}
+function drawSol() {
+  $("solbox").innerHTML = S.sol[S.cur] ? `<div class="sol"><p>Solution. Try typing it out yourself rather than pasting; it sticks better.</p><pre><code>${esc(dedent(LEVELS[S.cur].solution).join("\n"))}</code></pre></div>` : "";
+}
+$("hintbtn").onclick = () => {
+  const n = LEVELS[S.cur].hints.length;
+  if ((S.hints[S.cur] || 0) < n) S.hints[S.cur] = (S.hints[S.cur] || 0) + 1;
+  save(); drawHints(); updateStats();
+};
+$("solbtn").onclick = () => {
+  if (S.sol[S.cur]) return;
+  const done = S.done.includes(S.cur);
+  modal(`<h2>Reveal the solution?</h2><p>${done ? "You've already cleared this room, so there's no XP cost." : "You'll still need to pass the checks, but this room will give the minimum XP."}</p>
+    <div class="btns"><button id="mno">Keep trying</button><button class="pri" id="myes">Show it</button></div>`);
+  $("mno").onclick = closeModal;
+  $("myes").onclick = () => { if (!done) S.hints[S.cur] = LEVELS[S.cur].hints.length + 2; S.sol[S.cur] = true; save(); drawSol(); drawHints(); updateStats(); closeModal(); };
+};
+$("resetbtn").onclick = () => {
+  modal(`<h2>Reset this room's code?</h2><p>Your code for this room will be replaced with the starter code.</p>
+    <div class="btns"><button id="mno">Cancel</button><button class="pri" id="myes">Reset</button></div>`);
+  $("mno").onclick = closeModal;
+  $("myes").onclick = () => { setCode(starter(S.cur)); S.code[S.cur] = starter(S.cur); save(); closeModal(); };
+};
+function modal(html) { $("card").innerHTML = html; $("modal").classList.add("on"); $("card").querySelector("button.pri,button")?.focus(); }
+function closeModal() { $("modal").classList.remove("on"); }
+$("modal").addEventListener("click", e => { if (e.target.id === "modal") closeModal(); });
+addEventListener("keydown", e => { if (e.key === "Escape") closeModal(); });
+
+// ---------- python worker ----------
+let worker = null, ready = false, pending = null;
+const workerSrc = `
+importScripts(${JSON.stringify(PYODIDE + "pyodide.js")});
+let py = null;
+self.onmessage = async (e) => {
+  const m = e.data;
+  try {
+    if (m.type === "init") {
+      self.postMessage({type: "status", text: "Starting Python…"});
+      py = await loadPyodide({indexURL: ${JSON.stringify(PYODIDE)}});
+      py.runPython(m.engine);
+      self.postMessage({type: "ready"});
+    } else if (m.type === "check") {
+      const res = py.globals.get("check_level")(m.level, m.source);
+      self.postMessage({type: "result", id: m.id, data: JSON.parse(res)});
+    }
+  } catch (err) {
+    self.postMessage({type: m.type === "init" ? "fatal" : "result", id: m.id, error: String(err)});
+  }
+};`;
+function startWorker() {
+  ready = false; $("run").disabled = true;
+  setStatus("Downloading Python (about 10 MB, first visit only)…", false);
+  try {
+    worker = new Worker(URL.createObjectURL(new Blob([workerSrc], {type: "text/javascript"})));
+  } catch (e) { setStatus("Your browser blocked the Python engine.", false); return; }
+  worker.onmessage = e => {
+    const m = e.data;
+    if (m.type === "status") setStatus(m.text, false);
+    else if (m.type === "ready") { ready = true; $("run").disabled = false; setStatus("Python ready", true); }
+    else if (m.type === "fatal") setStatus("Python failed to load. Check your connection and reload.", false);
+    else if (m.type === "result" && pending && pending.id === m.id) { const p = pending; pending = null; clearTimeout(p.timer); p.resolve(m); }
+  };
+  worker.onerror = () => setStatus("Python failed to load. Check your connection and reload.", false);
+  worker.postMessage({type: "init", engine: ENGINE});
+}
+function setStatus(t, ok) { $("pystatus").textContent = t; $("pystatus").className = ok ? "ready" : ""; }
+function check(level, source) {
+  return new Promise(resolve => {
+    const id = Math.random().toString(36).slice(2);
+    const timer = setTimeout(() => {
+      pending = null; worker.terminate(); startWorker();
+      resolve({timeout: true});
+    }, 8000);
+    pending = {id, resolve, timer};
+    worker.postMessage({type: "check", id, level, source});
+  });
+}
+
+let running = false;
+async function runCheck() {
+  if (!ready || running) return;
+  running = true; $("run").disabled = true; $("run").textContent = "Casting…";
+  const i = S.cur, m = await check(i, getCode());
+  running = false; $("run").textContent = "Cast (check)"; if (ready) $("run").disabled = false;
+  if (m.timeout) { showResults([{d: "Your code finishes running", ok: false, msg: "It ran for 8 seconds without finishing. Look for an infinite loop (a while loop that never ends, or a method that calls itself). Python is restarting; this takes a few seconds."}], ""); return; }
+  if (m.error) { showResults([{d: "Checker", ok: false, msg: m.error}], ""); return; }
+  const {passed, results, output} = m.data;
+  showResults(results.map(r => ({d: r[0], ok: r[1], msg: r[2]})), output);
+  if (passed) {
+    if (!S.done.includes(i)) {
+      const used = S.hints[i] || 0, fails = S.fails[i] || 0;
+      const earned = Math.max(40, 100 - 15 * used - 10 * Math.min(fails, 3));
+      const before = rankOf(S.xp);
+      S.done.push(i); S.xp += earned; save(); updateStats(); drawMap();
+      celebrate(i, earned, before !== rankOf(S.xp));
+    } else {
+      $("results").insertAdjacentHTML("beforeend", `<p class="empty" style="margin:10px 0 0">All checks pass. You already earned the XP for this room.</p>`);
+    }
+  } else {
+    S.fails[i] = (S.fails[i] || 0) + 1; save(); updateStats();
+  }
+}
+$("run").onclick = runCheck;
+function showResults(rs, output) {
+  const n = rs.filter(r => r.ok).length;
+  $("results").innerHTML = `<h4>${n}/${rs.length} checks passed</h4><ul>${rs.map(r =>
+    `<li class="${r.ok ? "pass" : "fail"}"><span class="mk">${r.ok ? "✔" : "✘"}</span>${esc(r.d)}${r.ok ? "" : `<span class="why">${esc(r.msg)}</span>`}</li>`).join("")}</ul>` +
+    (output && output.trim() ? `<div class="printed">Your code printed:\n${esc(output.trimEnd().split("\n").slice(0, 12).join("\n"))}</div>` : "");
+}
+function celebrate(i, earned, rankUp) {
+  const last = S.done.length === LEVELS.length;
+  if (last) {
+    modal(`<h2>You escaped the dungeon!</h2><div class="big">${S.xp} XP</div><p>Rank: <b>${esc(rankOf(S.xp))}</b></p>
+      <p>You now know classes, objects, __init__, methods, class attributes, dunder methods, properties, inheritance, super(), polymorphism, abstract base classes, composition, classmethods and staticmethods.</p>
+      <p>Next quest: build a text adventure or card game with these ideas, and look up @dataclass.</p>
+      <div class="btns"><button class="pri" id="myes">Victory!</button></div>`);
+    $("myes").onclick = closeModal; return;
+  }
+  const next = i + 1 < LEVELS.length ? i + 1 : LEVELS.findIndex((_, k) => !S.done.includes(k));
+  modal(`<h2>Room cleared!</h2><div class="big">+${earned} XP</div>
+    ${rankUp ? `<p>New rank: <b>${esc(rankOf(S.xp))}</b></p>` : ""}
+    <p>The door to <b>${esc(LEVELS[next].title)}</b> creaks open.</p>
+    <div class="btns"><button id="mno">Stay here</button><button class="pri" id="myes">Onward</button></div>`);
+  $("mno").onclick = closeModal;
+  $("myes").onclick = () => { closeModal(); go(next, true); };
+}
+
+// ---------- boot ----------
+const hot = window.claude?.hot;
+function start(d) {
+  if (d && typeof d.cur === "number" && unlocked(d.cur)) { S.cur = d.cur; if (typeof d.code === "string") S.code[d.cur] = d.code; }
+  if (!unlocked(S.cur)) S.cur = 0;
+  go(S.cur, false);
+  startWorker();
+  addEventListener("resize", () => placeHero(false));
+}
+hot?.snapshot?.(() => ({cur: S.cur, code: getCode()}));
+hot?.ready ? hot.ready(start) : start(hot?.data ?? {});
+}
+</script>
+</body>
+</html>

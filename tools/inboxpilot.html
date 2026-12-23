@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>InboxPilot | NeuroReedLab</title>
+  <meta name="description" content="Sorts Gmail and Outlook messages on your own computer and waits for your approval before it changes anything.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;1,9..40,300&family=DM+Serif+Display:ital@0;1&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/style.css">
+  <link rel="stylesheet" href="../css/tools.css">
+</head>
+<body>
+  <div id="navbar"></div>
+
+  <main class="tool-page">
+    <a class="tool-back" href="../tools.html">All tools</a>
+    <h1>InboxPilot</h1>
+    <p class="tool-lead">Sorts Gmail and Outlook messages on your own computer and waits for your approval before it changes anything.</p>
+    <div class="tool-actions"><a class="tool-run" href="downloads/inboxpilot.zip" download>Download InboxPilot</a><span class="tool-note">Runs on your computer</span></div>
+    <img class="tool-shot" src="images/inboxpilot.jpg" alt="Screenshot of InboxPilot" loading="lazy">
+    <section>
+      <h2>What it is</h2>
+      <p>InboxPilot scans your mail, points out messages that look important and groups the newsletters. You see exactly what it plans to do and approve each batch.</p>
+      <p>It never sends or deletes mail. The sorting uses rules, so no email goes to an AI service.</p>
+    </section>
+    <section>
+      <h2>How to use it</h2>
+      <ol>
+        <li>Download the files and unzip them. You need Python on your computer.</li>
+        <li>In that folder run <code>python -m pip install -r requirements.txt</code></li>
+        <li>Set up your own Google sign in by following the Gmail steps in the README.</li>
+        <li>Run <code>python -m streamlit run app.py</code> and it opens in your browser.</li>
+      </ol>
+    </section>
+    <section>
+      <h2>Good to know</h2>
+      <ul>
+        <li>It reads your private mail, so it runs on your computer and not on this website.</li>
+        <li>It makes mistakes. Read the preview before you approve anything.</li>
+        <li>Outlook takes more setup. The README walks through it.</li>
+      </ul>
+    </section>
+    <p class="tool-made">I came up with this tool and built it with help from AI, mainly Claude and ChatGPT.</p>
+    <nav class="tool-next" aria-label="More tools"><a href="tailor.html">Tailor</a><a href="creature-trainer.html">Creature Trainer</a></nav>
+  </main>
+
+  <div id="footer"></div>
+  <script>window.SITE_BASE = "../";</script>
+  <script src="../js/nav.js"></script>
+  <script src="../js/projects.js"></script>
+</body>
+</html>

@@ -1,0 +1,923 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Twin Rivers</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* Night river chart: dark ink water, teal currents, one amber lantern for the true solution. Three columns: course map by chapter | river | logbook of hand calculations. */
+:root{
+  --ink:#0c1a22; --deep:#12252e; --rule:#23404b; --chalk:#e8efe6; --mist:#8fa9ab;
+  --lantern:#f2a541; --current:#5fbfb7; --good:#9bd27f; --bad:#e8826a;
+  --display:'Bricolage Grotesque', 'Avenir Next', system-ui, sans-serif;
+  --body:'Atkinson Hyperlegible', 'Segoe UI', system-ui, sans-serif;
+  --mono:'JetBrains Mono', ui-monospace, Menlo, monospace;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--ink);color:var(--chalk);font-family:var(--body);font-size:16px;line-height:1.5}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+button:focus-visible,input:focus-visible{outline:2px solid var(--lantern);outline-offset:2px}
+.top{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;padding:22px 28px 14px;border-bottom:1px solid var(--rule);flex-wrap:wrap}
+.top h1{font-family:var(--display);font-weight:800;font-size:clamp(2rem,4vw,3rem);line-height:.95;margin:0;letter-spacing:-.02em;font-variation-settings:"opsz" 96}
+.top h1 em{font-style:normal;color:var(--lantern)}
+.top p{margin:6px 0 0;color:var(--mist);font-size:.95rem;max-width:66ch}
+.tally{font-family:var(--mono);color:var(--mist);font-size:.9rem;display:flex;align-items:baseline;gap:6px}
+.tally b{font-size:1.6rem;color:var(--lantern);font-weight:600}
+.layout{display:grid;grid-template-columns:230px minmax(0,1fr) 390px;gap:24px;padding:22px 28px 40px;align-items:start}
+#levels{display:flex;flex-direction:column;gap:4px;position:sticky;top:12px;max-height:calc(100vh - 24px);overflow-y:auto;padding-right:4px}
+.ch{font-family:var(--mono);font-size:.7rem;text-transform:uppercase;letter-spacing:.08em;color:var(--mist);margin:12px 0 2px;padding-left:2px}
+.ch:first-child{margin-top:0}
+.lvl{display:grid;grid-template-columns:24px 1fr auto;align-items:center;column-gap:6px;text-align:left;background:transparent;border:1px solid transparent;border-radius:8px;padding:5px 8px}
+.lvl:hover{border-color:var(--rule)}
+.lvl.on{background:var(--deep);border-color:var(--lantern)}
+.lvl .num{font-family:var(--mono);color:var(--mist);font-size:.72rem}
+.lvl.on .num{color:var(--lantern)}
+.lvl .nm{font-size:.9rem;line-height:1.25}
+.lvl .st{font-size:.7rem;color:var(--lantern);letter-spacing:1px;white-space:nowrap}
+.lvl .st .off{color:var(--rule)}
+.stagewrap{display:flex;flex-direction:column;align-items:center;gap:10px;min-width:0;position:sticky;top:12px}
+.board{position:relative;width:100%;max-width:640px;aspect-ratio:1;background:var(--deep);border:1px solid var(--rule);border-radius:14px;overflow:hidden}
+.board canvas{position:absolute;inset:0;width:100%;height:100%}
+.legend{display:flex;gap:18px;flex-wrap:wrap;justify-content:center;color:var(--mist);font-size:.8rem}
+.legend span{display:flex;align-items:center;gap:6px}
+.legend i{display:inline-block;width:18px;height:3px;border-radius:2px}
+#panel{background:var(--deep);border:1px solid var(--rule);border-radius:14px;padding:20px;display:flex;flex-direction:column;gap:14px}
+.eyebrow{font-family:var(--mono);font-size:.75rem;color:var(--mist);text-transform:uppercase;letter-spacing:.08em}
+#panel h2{font-family:var(--display);font-weight:800;font-size:1.6rem;line-height:1.05;margin:0;text-wrap:balance}
+#panel p{margin:0}
+.muted{color:var(--mist);font-size:.88rem}
+.prob{font-family:var(--mono);background:var(--ink);border:1px solid var(--rule);border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;gap:6px}
+.prob .eq{font-size:1.1rem;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.prob .given{color:var(--mist);font-size:.85rem;font-family:var(--body)}
+.prob sup,.steps sup{font-size:.7em}
+.mat{display:inline-grid;grid-template-columns:auto auto;column-gap:14px;padding:2px 8px;border-left:2px solid var(--chalk);border-right:2px solid var(--chalk);border-radius:4px;font-variant-numeric:tabular-nums;text-align:right}
+.steps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px;counter-reset:s}
+.steps li{counter-increment:s;display:grid;grid-template-columns:26px 1fr;gap:4px 8px;font-size:.92rem}
+.steps li::before{content:counter(s);font-family:var(--mono);font-size:.75rem;color:var(--mist);border:1px solid var(--rule);border-radius:50%;width:22px;height:22px;display:grid;place-items:center;margin-top:1px}
+.steps li.done::before{content:"✓";color:var(--ink);background:var(--good);border-color:var(--good)}
+.steps li.rev::before{content:"!";color:var(--ink);background:var(--lantern);border-color:var(--lantern)}
+.steps li.now::before{border-color:var(--lantern);color:var(--lantern)}
+.steps .body{display:flex;flex-direction:column;gap:8px;min-width:0}
+.steps li.done .q,.steps li.rev .q{color:var(--mist)}
+.steps .a{font-family:var(--mono);color:var(--chalk);font-size:.86rem;word-break:break-word}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.row label{font-family:var(--mono);font-size:.88rem;white-space:nowrap}
+.row input{flex:1;min-width:120px;background:var(--ink);border:1px solid var(--rule);border-radius:8px;padding:8px 10px;font-family:var(--mono);font-size:.95rem}
+.row input:focus{border-color:var(--lantern)}
+.fb{font-size:.86rem}
+.fb.bad{color:var(--bad)}
+.hint{font-size:.86rem;color:var(--chalk);background:var(--ink);border-left:2px solid var(--current);padding:6px 10px;border-radius:4px}
+.syntax{font-family:var(--mono);font-size:.74rem;color:var(--mist)}
+.later{color:var(--mist);font-size:.85rem;padding-left:34px}
+.btns{display:flex;gap:8px;flex-wrap:wrap}
+.btn{border:1px solid var(--rule);background:transparent;border-radius:8px;padding:7px 13px;font-weight:700;font-size:.88rem}
+.btn:hover:not(:disabled){border-color:var(--mist)}
+.btn.primary{background:var(--lantern);border-color:var(--lantern);color:var(--ink)}
+.btn.ghost{font-weight:400;color:var(--mist);padding:4px 8px;border-color:transparent}
+.btn.ghost:hover{color:var(--chalk)}
+.choices{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.choices .btn{font-weight:400;text-align:left}
+.result{border-radius:10px;padding:12px 14px;background:var(--ink);border-left:3px solid var(--bad);display:flex;flex-direction:column;gap:8px}
+.result.pass{border-left-color:var(--good)}
+.score{font-family:var(--mono);color:var(--mist);display:flex;align-items:baseline;gap:4px}
+.score .big{font-size:2rem;font-weight:600;color:var(--chalk)}
+.bar{height:6px;background:var(--rule);border-radius:3px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--bad)}
+.result.pass .bar i{background:var(--good)}
+.result p{font-size:.9rem}
+@media (max-width:1150px){
+  .layout{grid-template-columns:minmax(0,1fr) 370px}
+  #levels{grid-column:1/-1;position:static;max-height:260px;display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));align-content:start;border:1px solid var(--rule);border-radius:12px;padding:8px}
+  .ch{grid-column:1/-1}
+}
+@media (max-width:800px){
+  .layout{grid-template-columns:minmax(0,1fr);padding:16px}
+  .stagewrap{position:static}
+  .top{padding:18px 16px 12px}
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <div>
+    <h1>Twin <em>Rivers</em></h1>
+    <p>Every topic in a first differential equations course, one level each. Work each problem by hand and enter every step. When you finish, your solution is drawn against the true one.</p>
+  </div>
+  <div class="tally"><b id="starCount">0</b><span id="starMax">of 0 stars</span></div>
+</header>
+<main class="layout">
+  <nav id="levels" aria-label="Levels"></nav>
+  <section class="stagewrap">
+    <div class="board" id="board">
+      <canvas id="gridC"></canvas>
+      <canvas id="flowC"></canvas>
+      <canvas id="overC" aria-hidden="true"></canvas>
+    </div>
+    <div class="legend">
+      <span><i style="background:var(--chalk)"></i>Your answer</span>
+      <span><i style="background:var(--lantern)"></i>True solution</span>
+      <span><i style="background:var(--current)"></i>Direction field</span>
+    </div>
+  </section>
+  <aside id="panel" aria-live="polite"></aside>
+</main>
+<script>
+(function(){
+const $=s=>document.querySelector(s);
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const PASS=50, ROUNDS=3, PI=Math.PI, E=Math.exp;
+const C={chalk:'#e8efe6',mist:'#8fa9ab',rule:'#23404b',lantern:'#f2a541',current:'95,191,183'};
+const fmt=n=>{ let r=Math.round(n*100)/100; if(Math.abs(n)<0.1&&n!==0) r=Math.round(n*10000)/10000; if(Object.is(r,-0)) r=0; return String(r).replace('-','−'); };
+const num=n=>{ let r=Math.round(n*1e5)/1e5; if(Object.is(r,-0)) r=0; return r<0?`(${r})`:String(r); };
+const ri=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const two=a=>{ const s=[...a].sort(()=>Math.random()-.5); return [s[0],s[1]].sort((x,y)=>y-x); };
+const term=(c,s,first)=>{ if(c===0) return ''; const a=Math.abs(c), mag=(a===1&&s)?'':fmt(a); return (c<0?(first?'−':' − '):(first?'':' + '))+mag+s; };
+const ex=(k,v='t')=>k===1?v:k===-1?'−'+v:fmt(k)+v;
+const fact=n=>n<2?1:n*fact(n-1);
+const range=(a,b,n)=>Array.from({length:n},(_,i)=>a+(b-a)*i/(n-1));
+
+/* ---------- expression parser: numbers, + − * / ^, implicit ×, functions, variables t x y s n ---------- */
+const FUNCS={sqrt:Math.sqrt,sin:Math.sin,sec:x=>1/Math.cos(x),cos:Math.cos,tan:Math.tan,exp:Math.exp,abs:Math.abs,log:Math.log,ln:Math.log,cosh:Math.cosh,sinh:Math.sinh};
+const WORDS=['sqrt','sinh','sin','sec','cosh','cos','tan','exp','abs','log','ln','pi','e','t','x','y','s','n'];
+function tokenize(s){
+  s=s.replace(/−/g,'-').replace(/[×·]/g,'*').replace(/π/g,'pi').replace(/\s+/g,'');
+  const out=[]; let i=0;
+  while(i<s.length){
+    const ch=s[i];
+    if(/[0-9.]/.test(ch)){ const m=s.slice(i).match(/^(\d+\.?\d*(?:[eE][-+]?\d+)?|\.\d+)/); if(!m) throw Error('Bad number'); out.push({k:'n',v:parseFloat(m[1])}); i+=m[1].length; continue; }
+    if(/[a-zA-Z]/.test(ch)){ const w=s.slice(i).match(/^[a-zA-Z]+/)[0].toLowerCase(); let j=0;
+      while(j<w.length){ const hit=WORDS.find(x=>w.startsWith(x,j)); if(!hit) throw Error(`I don't recognize “${w.slice(j)}”.`); out.push(FUNCS[hit]?{k:'f',v:hit}:{k:'id',v:hit}); j+=hit.length; }
+      i+=w.length; continue; }
+    if('+-*/^()'.includes(ch)){ out.push({k:ch}); i++; continue; }
+    throw Error(`Unexpected “${ch}”.`);
+  }
+  return out;
+}
+function compile(src){
+  const T=tokenize(src); let p=0;
+  const peek=()=>T[p];
+  const startsPrimary=t=>t&&(t.k==='n'||t.k==='id'||t.k==='f'||t.k==='(');
+  function expr(){ let a=term(); while(peek()&&(peek().k==='+'||peek().k==='-')){ const op=T[p++].k,l=a,r=term(); a=op==='+'?(e=>l(e)+r(e)):(e=>l(e)-r(e)); } return a; }
+  function term(){ let a=unary(); for(;;){ const t=peek(); if(t&&(t.k==='*'||t.k==='/')){ p++; const l=a,r=unary(); a=t.k==='*'?(e=>l(e)*r(e)):(e=>l(e)/r(e)); } else if(startsPrimary(t)){ const l=a,r=power(); a=e=>l(e)*r(e); } else return a; } }
+  function unary(){ const t=peek(); if(t&&t.k==='-'){ p++; const a=unary(); return e=>-a(e); } if(t&&t.k==='+'){ p++; return unary(); } return power(); }
+  function power(){ const b=primary(); if(peek()&&peek().k==='^'){ p++; const x=unary(); return e=>Math.pow(b(e),x(e)); } return b; }
+  function primary(){
+    const t=T[p++]; if(!t) throw Error('The expression ends too early.');
+    if(t.k==='n') return ()=>t.v;
+    if(t.k==='id'){ if(t.v==='e') return ()=>Math.E; if(t.v==='pi') return ()=>PI; const v=t.v; return e=>{ if(e[v]===undefined) throw Error(e.__vars?`Use only ${e.__vars} as the variable here.`:'Enter a number here, not a formula.'); return e[v]; }; }
+    if(t.k==='f'){ const f=FUNCS[t.v]; const a=(peek()&&peek().k==='(')?primary():power(); return e=>f(a(e)); }
+    if(t.k==='('){ const a=expr(); if(!T[p]||T[p].k!==')') throw Error('Missing a closing parenthesis.'); p++; return a; }
+    throw Error('Check the expression near “'+t.k+'”.');
+  }
+  const f=expr(); if(p<T.length) throw Error('Extra symbols at the end.'); return f;
+}
+
+/* ---------- numerics ---------- */
+function rkv(F,t,Y,h){ const k1=F(t,Y),a=Y.map((y,i)=>y+h/2*k1[i]),k2=F(t+h/2,a),b=Y.map((y,i)=>y+h/2*k2[i]),k3=F(t+h/2,b),c=Y.map((y,i)=>y+h*k3[i]),k4=F(t+h,c); return Y.map((y,i)=>y+h/6*(k1[i]+2*k2[i]+2*k3[i]+k4[i])); }
+function integrate(F,t0,Y0,t1,h=0.01,stop){ const out=[[t0,Y0]]; let t=t0,Y=Y0; const n=Math.ceil(Math.abs(t1-t0)/h),hh=(t1-t0)/n; for(let i=0;i<n;i++){ Y=rkv(F,t,Y,hh); t+=hh; if(Y.some(v=>!isFinite(v))) break; out.push([t,Y]); if(stop&&stop(t,Y)) break; } return out; }
+const linField=A=>(x,y)=>[A[0][0]*x+A[0][1]*y,A[1][0]*x+A[1][1]*y];
+function trajField(f,start,v,center=[0,0],tmax=20){
+  let ang=0, prev=Math.atan2(start[1]-center[1],start[0]-center[0]); const pts=[start];
+  integrate((t,Y)=>f(Y[0],Y[1]),0,start,tmax,0.02,(t,Y)=>{ pts.push([Y[0],Y[1]]);
+    const a=Math.atan2(Y[1]-center[1],Y[0]-center[0]); let d=a-prev; if(d>PI)d-=2*PI; if(d<-PI)d+=2*PI; ang+=d; prev=a;
+    const m=0.03*(v[1]-v[0]); return Y[0]<v[0]-m||Y[0]>v[1]+m||Y[1]<v[2]-m||Y[1]>v[3]+m||Math.hypot(Y[0]-center[0],Y[1]-center[1])<0.005*(v[1]-v[0])||Math.abs(ang)>2*PI+0.05; });
+  return pts;
+}
+function solve2(a,b,c,y0,v0){ const B=b/a,Cc=c/a,d=B*B-4*Cc;
+  if(Math.abs(d)<1e-9){ const r=-B/2,c2=v0-r*y0; return t=>(y0+c2*t)*E(r*t); }
+  if(d>0){ const s=Math.sqrt(d),r1=(-B+s)/2,r2=(-B-s)/2,c1=(v0-r2*y0)/(r1-r2); return t=>c1*E(r1*t)+(y0-c1)*E(r2*t); }
+  const al=-B/2,be=Math.sqrt(-d)/2,c2=(v0-al*y0)/be; return t=>E(al*t)*(y0*Math.cos(be*t)+c2*Math.sin(be*t)); }
+const matHTML=A=>`<span class="mat"><span>${fmt(A[0][0])}</span><span>${fmt(A[0][1])}</span><span>${fmt(A[1][0])}</span><span>${fmt(A[1][1])}</span></span>`;
+const sysEq=A=>`𝐱′ = A𝐱 &nbsp; A = ${matHTML(A)}`;
+function autoView(pts,t0,T){ const ys=pts.map(p=>p[1]).filter(isFinite); let lo=Math.min(0,...ys),hi=Math.max(0,...ys); const pad=Math.max(0.4,(hi-lo)*0.12); lo-=pad; hi+=pad; if(hi-lo<2){ const m=(hi+lo)/2; lo=m-1; hi=m+1; } return [t0,T,lo,hi]; }
+function gp(o){ // problem whose answer is a function of one variable on [t0, T]
+  const t0=o.t0||0;
+  if(!o.truth){ o.truth=[]; for(let i=0;i<=300;i++){ const t=t0+(o.T-t0)*i/300, y=o.exact(t); if(isFinite(y)) o.truth.push([t,y]); } }
+  o.view=o.view||autoView(o.truth,t0,o.T);
+  if(!o.sample&&o.exact){ o.sample=[]; for(let i=0;i<=24;i++){ const t=t0+(o.T-t0)*i/24; if(isFinite(o.exact(t))) o.sample.push(t); } }
+  o.kind=o.kind||'graph'; return o;
+}
+const curve=(f,a,b,n=240)=>range(a,b,n).map(x=>[x,f(x)]);
+const CLASS2=['Undamped','Underdamped','Critically damped','Overdamped'];
+
+/* ================= problem generators ================= */
+const G={};
+
+/* --- Ch 1: foundations --- */
+G.classify=()=>{
+  const B=[{eq:'y′ + 3y = e<sup>t</sup>',o:1,lin:1},{eq:'y″ + ty′ + y = 0',o:2,lin:1},{eq:'y′ = y² − t',o:1,lin:0},{eq:'y‴ − y′ + y = cos t',o:3,lin:1},{eq:'y″ + sin y = 0',o:2,lin:0},{eq:'t²y″ + ty′ − 4y = 0',o:2,lin:1},{eq:'y·y′ = t',o:1,lin:0},{eq:'u<sub>t</sub> = 4u<sub>xx</sub>',pde:1,o:2,lin:1},{eq:'y⁽⁴⁾ + y = 0',o:4,lin:1},{eq:'(y″)² + y = 0',o:2,lin:0},{eq:'u<sub>tt</sub> = u<sub>xx</sub> + u·u<sub>x</sub>',pde:1,o:2,lin:0},{eq:'e<sup>t</sup>y′ + y = t²',o:1,lin:1}];
+  const V=[['y″ − 4y = 0','e<sup>2t</sup>','Yes'],['y″ + y = 0','cos t + 2 sin t','Yes'],['y′ = 2y','e<sup>t</sup>','No'],['y″ + 9y = 0','sin 3t','Yes'],['y′ + y = 0','te<sup>−t</sup>','No'],['t²y″ − 2y = 0','t²','Yes'],['y″ − y′ − 2y = 0','e<sup>−t</sup>','Yes'],['y″ − y′ − 2y = 0','e<sup>t</sup>','No']];
+  const e=pick(B),v=pick(V); let r1,r2; do{ r1=ri(-4,4); r2=ri(-4,4); }while(r1<=r2); const b=-(r1+r2),c=r1*r2;
+  return {kind:'none',eq:e.eq,given:'Classify this equation, then two quick checks.',steps:[
+    {q:'Ordinary or partial differential equation?',type:'choice',options:['ODE','PDE'],ans:e.pde?'PDE':'ODE',hint:'A PDE has partial derivatives in two or more independent variables.'},
+    {q:'What is its order?',label:'order =',ans:e.o,hint:'The order is the highest derivative that appears.'},
+    {q:'Linear or nonlinear?',type:'choice',options:['Linear','Nonlinear'],ans:e.lin?'Linear':'Nonlinear',hint:'Linear: the unknown and its derivatives appear only to the first power, never multiplied together, never inside a function like sin. Coefficients may depend on t.'},
+    {q:`Is y = ${v[1]} a solution of ${v[0]}?`,type:'choice',options:['Yes','No'],ans:v[2],hint:'Differentiate, substitute into the left side, and simplify.'},
+    {q:`y = e<sup>rt</sup> solves y″${term(b,'y′')}${term(c,'y')} = 0 for two values of r. Larger r =`,label:'r =',ans:r1,hint:'Substituting gives r² + br + c = 0. Factor it.'},
+    {q:'Smaller r =',label:'r =',ans:r2}]};
+};
+
+/* --- Ch 2: first-order --- */
+G.sepExp=()=>{ const k=pick([-2,-1,-0.5,0.5,1]),y0=pick([1,2,3,-2]);
+  return gp({kind:'slope',T:k>0?2:3,eq:`y′ = ${term(k,'y',true)}`,given:`y(0) = ${fmt(y0)}`,f:(t,y)=>k*y,start:[0,y0],exact:t=>y0*E(k*t),res:(t,y,d)=>d[1]-k*y,steps:[
+    {q:`Separate: dy/y = ${fmt(k)} dt. Integrating: ln|y| = ${ex(k)} + C₀, so y = Ce<sup>${ex(k)}</sup>. Find C.`,label:'C =',ans:y0,hint:'Set t = 0. e⁰ = 1.'},
+    {q:'Evaluate y(1).',label:'y(1) ≈',ans:y0*E(k),hint:`y(1) = C·e<sup>${fmt(k)}</sup>.`},
+    {q:'Type the solution.',type:'formula',label:'y(t) =',show:`${num(y0)}*e^(${num(k)}t)`}]}); };
+G.sepTY=()=>{ const a=pick([-2,-1,1,2]),y0=pick([1,2,-1]);
+  return gp({kind:'slope',T:a>0?1.5:2.5,eq:`y′ = ${term(a,'ty',true)}`,given:`y(0) = ${fmt(y0)}`,f:(t,y)=>a*t*y,start:[0,y0],exact:t=>y0*E(a/2*t*t),res:(t,y,d)=>d[1]-a*t*y,steps:[
+    {q:`Separate: dy/y = ${fmt(a)}t dt. The right side integrates to m t² + C₀. m =`,label:'m =',ans:a/2,hint:'∫ t dt = t²/2.'},
+    {q:'So y = Ce<sup>m t²</sup>. Find C.',label:'C =',ans:y0},
+    {q:'Type the solution.',type:'formula',label:'y(t) =',show:`${num(y0)}*e^(${num(a/2)}t^2)`}]}); };
+G.sepTOverY=()=>{ const y0=pick([1,2,3]),K=y0*y0;
+  return gp({kind:'slope',T:3,eq:'y′ = t / y',given:`y(0) = ${y0}`,f:(t,y)=>t/y,start:[0,y0],exact:t=>Math.sqrt(t*t+K),res:(t,y,d)=>d[1]-t/y,steps:[
+    {q:'Separate: y dy = t dt, so y²/2 = t²/2 + C. Find C.',label:'C =',ans:K/2,hint:`Plug in t = 0, y = ${y0}.`},
+    {q:'Solve for y (positive root): y = √(t² + K). K =',label:'K =',ans:K,hint:'K = 2C.'},
+    {q:'Type the solution.',type:'formula',label:'y(t) =',show:`sqrt(t^2+${K})`}]}); };
+G.linConst=()=>{ const p=pick([0.5,1,2,3]),q=pick([-4,-2,2,3,4,6]),y0=pick([-2,0,1,4]),yp=q/p;
+  return gp({kind:'slope',T:Math.min(5,Math.max(2.5,6/p)),eq:`y′${term(p,'y')} = ${fmt(q)}`,given:`y(0) = ${fmt(y0)}`,f:(t,y)=>q-p*y,start:[0,y0],exact:t=>yp+(y0-yp)*E(-p*t),res:(t,y,d)=>d[1]+p*y-q,steps:[
+    {q:'Integrating factor μ = e<sup>∫p dt</sup> = e<sup>rt</sup>. r =',label:'r =',ans:p,hint:'In y′ + p(t)y = g(t), p is the coefficient of y.'},
+    {q:`(μy)′ = ${fmt(q)}μ. Integrate and divide by μ: y = y<sub>p</sub> + Ce<sup>${ex(-p)}</sup>. The constant y<sub>p</sub> =`,label:'y_p =',ans:yp,hint:`∫ ${fmt(q)}e<sup>${ex(p)}</sup> dt = (${fmt(q)}/${fmt(p)})e<sup>${ex(p)}</sup>.`,extra:{h:yp}},
+    {q:'Use y(0) to find C.',label:'C =',ans:y0-yp},
+    {q:'Type the solution.',type:'formula',label:'y(t) =',show:`${num(yp)} + ${num(y0-yp)}*e^(${num(-p)}t)`}]}); };
+G.linT=()=>{ const p=pick([1,2]),b=pick([1,2,3,4,-2]),y0=pick([-1,0,1,2]),A=b/p,B=-b/(p*p),Cc=y0-B;
+  return gp({kind:'slope',T:4,eq:`y′${term(p,'y')} = ${term(b,'t',true)}`,given:`y(0) = ${fmt(y0)}`,f:(t,y)=>b*t-p*y,start:[0,y0],exact:t=>A*t+B+Cc*E(-p*t),res:(t,y,d)=>d[1]+p*y-b*t,steps:[
+    {q:'Integrating factor e<sup>rt</sup>: r =',label:'r =',ans:p},
+    {q:`Guess y<sub>p</sub> = At + B. Substituting: A + ${fmt(p)}(At + B) = ${fmt(b)}t. Match t terms: A =`,label:'A =',ans:A},
+    {q:'Match constants: B =',label:'B =',ans:B,hint:`A + ${fmt(p)}B = 0.`,extra:{line:[A,B]}},
+    {q:`y = At + B + Ce<sup>${ex(-p)}</sup>. Find C.`,label:'C =',ans:Cc},
+    {q:'Type the solution.',type:'formula',label:'y(t) =',show:`${num(A)}t + ${num(B)} + ${num(Cc)}*e^(${num(-p)}t)`}]}); };
+G.linExp=()=>{ const p=pick([1,2]),s=pick([1,-3,0.5]),b=pick([2,3,-2]),y0=pick([0,1,-1]),A=b/(s+p),Cc=y0-A;
+  return gp({kind:'slope',T:s>0?2.5:4,eq:`y′${term(p,'y')} = ${fmt(b)}e<sup>${ex(s)}</sup>`,given:`y(0) = ${fmt(y0)}`,f:(t,y)=>b*E(s*t)-p*y,start:[0,y0],exact:t=>A*E(s*t)+Cc*E(-p*t),res:(t,y,d)=>d[1]+p*y-b*E(s*t),steps:[
+    {q:'Integrating factor e<sup>rt</sup>: r =',label:'r =',ans:p},
+    {q:`Guess y<sub>p</sub> = Ae<sup>${ex(s)}</sup>: ${fmt(s)}A + ${fmt(p)}A = ${fmt(b)}. A =`,label:'A =',ans:A},
+    {q:`y = Ae<sup>${ex(s)}</sup> + Ce<sup>${ex(-p)}</sup>. Find C.`,label:'C =',ans:Cc},
+    {q:'Type the solution.',type:'formula',label:'y(t) =',show:`${num(A)}*e^(${num(s)}t) + ${num(Cc)}*e^(${num(-p)}t)`}]}); };
+G.exact=()=>{
+  const a=pick([1,2,-1]),b=pick([1,2,-1]),c=pick([-2,-1,1,2]),y0=pick([1,2,-1]);
+  const M=(x,y)=>2*a*x*y+c,N=(x,y)=>a*x*x+2*b*y,psi=(x,y)=>a*x*x*y+b*y*y+c*x,f=(x,y)=>-M(x,y)/N(x,y);
+  const tr=integrate((t,Y)=>[f(t,Y[0])],0,[y0],3,0.005,(t,Y)=>Math.abs(N(t,Y[0]))<0.15||Math.abs(Y[0])>12).map(([t,Y])=>[t,Y[0]]);
+  const T=Math.max(1,tr[tr.length-1][0]), xy=[]; for(const x of [0.3,0.7,1.1,1.6,2.2]) for(const y of [-1.5,0.5,1.8]) xy.push({x,y});
+  return {kind:'slope',var:'x',f,truth:tr,view:autoView(tr,0,T),start:[0,y0],
+    eq:`(${term(2*a,'xy',true)}${term(c,'')}) dx + (${term(a,'x²',true)}${term(2*b,'y')}) dy = 0`,given:`y(0) = ${y0}`,steps:[
+    {q:'Write it as M dx + N dy = 0. Compute ∂M/∂y.',type:'formula',label:'M_y =',show:`${num(2*a)}x`,f:e=>2*a*e.x,at:xy},
+    {q:'Compute ∂N/∂x.',type:'formula',label:'N_x =',show:`${num(2*a)}x`,f:e=>2*a*e.x,at:xy},
+    {q:'Is the equation exact?',type:'choice',options:['Yes','No'],ans:'Yes',hint:'Exact means M<sub>y</sub> = N<sub>x</sub>.'},
+    {q:`Integrate M in x: ψ = ${term(a,'x²y',true)}${term(c,'x')} + h(y). Set ψ<sub>y</sub> = N. h′(y) =`,type:'formula',label:'h′(y) =',show:`${num(2*b)}y`,f:e=>2*b*e.y,at:[-1.2,0.4,1.3,2.5].map(y=>({y}))},
+    {q:'Type ψ(x, y), leaving off the constant.',type:'formula',label:'ψ =',show:`${num(a)}x^2*y + ${num(b)}y^2 + ${num(c)}x`,f:e=>psi(e.x,e.y),at:xy,mode:'const'},
+    {q:`Solutions satisfy ψ(x, y) = C. Use y(0) = ${y0}. C =`,label:'C =',ans:psi(0,y0)}]};
+};
+G.bernoulli=()=>{ let p,q,y0; do{ p=pick([1,2]); q=pick([1,2]); y0=pick([0.25,0.5]); }while(1/y0<=q/p+0.2);
+  const v0=1/y0, Cc=v0-q/p, ex1=t=>1/(q/p+Cc*E(p*t));
+  return gp({kind:'slope',T:3,eq:`y′${term(p,'y')} = ${term(q,'y²',true)}`,given:`y(0) = ${y0}`,f:(t,y)=>q*y*y-p*y,start:[0,y0],exact:ex1,res:(t,y,d)=>d[1]+p*y-q*y*y,steps:[
+    {q:'This is Bernoulli with n = 2. Substitute v = y<sup>k</sup>. k =',label:'k =',ans:-1,hint:'For y′ + py = qyⁿ, use v = y<sup>1−n</sup>.'},
+    {q:'With v = 1/y, v′ = −y′/y². Divide the equation by −y² to get v′ + Pv = Q. P =',label:'P =',ans:-p},
+    {q:'Q =',label:'Q =',ans:-q},
+    {q:'v(0) =',label:'v(0) =',ans:v0},
+    {q:'The linear equation gives v = Q/P + Ce<sup>−Pt</sup>. C =',label:'C =',ans:Cc,hint:'At t = 0, v(0) = Q/P + C.'},
+    {q:'Type y(t) = 1/v(t).',type:'formula',label:'y(t) =',show:`1/(${num(q/p)} + ${num(Cc)}*e^(${p}t))`}]}); };
+G.autonomous=()=>{ const a=pick([1,2,3,4]),y0=pick([0.25,0.5,0.75])*a,B=(a-y0)/y0;
+  return gp({kind:'slope',T:Math.max(2.5,8/a),eq:`y′ = y(${a} − y)`,given:`y(0) = ${fmt(y0)}`,f:(t,y)=>y*(a-y),start:[0,y0],exact:t=>a/(1+B*E(-a*t)),res:(t,y,d)=>d[1]-y*(a-y),steps:[
+    {q:'Equilibria are where y′ = 0. Smaller equilibrium:',label:'y =',ans:0,extra:{h:0}},
+    {q:'Larger equilibrium:',label:'y =',ans:a,extra:{h:a}},
+    {q:`Is y = ${a} stable or unstable?`,type:'choice',options:['Stable','Unstable','Semi-stable'],ans:'Stable',hint:`Check the sign of y′ at y = ${a-0.5} and at y = ${a+0.5}.`},
+    {q:`Is y = 0 stable or unstable?`,type:'choice',options:['Stable','Unstable','Semi-stable'],ans:'Unstable'},
+    {q:`From y(0) = ${fmt(y0)}, the limit of y(t) as t → ∞ is`,label:'lim y =',ans:a}]}); };
+G.interval=()=>{ const t0=pick([0,1,2]),a=t0-ri(1,3),b=t0+ri(1,3); const sh=v=>v===0?'t':v<0?`t + ${-v}`:`t − ${v}`;
+  return {kind:'none',eq:`y′ + y/(${sh(a)}) = 1/(${sh(b)})`,given:`y(${t0}) = 1`,steps:[
+    {q:`p(t) = 1/(${sh(a)}) is undefined at t =`,label:'t =',ans:a},
+    {q:'g(t) is undefined at t =',label:'t =',ans:b},
+    {q:`The theorem for linear equations guarantees a unique solution on the largest open interval containing t₀ = ${t0} where p and g are continuous. Left endpoint:`,label:'left =',ans:a,hint:'The interval can’t cross a point where p or g blows up.'},
+    {q:'Right endpoint:',label:'right =',ans:b}]}; };
+G.unique=()=>{ const B=[
+    {f:'y<sup>1/3</sup>',ic:'y(0) = 0',fc:'Yes',fyc:'No',u:'No',fy:'(1/3)y^(-2/3)',F:e=>Math.pow(e.y,-2/3)/3},
+    {f:'t² + y²',ic:'y(0) = 1',fc:'Yes',fyc:'Yes',u:'Yes',fy:'2y',F:e=>2*e.y},
+    {f:'√y',ic:'y(1) = 4',fc:'Yes',fyc:'Yes',u:'Yes',fy:'1/(2sqrt(y))',F:e=>1/(2*Math.sqrt(e.y))},
+    {f:'t·y<sup>2/3</sup>',ic:'y(0) = 1',fc:'Yes',fyc:'Yes',u:'Yes',fy:'(2/3)t*y^(-1/3)',F:e=>2/3*e.t*Math.pow(e.y,-1/3)},
+    {f:'t·y<sup>2/3</sup>',ic:'y(1) = 0',fc:'Yes',fyc:'No',u:'No',fy:'(2/3)t*y^(-1/3)',F:e=>2/3*e.t*Math.pow(e.y,-1/3)},
+    {f:'y/(t − 2)',ic:'y(2) = 1',fc:'No',fyc:'No',u:'No',fy:'1/(t-2)',F:e=>1/(e.t-2)},
+    {f:'sin(ty)',ic:'y(0) = 3',fc:'Yes',fyc:'Yes',u:'Yes',fy:'t*cos(t*y)',F:e=>e.t*Math.cos(e.t*e.y)}];
+  const e=pick(B), at=[]; for(const t of [0.5,1.3,3.1]) for(const y of [0.5,1.7,3.2]) at.push({t,y});
+  return {kind:'none',eq:`y′ = ${e.f}`,given:e.ic,steps:[
+    {q:'Compute ∂f/∂y.',type:'formula',label:'f_y =',show:e.fy,f:e.F,at},
+    {q:'Is f continuous in a rectangle around the initial point?',type:'choice',options:['Yes','No'],ans:e.fc},
+    {q:'Is ∂f/∂y continuous in a rectangle around the initial point?',type:'choice',options:['Yes','No'],ans:e.fyc,hint:'Plug the initial point into your ∂f/∂y. Does it blow up there?'},
+    {q:'Does the existence and uniqueness theorem guarantee exactly one solution?',type:'choice',options:['Yes','No'],ans:e.u,hint:'It needs both f and ∂f/∂y continuous near the initial point.'}]}; };
+
+/* --- Ch 3: modeling --- */
+G.decay=()=>{ const h=pick([2,5,8,10]),m0=pick([100,50,80]),k=-Math.LN2/h,T1=pick([1.5,2.5,3])*h,f=pick([0.1,0.2,0.3]);
+  return gp({T:3.5*h,ylab:'m',eq:'dm/dt = km',given:`A sample of ${m0} g has a half-life of ${h} years.`,exact:t=>m0*E(k*t),res:(t,y,d)=>d[1]-k*y,steps:[
+    {q:`m = ${m0}e<sup>kt</sup> and m(${h}) = ${m0/2}. Solve for k (4 decimals).`,label:'k =',ans:k,tol:0.0006,hint:`e<sup>${h}k</sup> = 1/2, so k = −ln 2 / ${h}.`},
+    {q:`Mass left after ${fmt(T1)} years:`,label:'m =',ans:m0*E(k*T1)},
+    {q:`When is only ${f*100}% left?`,label:'t =',ans:Math.log(f)/k,hint:`Solve e<sup>kt</sup> = ${f}.`},
+    {q:'Type m(t).',type:'formula',label:'m(t) =',show:`${m0}*(1/2)^(t/${h})`}]}); };
+G.cooling=()=>{ const Ta=pick([20,25]),T0=pick([90,100,80]),t1=pick([5,10]),k0=pick([0.05,0.08,0.1]);
+  const T1=Math.round((Ta+(T0-Ta)*E(-k0*t1))*10)/10, k=-Math.log((T1-Ta)/(T0-Ta))/t1, Tg=Math.round(Ta+0.25*(T0-Ta)), t2=pick([15,20,30]);
+  return gp({T:Math.log(8)/k,ylab:'T',eq:`T′ = −k(T − ${Ta})`,given:`Coffee starts at ${T0} °C in a ${Ta} °C room and reads ${T1} °C after ${t1} min.`,exact:t=>Ta+(T0-Ta)*E(-k*t),res:(t,y,d)=>d[1]+k*(y-Ta),steps:[
+    {q:`T = ${Ta} + ${T0-Ta}e<sup>−kt</sup>. Use T(${t1}) = ${T1} to find k (4 decimals).`,label:'k =',ans:k,tol:0.0006,extra:{h:Ta}},
+    {q:`Temperature at t = ${t2} min:`,label:'T =',ans:Ta+(T0-Ta)*E(-k*t2)},
+    {q:`When does it reach ${Tg} °C?`,label:'t =',ans:-Math.log((Tg-Ta)/(T0-Ta))/k},
+    {q:'Type T(t).',type:'formula',label:'T(t) =',show:`${Ta} + ${T0-Ta}*e^(-${num(k)}t)`}]}); };
+G.mixing=()=>{ const V=pick([100,200,50]),r=pick([2,4,5]),c=pick([0.5,1,2]),Q0=pick([0,10,40]),a=r/V,Qe=V*c,t1=Math.round(V/r);
+  return gp({T:Math.min(4*V/r,200),ylab:'Q',eq:'Q′ = (rate in) − (rate out)',given:`A ${V} L tank holds ${Q0} kg of salt. Brine with ${c} kg/L flows in at ${r} L/min; the mixture drains at ${r} L/min.`,exact:t=>Qe+(Q0-Qe)*E(-a*t),res:(t,y,d)=>d[1]-(r*c-a*y),steps:[
+    {q:'Rate in (kg/min) =',label:'rate in =',ans:r*c},
+    {q:'Rate out = (Q/V)·r. The coefficient of Q is',label:'r/V =',ans:a,tol:0.0006},
+    {q:'Equilibrium amount of salt:',label:'Q =',ans:Qe,extra:{h:Qe}},
+    {q:'Type Q(t).',type:'formula',label:'Q(t) =',show:`${Qe} + ${num(Q0-Qe)}*e^(-${num(a)}t)`},
+    {q:`Salt after ${t1} minutes:`,label:'Q =',ans:Qe+(Q0-Qe)*E(-a*t1)}]}); };
+G.logistic=()=>{ const r=pick([0.5,1,0.2]),K=pick([100,1000,50]),P0=K/pick([4,5,10]),A=(K-P0)/P0,t1=Math.round(Math.log(A)/r+1/r);
+  return gp({T:(Math.log(A)+4)/r,ylab:'P',eq:`P′ = ${fmt(r)}P(1 − P/${K})`,given:`P(0) = ${fmt(P0)}`,exact:t=>K/(1+A*E(-r*t)),res:(t,y,d)=>d[1]-r*y*(1-y/K),steps:[
+    {q:'Carrying capacity K =',label:'K =',ans:K,extra:{h:K}},
+    {q:'The solution is P = K/(1 + Ae<sup>−rt</sup>). A =',label:'A =',ans:A,hint:'At t = 0, P₀ = K/(1 + A).'},
+    {q:'When does P reach K/2?',label:'t =',ans:Math.log(A)/r,hint:'Set Ae<sup>−rt</sup> = 1.'},
+    {q:`P(${t1}) =`,label:'P =',ans:K/(1+A*E(-r*t1))},
+    {q:'Type P(t).',type:'formula',label:'P(t) =',show:`${K}/(1 + ${num(A)}*e^(-${r}t))`}]}); };
+
+/* --- Ch 4: second-order linear --- */
+G.second=()=>{ const kind=pick(['over','crit','under','undamped']),y0=pick([1,2,-1]),v0=pick([0,1,-1,2,-2]); let b,c,steps,exact,show,cls;
+  const d0=()=>({q:'Characteristic equation r² + br + c = 0. Discriminant b² − 4c =',label:'b² − 4c =',ans:b*b-4*c});
+  const cs=()=>({q:'What kind of motion is this?',type:'choice',options:CLASS2.slice(0).reverse(),ans:cls,hint:'Positive discriminant: overdamped. Zero: critically damped. Negative: underdamped, or undamped when b = 0.'});
+  if(kind==='over'){ const [r1,r2]=two([-1,-2,-3,-4]); b=-(r1+r2); c=r1*r2; cls='Overdamped'; const c1=(v0-r2*y0)/(r1-r2),c2=y0-c1; exact=t=>c1*E(r1*t)+c2*E(r2*t);
+    steps=[d0(),cs(),{q:'Larger root r₁ =',label:'r₁ =',ans:r1},{q:'Smaller root r₂ =',label:'r₂ =',ans:r2},
+      {q:'y = c₁e<sup>r₁t</sup> + c₂e<sup>r₂t</sup>: y(0) = c₁ + c₂, y′(0) = r₁c₁ + r₂c₂. c₁ =',label:'c₁ =',ans:c1,hint:'c₁ = (y′(0) − r₂y(0))/(r₁ − r₂).'},{q:'c₂ =',label:'c₂ =',ans:c2}];
+    show=`${num(c1)}*e^(${r1}t) + ${num(c2)}*e^(${r2}t)`; }
+  else if(kind==='crit'){ const r=pick([-1,-2]); b=-2*r; c=r*r; cls='Critically damped'; const c1=y0,c2=v0-r*y0; exact=t=>(c1+c2*t)*E(r*t);
+    steps=[d0(),cs(),{q:'Repeated root r =',label:'r =',ans:r},{q:'y = (c₁ + c₂t)e<sup>rt</sup>. c₁ =',label:'c₁ =',ans:c1},{q:'y′(0) = rc₁ + c₂. c₂ =',label:'c₂ =',ans:c2}];
+    show=`(${num(c1)} + ${num(c2)}t)*e^(${r}t)`; }
+  else { const al=kind==='under'?pick([-0.5,-1]):0,be=pick([1,2,3]); b=-2*al; c=al*al+be*be; cls=kind==='under'?'Underdamped':'Undamped'; const c1=y0,c2=(v0-al*y0)/be; exact=t=>E(al*t)*(c1*Math.cos(be*t)+c2*Math.sin(be*t));
+    steps=[d0(),cs(),{q:'Roots α ± βi. α =',label:'α =',ans:al,hint:'α = −b/2.'},{q:'β =',label:'β =',ans:be,hint:'β = √(4c − b²)/2.'},
+      {q:'y = e<sup>αt</sup>(c₁cos βt + c₂sin βt). c₁ =',label:'c₁ =',ans:c1},{q:'y′(0) = αc₁ + βc₂. c₂ =',label:'c₂ =',ans:c2}];
+    show=`e^(${num(al)}t)*(${num(c1)}*cos(${be}t) + ${num(c2)}*sin(${be}t))`; }
+  steps.push({q:'Type the solution.',type:'formula',label:'y(t) =',show});
+  return gp({T:6,eq:`y″${term(b,'y′')}${term(c,'y')} = 0`,given:`y(0) = ${fmt(y0)}, y′(0) = ${fmt(v0)}`,start:[0,y0],exact,res:(t,y,d)=>d[2]+b*d[1]+c*y,steps}); };
+G.wronskian=()=>{ const ty=pick(['exp','trig','rep','damped','dep']); let y1,y2,W,show,indep='Yes';
+  if(ty==='exp'){ const [b,a]=two([-2,-1,1,2,3]); y1=`e<sup>${ex(a)}</sup>`; y2=`e<sup>${ex(b)}</sup>`; W=t=>(b-a)*E((a+b)*t); show=`${b-a}*e^(${a+b}t)`; }
+  else if(ty==='trig'){ const b=pick([2,3]); y1=`cos ${b}t`; y2=`sin ${b}t`; W=()=>b; show=`${b}`; }
+  else if(ty==='rep'){ const r=pick([-1,1,2]); y1=`e<sup>${ex(r)}</sup>`; y2=`te<sup>${ex(r)}</sup>`; W=t=>E(2*r*t); show=`e^(${2*r}t)`; }
+  else if(ty==='damped'){ const a=pick([-1,1]),b=pick([2,3]); y1=`e<sup>${ex(a)}</sup>cos ${b}t`; y2=`e<sup>${ex(a)}</sup>sin ${b}t`; W=t=>b*E(2*a*t); show=`${b}*e^(${2*a}t)`; }
+  else { const a=pick([1,-2]),k=pick([3,-2]); y1=`e<sup>${ex(a)}</sup>`; y2=`${fmt(k)}e<sup>${ex(a)}</sup>`; W=()=>0; show='0'; indep='No'; }
+  return {kind:'none',eq:`y₁ = ${y1}, &nbsp; y₂ = ${y2}`,given:'Compute the Wronskian W = y₁y₂′ − y₁′y₂.',steps:[
+    {q:'Type W(t).',type:'formula',label:'W(t) =',show,f:e=>W(e.t),at:range(0,1.5,7).map(t=>({t}))},
+    {q:'W(0) =',label:'W(0) =',ans:W(0)},
+    {q:'Are y₁ and y₂ linearly independent?',type:'choice',options:['Yes','No'],ans:indep,hint:'Solutions are independent exactly when W ≠ 0.'}]}; };
+G.abel=()=>{ const m=pick([1,2,3]),W1=pick([2,3,-1]);
+  return {kind:'none',eq:`ty″ + ${m===1?'':m}y′ + t y = 0`,given:`Two solutions have Wronskian W(1) = ${W1}. Find W(t) without solving the equation.`,steps:[
+    {q:'Divide by t to get y″ + p(t)y′ + q(t)y = 0. p(t) =',type:'formula',label:'p(t) =',show:`${m}/t`,f:e=>m/e.t,at:[0.5,1,2,3].map(t=>({t}))},
+    {q:'Abel: W = Ce<sup>−∫p dt</sup> = C·t<sup>k</sup>. k =',label:'k =',ans:-m},
+    {q:'C =',label:'C =',ans:W1},
+    {q:'W(2) =',label:'W(2) =',ans:W1*Math.pow(2,-m)}]}; };
+G.reduction=()=>{ const m=pick([1,2,-1]),a=1-2*m,b=m*m;
+  const y2=t=>Math.pow(t,m)*Math.log(t);
+  return gp({t0:0.2,T:3,eq:`t²y″${term(a,'ty′')}${term(b,'y')} = 0`,given:`One solution is y₁ = t<sup>${m}</sup>. Find a second by reduction of order (t > 0).`,exact:y2,res:(t,y,d)=>t*t*d[2]+a*t*d[1]+b*y,steps:[
+    {q:'Try y = t<sup>r</sup>: r(r − 1) + ('+a+')r + '+b+' = 0. Its (repeated) root r =',label:'r =',ans:m},
+    {q:`Set y₂ = v·t<sup>${m}</sup>. Substituting gives tv″ + v′ = 0, so v′ = 1/t. Integrate (drop the constant): v =`,type:'formula',label:'v(t) =',show:'ln(t)',f:e=>Math.log(e.t),at:[0.5,1,2,3].map(t=>({t})),mode:'const'},
+    {q:'Type y₂(t).',type:'formula',label:'y₂ =',show:`t^(${m})*ln(t)`},
+    {q:'W(y₁, y₂) works out to t<sup>2m−1</sup>. W(2) =',label:'W(2) =',ans:Math.pow(2,2*m-1)}]}); };
+G.undet=()=>{ const ty=pick(['const','exp','poly','trig','res']);
+  if(ty==='res'){ const w=pick([1,2,3]),K=pick([1,2,4,-2]),Bc=K/(2*w); const opts=[`A cos ${ex(w)} + B sin ${ex(w)}`,`t(A cos ${ex(w)} + B sin ${ex(w)})`,`At cos ${ex(w)}`,'At + B'];
+    return gp({T:12,eq:`y″ + ${w*w}y = ${fmt(K)}cos ${ex(w)}`,given:'Find a particular solution y<sub>p</sub>.',exact:t=>Bc*t*Math.sin(w*t),res:(t,y,d)=>d[2]+w*w*y-K*Math.cos(w*t),steps:[
+      {q:'Homogeneous roots are ±βi. β =',label:'β =',ans:w},
+      {q:'Which guess works for y<sub>p</sub>?',type:'choice',options:opts,ans:opts[1],hint:`cos ${ex(w)} already solves the homogeneous equation, so multiply the usual guess by t. This is resonance.`},
+      {q:'Substitute and match coefficients. A =',label:'A =',ans:0,hint:'Only −2Aω sin ωt + 2Bω cos ωt survives.'},
+      {q:'B =',label:'B =',ans:Bc,hint:`2B·${w} = ${fmt(K)}.`},
+      {q:'Type y<sub>p</sub>(t).',type:'formula',label:'y_p =',show:`${num(Bc)}t*sin(${w}t)`,mode:'basis',basis:[t=>Math.cos(w*t),t=>Math.sin(w*t)]}]}); }
+  const [r1,r2]=two([-1,-2,-3]),b=-(r1+r2),c=r1*r2; let g,gs,opts,ans,co,yp,show;
+  if(ty==='const'){ const K=pick([2,3,6,-4]),A=K/c; g=()=>K; gs=fmt(K); opts=['A','At + B','Ae<sup>t</sup>','A cos t + B sin t']; ans='A'; co=[{q:'Substitute y<sub>p</sub> = A. A =',label:'A =',ans:A}]; yp=()=>A; show=num(A); }
+  else if(ty==='exp'){ const s=pick([1,2]),K=pick([2,3,-1]),A=K/(s*s+b*s+c); g=t=>K*E(s*t); gs=`${fmt(K)}e<sup>${ex(s)}</sup>`; opts=['A',`Ae<sup>${ex(s)}</sup>`,`Ate<sup>${ex(s)}</sup>`,'At + B']; ans=opts[1]; co=[{q:`Substituting: A(${s*s} + ${b}·${s} + ${c}) = ${fmt(K)}. A =`,label:'A =',ans:A}]; yp=t=>A*E(s*t); show=`${num(A)}*e^(${s}t)`; }
+  else if(ty==='poly'){ const K=pick([1,2,3,-2]),A=K/c,B=-b*A/c; g=t=>K*t; gs=term(K,'t',true); opts=['A','At','At + B','At² + Bt + C']; ans='At + B'; co=[{q:`Substituting: ${b}A + ${c}(At + B) = ${fmt(K)}t. A =`,label:'A =',ans:A},{q:'B =',label:'B =',ans:B,hint:`Constants: ${b}A + ${c}B = 0.`}]; yp=t=>A*t+B; show=`${num(A)}t + ${num(B)}`; }
+  else { const w=pick([1,2]),K=pick([1,2,5]),D=(c-w*w)**2+(b*w)**2,A=K*(c-w*w)/D,B=K*b*w/D; g=t=>K*Math.cos(w*t); gs=`${fmt(K)}cos ${ex(w)}`; opts=[`A cos ${ex(w)}`,`A cos ${ex(w)} + B sin ${ex(w)}`,`t(A cos ${ex(w)} + B sin ${ex(w)})`,'Ae<sup>t</sup>']; ans=opts[1];
+    co=[{q:`Matching cos and sin terms: (${c} − ${w*w})A + ${b*w}B = ${K} and −${b*w}A + (${c} − ${w*w})B = 0. A (4 decimals or a fraction) =`,label:'A =',ans:A,tol:0.0006},{q:'B =',label:'B =',ans:B,tol:0.0006}]; yp=t=>A*Math.cos(w*t)+B*Math.sin(w*t); show=`${num(A)}*cos(${w}t) + ${num(B)}*sin(${w}t)`; }
+  return gp({T:4,eq:`y″${term(b,'y′')}${term(c,'y')} = ${gs}`,given:'Find a particular solution y<sub>p</sub>.',exact:yp,res:(t,y,d)=>d[2]+b*d[1]+c*y-g(t),steps:[
+    {q:'Homogeneous roots: larger r₁ =',label:'r₁ =',ans:r1},{q:'r₂ =',label:'r₂ =',ans:r2},
+    {q:'Which guess works for y<sub>p</sub>?',type:'choice',options:opts,ans,hint:'Match the form of g(t). Multiply by t only if the guess already solves the homogeneous equation.'},
+    ...co,
+    {q:'Type y<sub>p</sub>(t).',type:'formula',label:'y_p =',show,mode:'basis',basis:[t=>E(r1*t),t=>E(r2*t)]}]}); };
+G.vop=()=>{ const [r1,r2]=two([-2,-1,1,2]),d=r1-r2;
+  const ypf=t=>t*E(r1*t)/d-E(r1*t)/(d*d), at=range(0,1.5,7).map(t=>({t}));
+  return gp({T:2,eq:`y″${term(-(r1+r2),'y′')}${term(r1*r2,'y')} = e<sup>${ex(r1)}</sup>`,given:`Homogeneous solutions: y₁ = e<sup>${ex(r1)}</sup>, y₂ = e<sup>${ex(r2)}</sup>. Use variation of parameters.`,exact:ypf,res:(t,y,dd)=>dd[2]-(r1+r2)*dd[1]+r1*r2*y-E(r1*t),steps:[
+    {q:'W = y₁y₂′ − y₁′y₂ =',type:'formula',label:'W =',show:`${-d}*e^(${r1+r2}t)`,f:e=>-d*E((r1+r2)*e.t),at},
+    {q:'u₁′ = −y₂g/W =',type:'formula',label:'u₁′ =',show:`1/${num(d)}`,f:()=>1/d,at},
+    {q:'u₂′ = y₁g/W =',type:'formula',label:'u₂′ =',show:`e^(${d}t)/${num(-d)}`,f:e=>E(d*e.t)/(-d),at},
+    {q:'Integrate (constant 0): u₁ =',type:'formula',label:'u₁ =',show:`t/${num(d)}`,f:e=>e.t/d,at,mode:'const'},
+    {q:'u₂ =',type:'formula',label:'u₂ =',show:`-e^(${d}t)/${d*d}`,f:e=>-E(d*e.t)/(d*d),at,mode:'const'},
+    {q:'y<sub>p</sub> = u₁y₁ + u₂y₂ =',type:'formula',label:'y_p =',show:`t*e^(${r1}t)/${num(d)} - e^(${r1}t)/${d*d}`,mode:'basis',basis:[t=>E(r1*t),t=>E(r2*t)]}]}); };
+G.vopTrig=()=>{ const isSec=Math.random()<0.5, at=range(-1.1,1.1,9).map(t=>({t})), basis=[Math.cos,Math.sin];
+  if(isSec) return gp({t0:-1.3,T:1.3,eq:'y″ + y = sec t',given:'y₁ = cos t, y₂ = sin t. Use variation of parameters on −π/2 < t < π/2.',exact:t=>Math.cos(t)*Math.log(Math.cos(t))+t*Math.sin(t),res:(t,y,d)=>d[2]+y-1/Math.cos(t),steps:[
+    {q:'W =',type:'formula',label:'W =',show:'1',f:()=>1,at},
+    {q:'u₁′ = −y₂g/W =',type:'formula',label:'u₁′ =',show:'-tan(t)',f:e=>-Math.tan(e.t),at},
+    {q:'u₂′ = y₁g/W =',type:'formula',label:'u₂′ =',show:'1',f:()=>1,at},
+    {q:'u₁ =',type:'formula',label:'u₁ =',show:'ln(cos(t))',f:e=>Math.log(Math.cos(e.t)),at,mode:'const',hint:'∫ tan t dt = −ln|cos t|.'},
+    {q:'u₂ =',type:'formula',label:'u₂ =',show:'t',f:e=>e.t,at,mode:'const'},
+    {q:'y<sub>p</sub> = u₁y₁ + u₂y₂ =',type:'formula',label:'y_p =',show:'cos(t)*ln(cos(t)) + t*sin(t)',mode:'basis',basis}]});
+  return gp({t0:-1.3,T:1.3,eq:'y″ + y = tan t',given:'y₁ = cos t, y₂ = sin t. Use variation of parameters on −π/2 < t < π/2.',exact:t=>-Math.cos(t)*Math.log(1/Math.cos(t)+Math.tan(t)),res:(t,y,d)=>d[2]+y-Math.tan(t),steps:[
+    {q:'W =',type:'formula',label:'W =',show:'1',f:()=>1,at},
+    {q:'u₁′ = −y₂g/W =',type:'formula',label:'u₁′ =',show:'-sin(t)*tan(t)',f:e=>-Math.sin(e.t)*Math.tan(e.t),at},
+    {q:'u₂′ = y₁g/W =',type:'formula',label:'u₂′ =',show:'sin(t)',f:e=>Math.sin(e.t),at},
+    {q:'u₁ = (hint: −sin t tan t = cos t − sec t)',type:'formula',label:'u₁ =',show:'sin(t) - ln(sec(t)+tan(t))',f:e=>Math.sin(e.t)-Math.log(1/Math.cos(e.t)+Math.tan(e.t)),at,mode:'const'},
+    {q:'u₂ =',type:'formula',label:'u₂ =',show:'-cos(t)',f:e=>-Math.cos(e.t),at,mode:'const'},
+    {q:'y<sub>p</sub> = u₁y₁ + u₂y₂ (simplify) =',type:'formula',label:'y_p =',show:'-cos(t)*ln(sec(t)+tan(t))',mode:'basis',basis}]}); };
+
+/* --- Ch 5: applications of second order --- */
+G.spring=()=>{ const w0=pick([1,2,3]),m=pick([1,2,0.5]),k=m*w0*w0,reg=pick(CLASS2),gc=2*m*w0;
+  const g={Undamped:0,Underdamped:0.4*gc,'Critically damped':gc,Overdamped:1.6*gc}[reg], y0=pick([1,2]);
+  const steps=[{q:'Natural frequency ω₀ = √(k/m) =',label:'ω₀ =',ans:w0},{q:'Critical damping γ<sub>c</sub> = 2√(km) =',label:'γ_c =',ans:gc},{q:'Classify the motion.',type:'choice',options:CLASS2,ans:reg,hint:'Compare γ to γ<sub>c</sub>.'}];
+  if(reg==='Undamped') steps.push({q:'Period T = 2π/ω₀ =',label:'T =',ans:2*PI/w0});
+  else if(reg==='Underdamped') steps.push({q:'Quasi-frequency μ = √(4km − γ²)/(2m) =',label:'μ =',ans:Math.sqrt(4*k*m-g*g)/(2*m)},{q:'Quasi-period 2π/μ =',label:'T_d =',ans:2*PI*2*m/Math.sqrt(4*k*m-g*g)});
+  else steps.push({q:'Larger root of mr² + γr + k = 0:',label:'r₁ =',ans:(-g+Math.sqrt(Math.max(0,g*g-4*m*k)))/(2*m)});
+  return gp({T:10,eq:`${fmt(m)}y″${term(g,'y′')}${term(k,'y')} = 0`,given:`Mass ${fmt(m)} kg, damping γ = ${fmt(g)} N·s/m, spring k = ${fmt(k)} N/m. y(0) = ${y0} m, y′(0) = 0.`,start:[0,y0],exact:solve2(m,g,k,y0,0),res:null,steps}); };
+G.rlc=()=>{ const L=pick([1,0.5,2]),w0=pick([1,2,4]),Ci=L*w0*w0,Rc=2*L*w0,reg=pick(['Underdamped','Critically damped','Overdamped']),R={Underdamped:0.4*Rc,'Critically damped':Rc,Overdamped:1.8*Rc}[reg],q0=pick([1,2]);
+  return gp({T:8,ylab:'q',eq:'Lq″ + Rq′ + q/C = 0',given:`L = ${fmt(L)} H, R = ${fmt(R)} Ω, C = ${+(1/Ci).toPrecision(3)} F. q(0) = ${q0} C, q′(0) = 0.`,start:[0,q0],exact:solve2(L,R,Ci,q0,0),steps:[
+    {q:'Resonant frequency ω₀ = 1/√(LC) =',label:'ω₀ =',ans:w0},
+    {q:'Critical resistance R<sub>c</sub> = 2√(L/C) =',label:'R_c =',ans:Rc},
+    {q:'Classify the circuit.',type:'choice',options:['Underdamped','Critically damped','Overdamped','Undamped'],ans:reg,hint:'Compare R to R<sub>c</sub>.'},
+    {q:'Larger real part of the roots of Lr² + Rr + 1/C = 0:',label:'Re r =',ans:R*R-4*L*Ci<0?-R/(2*L):(-R+Math.sqrt(R*R-4*L*Ci))/(2*L)}]}); };
+G.beats=()=>{ const w0=pick([2,3]),w=w0-pick([0.2,0.25,0.5]),F=pick([1,2]),A=F/(w0*w0-w*w),dl=(w0-w)/2;
+  return gp({T:Math.min(60,2.2*PI/dl),eq:`y″ + ${w0*w0}y = ${F===1?'':F}cos ${fmt(w)}t`,given:'y(0) = 0, y′(0) = 0. Forcing close to the natural frequency.',exact:t=>A*(Math.cos(w*t)-Math.cos(w0*t)),res:(t,y,d)=>d[2]+w0*w0*y-F*Math.cos(w*t),steps:[
+    {q:'Natural frequency ω₀ =',label:'ω₀ =',ans:w0},
+    {q:'y<sub>p</sub> = A cos ωt with A = F/(ω₀² − ω²). A =',label:'A =',ans:A},
+    {q:'The solution is y = A(cos ωt − cos ω₀t) = 2A sin(δt) sin(σt). Slow frequency δ = (ω₀ − ω)/2 =',label:'δ =',ans:dl},
+    {q:'Time between loud beats π/δ =',label:'beat =',ans:PI/dl},
+    {q:'Type y(t).',type:'formula',label:'y(t) =',show:`${num(A)}*(cos(${w}t) - cos(${w0}t))`}]}); };
+
+/* --- Ch 6: higher order --- */
+G.higher=()=>{ const ty=pick(['real','real','cplx']); let roots,ex3,a,b,c,steps,show,cs;
+  if(ty==='real'){ const s=[-3,-2,-1,0,1].sort(()=>Math.random()-.5).slice(0,3).sort((x,y)=>y-x); cs=[pick([-1,1,2]),pick([-1,1,2]),pick([-1,1,2])];
+    a=-(s[0]+s[1]+s[2]); b=s[0]*s[1]+s[0]*s[2]+s[1]*s[2]; c=-s[0]*s[1]*s[2];
+    ex3=t=>cs[0]*E(s[0]*t)+cs[1]*E(s[1]*t)+cs[2]*E(s[2]*t);
+    const y0=cs[0]+cs[1]+cs[2],y1=cs[0]*s[0]+cs[1]*s[1]+cs[2]*s[2],y2=cs[0]*s[0]**2+cs[1]*s[1]**2+cs[2]*s[2]**2;
+    steps=[{q:'Characteristic polynomial r³ + ar² + br + c. Largest root (try divisors of c):',label:'r₁ =',ans:s[0]},{q:'Middle root:',label:'r₂ =',ans:s[1]},{q:'Smallest root:',label:'r₃ =',ans:s[2]},
+      {q:'y = c₁e<sup>r₁t</sup> + c₂e<sup>r₂t</sup> + c₃e<sup>r₃t</sup>. Solve the 3×3 system from the initial values. c₁ =',label:'c₁ =',ans:cs[0]},{q:'c₂ =',label:'c₂ =',ans:cs[1]},{q:'c₃ =',label:'c₃ =',ans:cs[2]}];
+    show=`${num(cs[0])}*e^(${s[0]}t) + ${num(cs[1])}*e^(${s[1]}t) + ${num(cs[2])}*e^(${s[2]}t)`;
+    return gp({T:2,eq:`y‴${term(a,'y″')}${term(b,'y′')}${term(c,'y')} = 0`,given:`y(0) = ${y0}, y′(0) = ${y1}, y″(0) = ${y2}`,exact:ex3,res:(t,y,d)=>d[3]+a*d[2]+b*d[1]+c*y,steps:[...steps,{q:'Type the solution.',type:'formula',label:'y(t) =',show}]}); }
+  const r0=pick([-1,-2,1]),be=pick([1,2]); cs=[pick([1,2,-1]),pick([1,-1,2]),pick([1,-2,0])];
+  a=-r0; b=be*be; c=-r0*be*be; ex3=t=>cs[0]*E(r0*t)+cs[1]*Math.cos(be*t)+cs[2]*Math.sin(be*t);
+  const y0=cs[0]+cs[1],y1=r0*cs[0]+be*cs[2],y2=r0*r0*cs[0]-be*be*cs[1];
+  return gp({T:6,eq:`y‴${term(a,'y″')}${term(b,'y′')}${term(c,'y')} = 0`,given:`y(0) = ${y0}, y′(0) = ${y1}, y″(0) = ${y2}`,exact:ex3,res:(t,y,d)=>d[3]+a*d[2]+b*d[1]+c*y,steps:[
+    {q:'The polynomial factors as (r − r₀)(r² + β²). Real root r₀ =',label:'r₀ =',ans:r0,hint:'Group terms: r²(r + a) + b(r + a).'},
+    {q:'β =',label:'β =',ans:be},
+    {q:'y = c₁e<sup>r₀t</sup> + c₂cos βt + c₃sin βt. c₁ =',label:'c₁ =',ans:cs[0]},{q:'c₂ =',label:'c₂ =',ans:cs[1]},{q:'c₃ =',label:'c₃ =',ans:cs[2]},
+    {q:'Type the solution.',type:'formula',label:'y(t) =',show:`${num(cs[0])}*e^(${r0}t) + ${num(cs[1])}*cos(${be}t) + ${num(cs[2])}*sin(${be}t)`}]}); };
+
+/* --- Ch 7: series --- */
+G.series=()=>{ const al=pick([-1,0,1]),be=pick([-2,-1,1,2]),a0=pick([1,2]),a1=pick([0,1,-1]);
+  const R=n=>-(al*n+be)/((n+2)*(n+1)), a=[a0,a1]; for(let n=0;n<4;n++) a[n+2]=R(n)*a[n];
+  const S5=x=>a.reduce((s,c,i)=>s+c*Math.pow(x,i),0), F=(x,Y)=>[Y[1],-al*x*Y[1]-be*Y[0]];
+  const truth=integrate(F,0,[a0,a1],-2.2,0.01).reverse().concat(integrate(F,0,[a0,a1],2.2,0.01).slice(1)).map(([x,Y])=>[x,Y[0]]);
+  const view=autoView(truth,-2.2,2.2);
+  return {kind:'graph',var:'x',eq:`y″${term(al,'xy′')}${term(be,'y')} = 0`,given:`Power series about x = 0 with y(0) = ${a0}, y′(0) = ${a1}, so a₀ = ${a0}, a₁ = ${a1}.`,truth,view,start:[0,a0],mineStatic:curve(S5,-2.2,2.2),steps:[
+    {q:'Substitute y = Σaₙxⁿ. Collecting xⁿ gives aₙ₊₂ = R(n)·aₙ. Type R(n).',type:'formula',label:'R(n) =',show:`-(${al}n + ${num(be)})/((n+2)(n+1))`,f:e=>R(e.n),at:[0,1,2,3,4,5].map(n=>({n})),hint:'y″ = Σ(n+2)(n+1)aₙ₊₂xⁿ and xy′ = Σ n aₙxⁿ. So (n+2)(n+1)aₙ₊₂ + (αn + β)aₙ = 0, where α multiplies xy′ and β multiplies y.'},
+    {q:'a₂ =',label:'a₂ =',ans:a[2],tol:0.0006},{q:'a₃ =',label:'a₃ =',ans:a[3],tol:0.0006},{q:'a₄ =',label:'a₄ =',ans:a[4],tol:0.0006},{q:'a₅ =',label:'a₅ =',ans:a[5],tol:0.0006},
+    {q:'Estimate y(0.5) with the terms through x⁵ (4 decimals).',label:'y(0.5) ≈',ans:S5(0.5),tol:0.0006}]}; };
+G.eulerEq=()=>{ let r1,r2,c1,c2; [r1,r2]=two([-1,0,1,2,3]); c1=pick([-1,1,2]); c2=pick([-1,1,2]);
+  const al=1-(r1+r2),be=r1*r2,y0=c1+c2,v0=r1*c1+r2*c2, ex1=x=>c1*Math.pow(x,r1)+c2*Math.pow(x,r2);
+  return gp({t0:0.3,T:3,var:'x',eq:`x²y″${term(al,'xy′')}${term(be,'y')} = 0`,given:`y(1) = ${y0}, y′(1) = ${v0}. Solve for x > 0.`,start:[1,y0],exact:ex1,res:(x,y,d)=>x*x*d[2]+al*x*d[1]+be*y,steps:[
+    {q:'What kind of point is x = 0?',type:'choice',options:['Ordinary point','Regular singular point','Irregular singular point'],ans:'Regular singular point',hint:'Divide by x²: p = α/x, q = β/x². Since xp and x²q are analytic at 0, it is regular singular.'},
+    {q:`Try y = x<sup>r</sup>: r(r − 1) + ${fmt(al)}r + ${fmt(be)} = 0. Larger root:`,label:'r₁ =',ans:r1},
+    {q:'Smaller root:',label:'r₂ =',ans:r2},
+    {q:'y = c₁x<sup>r₁</sup> + c₂x<sup>r₂</sup>. y(1) = c₁ + c₂, y′(1) = r₁c₁ + r₂c₂. c₁ =',label:'c₁ =',ans:c1},{q:'c₂ =',label:'c₂ =',ans:c2},
+    {q:'Type y(x).',type:'formula',label:'y(x) =',show:`${num(c1)}*x^(${r1}) + ${num(c2)}*x^(${r2})`}]}); };
+G.frob=()=>{ const B=[
+    {eq:'2x²y″ + 3xy′ + (x − 1)y = 0',p0:1.5,q0:-0.5,r:[0.5,-1]},{eq:'x²y″ + xy′ + (x² − 1/4)y = 0',p0:1,q0:-0.25,r:[0.5,-0.5]},
+    {eq:'x²y″ + xy′ + (x² − 1)y = 0',p0:1,q0:-1,r:[1,-1]},{eq:'x²y″ − x(1 + x)y′ + y = 0',p0:-1,q0:1,r:[1,1]},
+    {eq:'3xy″ + y′ − y = 0',p0:1/3,q0:0,r:[2/3,0]},{eq:'2xy″ + y′ + xy = 0',p0:0.5,q0:0,r:[0.5,0]},
+    {eq:'x³y″ + y = 0',irr:1},{eq:'x²y″ + y′ + y = 0',irr:1}];
+  const e=pick(B), steps=[{q:'What kind of point is x = 0?',type:'choice',options:['Ordinary point','Regular singular point','Irregular singular point'],ans:e.irr?'Irregular singular point':'Regular singular point',hint:'Write y″ + p(x)y′ + q(x)y = 0. It is regular singular if xp(x) and x²q(x) stay finite (analytic) at 0.'}];
+  if(e.irr) steps.push({q:'Is x = 1 an ordinary point?',type:'choice',options:['Yes','No'],ans:'Yes',hint:'The leading coefficient is nonzero at x = 1.'});
+  else steps.push({q:'Rewrite as x²y″ + x·p(x)y′ + q(x)y = 0. p₀ = p(0) =',label:'p₀ =',ans:e.p0,tol:0.006},{q:'q₀ = q(0) =',label:'q₀ =',ans:e.q0,tol:0.006},
+    {q:'Indicial equation r(r − 1) + p₀r + q₀ = 0. Larger root:',label:'r₁ =',ans:e.r[0],tol:0.006},{q:'Smaller root:',label:'r₂ =',ans:e.r[1],tol:0.006},
+    {q:'Does the method of Frobenius guarantee two series solutions of the form x<sup>r</sup>Σaₙxⁿ?',type:'choice',options:['Yes','No, a log term may appear'],ans:(e.r[0]===e.r[1]||Number.isInteger(e.r[0]-e.r[1]))?'No, a log term may appear':'Yes',hint:'Trouble happens when r₁ − r₂ is a whole number (including 0).'});
+  return {kind:'none',eq:e.eq,given:'Frobenius analysis at x = 0.',steps}; };
+
+/* --- Ch 8: Laplace --- */
+const LTS=[
+  ()=>{ const a=pick([-3,-2,-1,1,2,3]); return {f:`e<sup>${ex(a)}</sup>`,F:s=>1/(s-a),show:`1/(s - ${num(a)})`}; },
+  ()=>{ const b=pick([1,2,3]); return {f:`sin ${ex(b)}`,F:s=>b/(s*s+b*b),show:`${b}/(s^2 + ${b*b})`}; },
+  ()=>{ const b=pick([1,2,3]); return {f:`cos ${ex(b)}`,F:s=>s/(s*s+b*b),show:`s/(s^2 + ${b*b})`}; },
+  ()=>{ const n=pick([1,2,3]); return {f:n>1?`t<sup>${n}</sup>`:'t',F:s=>fact(n)/Math.pow(s,n+1),show:`${fact(n)}/s^${n+1}`}; },
+  ()=>{ const a=pick([-1,1,-2]),b=pick([1,2]); return {f:`e<sup>${ex(a)}</sup>sin ${ex(b)}`,F:s=>b/((s-a)**2+b*b),show:`${b}/((s - ${num(a)})^2 + ${b*b})`}; },
+  ()=>{ const a=pick([-1,1,-2]),b=pick([1,2]); return {f:`e<sup>${ex(a)}</sup>cos ${ex(b)}`,F:s=>(s-a)/((s-a)**2+b*b),show:`(s - ${num(a)})/((s - ${num(a)})^2 + ${b*b})`}; },
+  ()=>{ const K=pick([2,3,5]),a=pick([1,2]); return {f:`${K}te<sup>${ex(a)}</sup>`,F:s=>K/((s-a)**2),show:`${K}/(s - ${a})^2`}; }];
+G.lapTable=()=>{ const idx=[0,1,2,3,4,5,6].sort(()=>Math.random()-.5).slice(0,3), at=[4,5.5,7,9].map(s=>({s}));
+  const L=idx.map(i=>LTS[i]()), K=pick([2,3,-1]);
+  return {kind:'none',eq:'F(s) = ℒ{f(t)} = ∫₀<sup>∞</sup> e<sup>−st</sup>f(t) dt',given:'Use the table and the shifting rules.',steps:[
+    ...L.map(o=>({q:`ℒ{${o.f}} =`,type:'formula',label:'F(s) =',show:o.show,f:e=>o.F(e.s),at,hint:'Shift rule: ℒ{e<sup>at</sup>f(t)} = F(s − a).'})),
+    {q:`Linearity: ℒ{${fmt(K)}·${L[0].f} + ${L[1].f}} evaluated at s = 5:`,label:'value =',ans:K*L[0].F(5)+L[1].F(5)}]}; };
+G.lapInverse=()=>{ if(Math.random()<0.5){ let [a,b]=two([-3,-2,-1,1,2]); const A=pick([1,2,-1,3]),B=pick([1,-2,2]),p=A+B,q=-(A*b+B*a);
+    return gp({T:2,eq:`F(s) = (${term(p,'s',true)||'0'}${term(q,'')}) / ((s ${a<0?'+ '+(-a):'− '+a})(s ${b<0?'+ '+(-b):'− '+b}))`,given:'Find f(t) = ℒ⁻¹{F}.',exact:t=>A*E(a*t)+B*E(b*t),steps:[
+      {q:`Partial fractions: F = A/(s − ${fmt(a)}) + B/(s − ${fmt(b)}). A =`,label:'A =',ans:A,hint:`Cover-up: multiply by (s − ${fmt(a)}) and set s = ${fmt(a)}.`},
+      {q:'B =',label:'B =',ans:B},
+      {q:'Type f(t).',type:'formula',label:'f(t) =',show:`${A}*e^(${a}t) + ${B}*e^(${b}t)`}]}); }
+  const al=pick([-1,1,-2,2]),be=pick([1,2,3]),A=pick([1,2,-1]),B=pick([1,-1,2]);
+  return gp({T:5,eq:`F(s) = (${term(A,'s',true)}${term(B*be-A*al,'')}) / (s²${term(-2*al,'s')}${term(al*al+be*be,'')})`,given:'Find f(t) = ℒ⁻¹{F}.',exact:t=>E(al*t)*(A*Math.cos(be*t)+B*Math.sin(be*t)),steps:[
+    {q:'Complete the square: denominator = (s − α)² + β². α =',label:'α =',ans:al},{q:'β =',label:'β =',ans:be},
+    {q:'Write the numerator as A(s − α) + Bβ. A =',label:'A =',ans:A},{q:'B =',label:'B =',ans:B},
+    {q:'Type f(t).',type:'formula',label:'f(t) =',show:`e^(${al}t)*(${A}*cos(${be}t) + ${B}*sin(${be}t))`}]}); };
+G.lapIVP=()=>{ const at=[4,5.5,7,9].map(s=>({s}));
+  if(Math.random()<0.5){ const p=pick([1,2,3]),K=pick([2,3,6,-2]),y0=pick([0,1,-1,2]);
+    return gp({T:4,eq:`y′${term(p,'y')} = ${fmt(K)}`,given:`y(0) = ${y0}. Solve with Laplace transforms.`,start:[0,y0],exact:t=>K/p+(y0-K/p)*E(-p*t),res:(t,y,d)=>d[1]+p*y-K,steps:[
+      {q:'Transform: sY − y(0) + pY = K/s. Solve for Y(s).',type:'formula',label:'Y(s) =',show:`(${y0}s + ${num(K)})/(s(s + ${p}))`,f:e=>(y0*e.s+K)/(e.s*(e.s+p)),at},
+      {q:`Partial fractions Y = A/s + B/(s + ${p}). A =`,label:'A =',ans:K/p},{q:'B =',label:'B =',ans:y0-K/p},
+      {q:'Type y(t).',type:'formula',label:'y(t) =',show:`${num(K/p)} + ${num(y0-K/p)}*e^(-${p}t)`}]}); }
+  const [r1,r2]=two([-3,-2,-1,1,2]),y0=pick([1,2,0,-1]),v0=pick([0,1,-2,3]),A=(v0-r2*y0)/(r1-r2),B=y0-A;
+  return gp({T:2,eq:`y″${term(-(r1+r2),'y′')}${term(r1*r2,'y')} = 0`,given:`y(0) = ${y0}, y′(0) = ${v0}. Solve with Laplace transforms.`,start:[0,y0],exact:t=>A*E(r1*t)+B*E(r2*t),res:(t,y,d)=>d[2]-(r1+r2)*d[1]+r1*r2*y,steps:[
+    {q:'Transform with ℒ{y″} = s²Y − sy(0) − y′(0) and ℒ{y′} = sY − y(0). Solve for Y(s).',type:'formula',label:'Y(s) =',show:`(${y0}s + ${num(v0-(r1+r2)*y0)})/((s - ${num(r1)})(s - ${num(r2)}))`,f:e=>(y0*e.s+v0-(r1+r2)*y0)/((e.s-r1)*(e.s-r2)),at},
+    {q:`Partial fractions Y = A/(s − ${fmt(r1)}) + B/(s − ${fmt(r2)}). A =`,label:'A =',ans:A},{q:'B =',label:'B =',ans:B},
+    {q:'Type y(t).',type:'formula',label:'y(t) =',show:`${num(A)}*e^(${r1}t) + ${num(B)}*e^(${r2}t)`}]}); };
+G.lapStep=()=>{ const ty=pick(['step','impulse','conv']), at=[3,4.5,6].map(s=>({s}));
+  if(ty==='step'){ const a=pick([1,2]),c=pick([1,2]),K=pick([2,3,4]),ex1=t=>t<c?0:K/a*(1-E(-a*(t-c))), ats=range(c+0.3,c+4,6);
+    return gp({T:c+5,eq:`y′${term(a,'y')} = ${K}u<sub>${c}</sub>(t)`,given:`y(0) = 0. u<sub>${c}</sub> switches on at t = ${c}.`,exact:ex1,steps:[
+      {q:`ℒ{${K}u<sub>${c}</sub>(t)} =`,type:'formula',label:'ℒ =',show:`${K}e^(-${c}s)/s`,f:e=>K*E(-c*e.s)/e.s,at},
+      {q:'Y(s) =',type:'formula',label:'Y(s) =',show:`${K}e^(-${c}s)/(s(s + ${a}))`,f:e=>K*E(-c*e.s)/(e.s*(e.s+a)),at},
+      {q:`1/(s(s + ${a})) = A/s + B/(s + ${a}). A =`,label:'A =',ans:1/a},{q:'B =',label:'B =',ans:-1/a},
+      {q:`For t > ${c}, y(t) =`,type:'formula',label:'y(t) =',show:`${num(K/a)}*(1 - e^(-${a}(t - ${c})))`,f:e=>ex1(e.t),at:ats.map(t=>({t}))},
+      {q:`y(${c+1}) =`,label:'y =',ans:ex1(c+1)}]}); }
+  if(ty==='impulse'){ const w=pick([1,2,3]),c=pick([1,2]),K=pick([1,2]),ex1=t=>t<c?0:K/w*Math.sin(w*(t-c));
+    return gp({T:c+8,eq:`y″ + ${w*w}y = ${K===1?'':K}δ(t − ${c})`,given:`y(0) = 0, y′(0) = 0. A hammer strike at t = ${c}.`,exact:ex1,steps:[
+      {q:`ℒ{${K===1?'':K}δ(t − ${c})} =`,type:'formula',label:'ℒ =',show:`${K}e^(-${c}s)`,f:e=>K*E(-c*e.s),at},
+      {q:'Y(s) =',type:'formula',label:'Y(s) =',show:`${K}e^(-${c}s)/(s^2 + ${w*w})`,f:e=>K*E(-c*e.s)/(e.s*e.s+w*w),at},
+      {q:`For t > ${c}, y(t) =`,type:'formula',label:'y(t) =',show:`${num(K/w)}*sin(${w}(t - ${c}))`,f:e=>ex1(e.t),at:range(c+0.2,c+5,7).map(t=>({t}))},
+      {q:'Amplitude of the oscillation after the strike:',label:'amp =',ans:K/w}]}); }
+  if(Math.random()<0.5){ const [a,b]=two([-2,-1,1,2]);
+    return gp({T:2,eq:`f(t) = e<sup>${ex(a)}</sup>, &nbsp; g(t) = e<sup>${ex(b)}</sup>`,given:'Compute the convolution (f ∗ g)(t) = ∫₀ᵗ f(t − τ)g(τ) dτ.',exact:t=>(E(a*t)-E(b*t))/(a-b),steps:[
+      {q:'(f ∗ g)(t) =',type:'formula',label:'(f∗g) =',show:`(e^(${a}t) - e^(${b}t))/${a-b}`},
+      {q:'Check: ℒ{f ∗ g} = F(s)G(s). Evaluate it at s = 4.',label:'F(4)G(4) =',ans:1/((4-a)*(4-b))}]}); }
+  const w=pick([1,2,3]);
+  return gp({T:8,eq:`f(t) = sin ${ex(w)}, &nbsp; g(t) = 1`,given:'Compute (f ∗ g)(t) = ∫₀ᵗ sin(ωτ) dτ, then confirm with Laplace.',exact:t=>(1-Math.cos(w*t))/w,steps:[
+    {q:'(f ∗ g)(t) =',type:'formula',label:'(f∗g) =',show:`(1 - cos(${w}t))/${w}`},
+    {q:'ℒ{f ∗ g} = F(s)·G(s). Type it.',type:'formula',label:'F·G =',show:`${w}/(s(s^2 + ${w*w}))`,f:e=>w/(e.s*(e.s*e.s+w*w)),at}]}); };
+
+/* --- Ch 9: systems --- */
+G.realSys=()=>{ let l1,l2,m1,m2,c1,c2,x0,y0;
+  for(;;){ [l1,l2]=two([-3,-2,-1,1,2]); m1=ri(-2,2); m2=m1+pick([-1,1]); if(m2<-2||m2>2) continue; c1=pick([-2,-1,1,2]); c2=pick([-2,-1,1,2]); x0=c1+c2; y0=c1*m1+c2*m2; if(Math.abs(x0)<=3.5&&Math.abs(y0)<=3.5&&(x0||y0)) break; }
+  const dP=m2-m1,A=[[(l1*m2-l2*m1)/dP,(l2-l1)/dP],[m1*m2*(l1-l2)/dP,(l2*m2-l1*m1)/dP]],cls=l1*l2<0?'Saddle':l1<0?'Node sink':'Node source';
+  const X=t=>c1*E(l1*t)+c2*E(l2*t),Y=t=>c1*m1*E(l1*t)+c2*m2*E(l2*t), truth=[],sample=[];
+  for(let t=0;t<=8;t+=0.01){ const p=[X(t),Y(t)]; truth.push(p); if(truth.length%10===1) sample.push(t); if(Math.abs(p[0])>4.3||Math.abs(p[1])>4.3||Math.hypot(...p)<0.03) break; }
+  return {kind:'phase',view:[-4,4,-4,4],field:linField(A),eq:sysEq(A),given:`𝐱(0) = (${fmt(x0)}, ${fmt(y0)})`,start:[x0,y0],truth,sample,exact2:[X,Y],steps:[
+    {q:'Trace τ =',label:'τ =',ans:l1+l2},{q:'Determinant Δ =',label:'Δ =',ans:l1*l2},
+    {q:'λ² − τλ + Δ = 0. Larger eigenvalue λ₁ =',label:'λ₁ =',ans:l1},{q:'λ₂ =',label:'λ₂ =',ans:l2},
+    {q:'Eigenvector v₁ = (1, m₁) from (A − λ₁I)v₁ = 0. m₁ =',label:'m₁ =',ans:m1,hint:`First row: (${fmt(A[0][0])} − λ₁) + ${fmt(A[0][1])}·m₁ = 0.`,extra:{dir:[1,m1]}},
+    {q:'v₂ = (1, m₂). m₂ =',label:'m₂ =',ans:m2,extra:{dir:[1,m2]}},
+    {q:'𝐱(0) = c₁v₁ + c₂v₂. c₁ =',label:'c₁ =',ans:c1,hint:`c₁ + c₂ = ${fmt(x0)} and ${fmt(m1)}c₁ + ${fmt(m2)}c₂ = ${fmt(y0)}.`},{q:'c₂ =',label:'c₂ =',ans:c2},
+    {q:'Classify the origin.',type:'choice',options:['Saddle','Node sink','Node source','Spiral sink'],ans:cls,hint:'Opposite signs: saddle. Both negative: sink. Both positive: source.'},
+    {q:'Write both components of 𝐱(t).',type:'formula2',labels:['x(t) =','y(t) ='],show:[`${num(c1)}*e^(${l1}t) + ${num(c2)}*e^(${l2}t)`,`${num(c1*m1)}*e^(${l1}t) + ${num(c2*m2)}*e^(${l2}t)`]}]}; };
+G.complexSys=()=>{ let A,tr,de;
+  for(;;){ const a=ri(-2,2),b=ri(-3,3),c=ri(-3,3),d=Math.random()<0.3?-a:ri(-2,2); tr=a+d; de=a*d-b*c; if(tr*tr-4*de<0&&b&&c){ A=[[a,b],[c,d]]; break; } }
+  const al=tr/2,be=Math.sqrt(4*de-tr*tr)/2,Tp=2*PI/be,cls=Math.abs(al)<1e-9?'Center':al<0?'Spiral sink':'Spiral source',dir=A[1][0]>0?'Counterclockwise':'Clockwise',start=al>0?[0.6,0]:[3,0];
+  const steps=[{q:'Trace τ =',label:'τ =',ans:tr},{q:'Determinant Δ =',label:'Δ =',ans:de},{q:'Eigenvalues α ± βi. α = τ/2 =',label:'α =',ans:al},{q:'β = √(4Δ − τ²)/2 =',label:'β =',ans:be},
+    {q:'Classify the origin.',type:'choice',options:['Spiral sink','Spiral source','Center','Saddle'],ans:cls,hint:'α < 0 spirals in, α > 0 spirals out, α = 0 gives closed orbits.'},
+    {q:'Which way do paths rotate?',type:'choice',options:['Clockwise','Counterclockwise'],ans:dir,hint:`At (1, 0) the velocity is (${fmt(A[0][0])}, ${fmt(A[1][0])}). A positive y-component means counterclockwise.`},
+    {q:'Time for one turn T = 2π/β =',label:'T =',ans:Tp}];
+  if(cls!=='Center') steps.push({q:'Each turn scales distance from the origin by e<sup>αT</sup> =',label:'e^(αT) =',ans:E(al*Tp)});
+  return {kind:'phase',view:[-4,4,-4,4],field:linField(A),eq:sysEq(A),given:`𝐱(0) = (${fmt(start[0])}, 0)`,start,truth:trajField(linField(A),start,[-4,4,-4,4]),steps}; };
+G.repeatedSys=()=>{ const l=pick([-1,-2,1,-0.5]),m=pick([-1,0,1,2]),A=[[l-m,1],[-m*m,l+m]]; let x0,y0; do{ x0=ri(-3,3); y0=ri(-3,3); }while(y0-m*x0===0);
+  const k=y0-m*x0, X=t=>E(l*t)*(x0+t*k), Y=t=>E(l*t)*(y0+t*k*m), truth=[],sample=[];
+  for(let t=0;t<=10;t+=0.01){ const p=[X(t),Y(t)]; truth.push(p); if(truth.length%10===1) sample.push(t); if(Math.abs(p[0])>4.3||Math.abs(p[1])>4.3||Math.hypot(...p)<0.03) break; }
+  return {kind:'phase',view:[-4,4,-4,4],field:linField(A),eq:sysEq(A),given:`𝐱(0) = (${x0}, ${y0})`,start:[x0,y0],truth,sample,exact2:[X,Y],steps:[
+    {q:'Trace τ =',label:'τ =',ans:2*l},{q:'Determinant Δ =',label:'Δ =',ans:l*l},
+    {q:'τ² − 4Δ = 0, so λ is repeated. λ =',label:'λ =',ans:l},
+    {q:'Eigenvector v = (1, m). m =',label:'m =',ans:m,extra:{dir:[1,m]}},
+    {q:'How many independent eigenvectors does A have?',type:'choice',options:['1','2'],ans:'1',hint:'A − λI is not the zero matrix, so its null space is one-dimensional.'},
+    {q:'N = A − λI satisfies N² = 0, so e<sup>At</sup> = e<sup>λt</sup>(I + tN). The top-left entry of N is',label:'N₁₁ =',ans:-m},
+    {q:'Classify the origin.',type:'choice',options:['Degenerate node','Center','Saddle','Spiral sink'],ans:'Degenerate node'},
+    {q:'𝐱(t) = e<sup>λt</sup>(𝐱₀ + tN𝐱₀). Write both components.',type:'formula2',labels:['x(t) =','y(t) ='],show:[`e^(${num(l)}t)*(${x0} + ${k}t)`,`e^(${num(l)}t)*(${y0} + ${k*m}t)`]}]}; };
+
+/* --- Ch 10: nonlinear --- */
+G.nonlinear=()=>{ const ty=pick(['lv','pend','comp']);
+  if(ty==='lv'){ const a=pick([1,2]),b=pick([1,2]),c=pick([1,2]),d=pick([1,2]),xs=c/d,ys=a/b,M=Math.ceil(3*Math.max(xs,ys)),f=(x,y)=>[x*(a-b*y),y*(-c+d*x)],start=[1.6*xs,ys];
+    return {kind:'phase',view:[0,M,0,M],field:f,eq:`x′ = x(${a} − ${b===1?'':b}y), &nbsp; y′ = y(−${c} + ${d===1?'':d}x)`,given:'Predator–prey (Lotka–Volterra). x = prey, y = predators.',start,truth:trajField(f,start,[0,M,0,M],[xs,ys],40),steps:[
+      {q:'Besides (0, 0), the equilibrium has x* =',label:'x* =',ans:xs,extra:{pt:[xs,ys]}},{q:'y* =',label:'y* =',ans:ys},
+      {q:'The Jacobian at (0, 0) is diag(a, −c). Classify (0, 0).',type:'choice',options:['Saddle','Center','Node sink','Spiral source'],ans:'Saddle'},
+      {q:`At (x*, y*) the Jacobian is [[0, −${b===1?'':b}x*], [${d===1?'':d}y*, 0]]. Its determinant =`,label:'Δ =',ans:a*c},
+      {q:'Trace is 0 and Δ > 0. The linearization is a',type:'choice',options:['Center','Saddle','Spiral sink','Node source'],ans:'Center'},
+      {q:'Period of small oscillations ≈ 2π/√Δ =',label:'T ≈',ans:2*PI/Math.sqrt(a*c)}]}; }
+  if(ty==='pend'){ const k=pick([1,4]),g=pick([0,0.5,1]),f=(x,y)=>[y,-k*Math.sin(x)-g*y],start=[2.2,0],cls=g===0?'Center':'Spiral sink';
+    return {kind:'phase',view:[-4,4,-4,4],field:f,eq:`x′ = y, &nbsp; y′ = −${k===1?'':k}sin x${term(-g,'y')}`,given:'A pendulum: x is the angle, y the angular velocity.',start,truth:trajField(f,start,[-4,4,-4,4],[0,0],40),steps:[
+      {q:'Equilibria are (nπ, 0). Jacobian at (0, 0) is [[0, 1], [−k cos 0, −γ]]. Trace =',label:'τ =',ans:-g},
+      {q:'Determinant =',label:'Δ =',ans:k},
+      {q:'Classify (0, 0) from its linearization.',type:'choice',options:['Center','Spiral sink','Saddle','Node sink'],ans:cls,hint:'τ² − 4Δ < 0 means complex eigenvalues. τ = 0 gives a center.'},
+      {q:'At (π, 0), cos π = −1. The determinant there is',label:'Δ =',ans:-k,extra:{pt:[PI,0]}},
+      {q:'Classify (π, 0).',type:'choice',options:['Saddle','Center','Spiral source','Node sink'],ans:'Saddle'}]}; }
+  const B=[[3,2,1,0.5],[4,3,1,0.5],[2,3,2,2],[3,3,2,2]], [a,b,al,be]=pick(B), det=1-al*be, xs=(a-al*b)/det, ys=(b-be*a)/det, tr=-(xs+ys), D=xs*ys*det;
+  const cls=D<0?'Saddle':(tr*tr-4*D>0?'Node sink':'Spiral sink'), f=(x,y)=>[x*(a-x-al*y),y*(b-y-be*x)], start=[0.4,3.4];
+  return {kind:'phase',view:[0,4,0,4],field:f,eq:`x′ = x(${a} − x − ${al===1?'':fmt(al)}y), &nbsp; y′ = y(${b} − y − ${fmt(be)}x)`,given:'Competing species. Find the coexistence equilibrium.',start,truth:trajField(f,start,[0,4,0,4],[xs,ys],30),steps:[
+    {q:'Solve x + αy = a and βx + y = b. x* =',label:'x* =',ans:xs,extra:{pt:[xs,ys]}},{q:'y* =',label:'y* =',ans:ys},
+    {q:`Jacobian at (x*, y*) is [[−x*, −${al===1?'':fmt(al)}x*], [−${be===1?'':fmt(be)}y*, −y*]]. Trace =`,label:'τ =',ans:tr},
+    {q:'Determinant =',label:'Δ =',ans:D},
+    {q:'Classify the coexistence point.',type:'choice',options:['Node sink','Saddle','Spiral sink','Center'],ans:cls,hint:'Δ < 0: saddle. Δ > 0 and τ < 0: sink; check τ² − 4Δ for node vs spiral.'},
+    {q:'Can both species coexist long-term?',type:'choice',options:['Yes','No'],ans:D>0?'Yes':'No'}]}; };
+
+/* --- Ch 11: numerical --- */
+const NODES=[{f:(t,y)=>t+y,eq:'y′ = t + y',ex:y0=>t=>(y0+1)*E(t)-t-1,exs:'(y₀ + 1)e<sup>t</sup> − t − 1'},{f:(t,y)=>y-t,eq:'y′ = y − t',ex:y0=>t=>t+1+(y0-1)*E(t),exs:'t + 1 + (y₀ − 1)e<sup>t</sup>'},{f:(t,y)=>t-2*y,eq:'y′ = t − 2y',ex:y0=>t=>t/2-0.25+(y0+0.25)*E(-2*t),exs:'t/2 − 1/4 + (y₀ + 1/4)e<sup>−2t</sup>'}];
+G.euler=()=>{ const o=pick(NODES),y0=pick([0,1,2]),h=pick([0.5,0.25]),f=o.f,y1=y0+h*f(0,y0),y2=y1+h*f(h,y1),ex1=o.ex(y0),heun=y0+h/2*(f(0,y0)+f(h,y1));
+  return gp({kind:'slope',T:3*h,eq:o.eq,given:`y(0) = ${y0}, step size h = ${h}`,f,start:[0,y0],exact:ex1,mineStatic:[[0,y0],[h,y1],[2*h,y2]],steps:[
+    {q:'Euler: y₁ = y₀ + h·f(t₀, y₀) =',label:'y₁ =',ans:y1,tol:0.0006},
+    {q:'y₂ = y₁ + h·f(t₁, y₁) =',label:'y₂ =',ans:y2,tol:0.0006},
+    {q:`Exact value y(${2*h}) (4 decimals)`,label:'y =',ans:ex1(2*h),tol:0.0006,hint:`The exact solution is y = ${o.exs}.`},
+    {q:'Error |y(2h) − y₂| =',label:'error =',ans:Math.abs(ex1(2*h)-y2),tol:0.0011},
+    {q:'Improved Euler (Heun), one step: y₁ = y₀ + (h/2)[f(t₀, y₀) + f(t₁, y₀ + h f(t₀, y₀))] =',label:'y₁ =',ans:heun,tol:0.0006}]}); };
+G.rk4=()=>{ const o=pick(NODES),y0=pick([0,1,2]),h=pick([0.2,0.5]),f=o.f,k1=f(0,y0),k2=f(h/2,y0+h*k1/2),k3=f(h/2,y0+h*k2/2),k4=f(h,y0+h*k3),y1=y0+h/6*(k1+2*k2+2*k3+k4),ex1=o.ex(y0);
+  return gp({kind:'slope',T:4*h,eq:o.eq,given:`y(0) = ${y0}, h = ${h}. One step of classical Runge–Kutta.`,f,start:[0,y0],exact:ex1,mineStatic:[[0,y0],[h,y1]],steps:[
+    {q:'k₁ = f(t₀, y₀) =',label:'k₁ =',ans:k1,tol:0.0006},{q:'k₂ = f(t₀ + h/2, y₀ + hk₁/2) =',label:'k₂ =',ans:k2,tol:0.0006},
+    {q:'k₃ = f(t₀ + h/2, y₀ + hk₂/2) =',label:'k₃ =',ans:k3,tol:0.0006},{q:'k₄ = f(t₀ + h, y₀ + hk₃) =',label:'k₄ =',ans:k4,tol:0.0006},
+    {q:'y₁ = y₀ + (h/6)(k₁ + 2k₂ + 2k₃ + k₄) =',label:'y₁ =',ans:y1,tol:0.0006},
+    {q:`How far is y₁ from the exact y(${h})? (exact: ${o.exs})`,label:'error =',ans:Math.abs(ex1(h)-y1),tol:0.0002}]}); };
+
+/* --- Ch 12: boundary value problems and Fourier --- */
+G.bvpEig=()=>{ const Lo=pick([{L:1,s:'1'},{L:2,s:'2'},{L:PI,s:'π'}]),L=Lo.L,bc=pick(['DD','ND','DN']);
+  const k=n=>bc==='DD'?n*PI/L:(2*n-1)*PI/(2*L), fn=bc==='ND'?(x=>Math.cos(k(1)*x)):(x=>Math.sin(k(1)*x)), fn2=bc==='ND'?(x=>Math.cos(k(2)*x)):(x=>Math.sin(k(2)*x));
+  const bcs={DD:`y(0) = 0, y(${Lo.s}) = 0`,ND:`y′(0) = 0, y(${Lo.s}) = 0`,DN:`y(0) = 0, y′(${Lo.s}) = 0`}[bc];
+  const show=bc==='ND'?`cos(${num(k(1))}x)`:`sin(${num(k(1))}x)`;
+  return gp({T:L,var:'x',eq:'y″ + λy = 0',given:bcs,exact:fn,ghost:[curve(fn2,0,L)],steps:[
+    {q:'Are there nontrivial solutions for λ < 0?',type:'choice',options:['Yes','No'],ans:'No',hint:'For λ = −μ², y = c₁cosh μx + c₂sinh μx, and these boundary conditions force c₁ = c₂ = 0.'},
+    {q:'For λ = μ² > 0, y = c₁cos μx + c₂sin μx. Smallest eigenvalue λ₁ =',label:'λ₁ =',ans:k(1)**2,hint:bc==='DD'?'sin(μL) = 0 gives μ = nπ/L.':'cos(μL) = 0 gives μ = (2n − 1)π/(2L).'},
+    {q:'Next eigenvalue λ₂ =',label:'λ₂ =',ans:k(2)**2},
+    {q:'Type the eigenfunction y₁(x) (any nonzero multiple is fine).',type:'formula',label:'y₁(x) =',show,mode:'scale'}]}); };
+G.bvpSolve=()=>{ if(Math.random()<0.5){ const L=pick([1,2]),K=pick([2,-2,4]),a=pick([0,1]),b=pick([1,3,-1]),c1=(b-a-K*L*L/2)/L,ex1=x=>K*x*x/2+c1*x+a;
+    return gp({T:L,var:'x',eq:`y″ = ${K}`,given:`y(0) = ${a}, y(${L}) = ${b}`,start:[0,a],exact:ex1,res:(x,y,d)=>d[2]-K,steps:[
+      {q:`Integrate twice: y = ${fmt(K/2)}x² + c₁x + c₂. c₂ =`,label:'c₂ =',ans:a},{q:'c₁ =',label:'c₁ =',ans:c1},
+      {q:'Type y(x).',type:'formula',label:'y(x) =',show:`${num(K/2)}x^2 + ${num(c1)}x + ${a}`},{q:`y(${L/2}) =`,label:'y =',ans:ex1(L/2)}]}); }
+  const a=pick([1,2,-1]),b=pick([1,2,-2]),ex1=x=>a*Math.cos(x)+b*Math.sin(x);
+  return gp({T:PI/2,var:'x',eq:'y″ + y = 0',given:`y(0) = ${a}, y(π/2) = ${b}`,start:[0,a],exact:ex1,res:(x,y,d)=>d[2]+y,steps:[
+    {q:'y = c₁cos x + c₂sin x. c₁ =',label:'c₁ =',ans:a},{q:'c₂ =',label:'c₂ =',ans:b},
+    {q:'Type y(x).',type:'formula',label:'y(x) =',show:`${a}*cos(x) + ${b}*sin(x)`},{q:'y(π/4) =',label:'y =',ans:ex1(PI/4)}]}); };
+G.fourier=()=>{ const Lo=pick([{L:1,s:'1'},{L:2,s:'2'},{L:PI,s:'π'}]),L=Lo.L,ty=pick(['saw','tri','sq']); let f,fs,par,a0,co,S3,coefSteps,jump=null;
+  if(ty==='saw'){ f=x=>x; fs='x'; par='Odd'; a0=0; const b=n=>2*L*Math.pow(-1,n+1)/(n*PI); S3=x=>[1,2,3].reduce((s,n)=>s+b(n)*Math.sin(n*PI*x/L),0);
+    coefSteps=[1,2,3].map(n=>({q:`b<sub>${n}</sub> = (1/L)∫ f(x) sin(${n}πx/L) dx =`,label:`b${n} =`,ans:b(n),tol:0.0006,hint:'For f(x) = x, bₙ = 2L(−1)<sup>n+1</sup>/(nπ). Integrate by parts to see why.'})); jump={x:Lo.s,v:0}; }
+  else if(ty==='tri'){ f=x=>Math.abs(x); fs='|x|'; par='Even'; a0=L; const an=n=>2*L*(Math.pow(-1,n)-1)/(n*n*PI*PI); S3=x=>a0/2+[1,2,3].reduce((s,n)=>s+an(n)*Math.cos(n*PI*x/L),0);
+    coefSteps=[1,2,3].map(n=>({q:`a<sub>${n}</sub> = (1/L)∫ f(x) cos(${n}πx/L) dx =`,label:`a${n} =`,ans:an(n),tol:0.0006,hint:'For |x|, aₙ = 2L((−1)ⁿ − 1)/(n²π²).'})); }
+  else { f=x=>x<0?-1:1; fs='−1 for x < 0, 1 for x > 0'; par='Odd'; a0=0; const b=n=>2*(1-Math.pow(-1,n))/(n*PI); S3=x=>[1,2,3].reduce((s,n)=>s+b(n)*Math.sin(n*PI*x/L),0);
+    coefSteps=[1,2,3].map(n=>({q:`b<sub>${n}</sub> =`,label:`b${n} =`,ans:b(n),tol:0.0006,hint:'bₙ = 2(1 − (−1)ⁿ)/(nπ): zero for even n.'})); jump={x:'0',v:0}; }
+  const steps=[{q:'Is f even, odd, or neither?',type:'choice',options:['Even','Odd','Neither'],ans:par},
+    {q:'Using f ~ a₀/2 + Σ(aₙcos + bₙsin), a₀ = (1/L)∫₋ᴸᴸ f(x) dx =',label:'a₀ =',ans:a0,tol:0.0006},...coefSteps,
+    {q:`Partial sum through n = 3 at x = ${fmt(L/2)}:`,label:'S₃ ≈',ans:S3(L/2),tol:0.006}];
+  if(jump) steps.push({q:`At the jump x = ${jump.x}, the series converges to`,label:'value =',ans:jump.v,hint:'The average of the left and right limits.'});
+  const truth=range(-L,L,400).map(x=>[x,f(x)]);
+  return {kind:'graph',var:'x',ylab:'f',eq:`f(x) = ${fs} &nbsp; on (−${Lo.s}, ${Lo.s})`,given:'Find the Fourier series coefficients.',truth,view:autoView(truth,-L,L),mineStatic:curve(S3,-L,L,300),steps}; };
+
+/* --- Ch 13: PDEs --- */
+G.heat=()=>{ const Lo=pick([{L:1,s:'1'},{L:PI,s:'π'}]),L=Lo.L,k=pick([1,0.5,2]),A=pick([2,3]),B=pick([1,-1]),m=pick([2,3]),t1=pick([0.05,0.1,0.2]);
+  const r1=k*(PI/L)**2, rm=k*(m*PI/L)**2, u=(x,t)=>A*E(-r1*t)*Math.sin(PI*x/L)+B*E(-rm*t)*Math.sin(m*PI*x/L);
+  return gp({T:L,var:'x',ylab:'u',eq:`u<sub>t</sub> = ${k===1?'':fmt(k)}u<sub>xx</sub>`,given:`0 < x < ${Lo.s}, u = 0 at both ends, u(x, 0) = ${A}sin(πx/${Lo.s}) ${B<0?'−':'+'} sin(${m}πx/${Lo.s})`,exact:x=>u(x,t1),ghost:[curve(x=>u(x,0),0,L)],steps:[
+    {q:'Separate u = X(x)T(t): X″ + λX = 0, X(0) = X(L) = 0 gives λₙ = (nπ/L)². Decay rate kλ₁ of the first mode =',label:'kλ₁ =',ans:r1},
+    {q:`Decay rate of mode n = ${m}:`,label:`kλ${m} =`,ans:rm},
+    {q:`u(${fmt(L/2)}, ${t1}) =`,label:'u =',ans:u(L/2,t1)},
+    {q:`Type the profile u(x, ${t1}) as a function of x.`,type:'formula',label:`u(x, ${t1}) =`,show:`${num(A*E(-r1*t1))}*sin(${num(PI/L)}x) + ${num(B*E(-rm*t1))}*sin(${num(m*PI/L)}x)`}]}); };
+G.wave=()=>{ const Lo=pick([{L:1,s:'1'},{L:PI,s:'π'}]),L=Lo.L,c=pick([1,2,3]),A=pick([1,2]),n=pick([1,2,3]),t1=pick([0.1,0.25,0.4]);
+  const w=c*n*PI/L, u=(x,t)=>A*Math.sin(n*PI*x/L)*Math.cos(w*t);
+  return gp({T:L,var:'x',ylab:'u',eq:`u<sub>tt</sub> = ${c===1?'':c*c}u<sub>xx</sub>`,given:`String of length ${Lo.s}, fixed ends. u(x, 0) = ${A===1?'':A}sin(${n===1?'':n}πx/${Lo.s}), u<sub>t</sub>(x, 0) = 0.`,exact:x=>u(x,t1),ghost:[curve(x=>u(x,0),0,L)],steps:[
+    {q:'u = X(x)T(t) with T″ + c²λT = 0. Angular frequency ω = c·nπ/L =',label:'ω =',ans:w},
+    {q:'Period of vibration 2π/ω =',label:'T =',ans:2*PI/w},
+    {q:`u(${fmt(L/(2*n))}, ${t1}) =`,label:'u =',ans:u(L/(2*n),t1)},
+    {q:`Type u(x, ${t1}).`,type:'formula',label:`u(x, ${t1}) =`,show:`${num(A*Math.cos(w*t1))}*sin(${num(n*PI/L)}x)`}]}); };
+
+/* ================= levels ================= */
+const LEVELS=[
+  {ch:'1 · Foundations',id:'classify',name:'Reading an Equation',gens:['classify']},
+  {ch:'2 · First-order equations',id:'sep',name:'Separable Equations',gens:['sepExp','sepTY','sepTOverY']},
+  {ch:'2 · First-order equations',id:'lin',name:'Integrating Factors',gens:['linConst','linT','linExp']},
+  {ch:'2 · First-order equations',id:'exact',name:'Exact Equations',gens:['exact']},
+  {ch:'2 · First-order equations',id:'bern',name:'Bernoulli Substitution',gens:['bernoulli']},
+  {ch:'2 · First-order equations',id:'exist',name:'Existence & Uniqueness',gens:['interval','unique']},
+  {ch:'2 · First-order equations',id:'auto',name:'Autonomous & Stability',gens:['autonomous']},
+  {ch:'3 · Modeling',id:'decay',name:'Decay & Cooling',gens:['decay','cooling']},
+  {ch:'3 · Modeling',id:'mix',name:'Mixing & Populations',gens:['mixing','logistic']},
+  {ch:'4 · Second-order linear',id:'hom',name:'Constant Coefficients',gens:['second']},
+  {ch:'4 · Second-order linear',id:'wron',name:'Wronskian & Reduction',gens:['wronskian','abel','reduction']},
+  {ch:'4 · Second-order linear',id:'undet',name:'Undetermined Coefficients',gens:['undet']},
+  {ch:'4 · Second-order linear',id:'vop',name:'Variation of Parameters',gens:['vop','vopTrig']},
+  {ch:'5 · Vibrations',id:'spring',name:'Springs & Circuits',gens:['spring','rlc']},
+  {ch:'5 · Vibrations',id:'beats',name:'Resonance & Beats',gens:['beats','undet']},
+  {ch:'6 · Higher-order',id:'higher',name:'Third-Order Equations',gens:['higher']},
+  {ch:'7 · Series solutions',id:'series',name:'Power Series',gens:['series']},
+  {ch:'7 · Series solutions',id:'sing',name:'Singular Points & Frobenius',gens:['eulerEq','frob']},
+  {ch:'8 · Laplace transforms',id:'lapT',name:'Transforms & Inverses',gens:['lapTable','lapInverse']},
+  {ch:'8 · Laplace transforms',id:'lapI',name:'Solving IVPs',gens:['lapIVP']},
+  {ch:'8 · Laplace transforms',id:'lapS',name:'Steps, Impulses & Convolution',gens:['lapStep']},
+  {ch:'9 · Linear systems',id:'real',name:'Real Eigenvalues',gens:['realSys']},
+  {ch:'9 · Linear systems',id:'cplx',name:'Complex Eigenvalues',gens:['complexSys']},
+  {ch:'9 · Linear systems',id:'rep',name:'Repeated Eigenvalues',gens:['repeatedSys']},
+  {ch:'10 · Nonlinear systems',id:'nonlin',name:'Linearization',gens:['nonlinear']},
+  {ch:'11 · Numerical methods',id:'num',name:'Euler & Runge–Kutta',gens:['euler','rk4']},
+  {ch:'12 · Boundary values & Fourier',id:'bvp',name:'Boundary Value Problems',gens:['bvpEig','bvpSolve']},
+  {ch:'12 · Boundary values & Fourier',id:'fourier',name:'Fourier Series',gens:['fourier']},
+  {ch:'13 · Partial differential equations',id:'pde',name:'Heat & Wave Equations',gens:['heat','wave']},
+  {ch:'Review',id:'mixall',name:'Open Water (everything)',gens:Object.keys(G)}
+];
+
+let S={level:0,round:0,progress:{}}, R={};
+let view=[-4,4,-4,4],field=null,flowOn=true,arrowsOn=true;
+
+/* ---------- canvases ---------- */
+const board=$('#board'),gridC=$('#gridC'),flowC=$('#flowC'),overC=$('#overC');
+const gx=gridC.getContext('2d'),fx=flowC.getContext('2d'),ox=overC.getContext('2d');
+let W=1,H=1,DPR=1;
+const toS=(x,y)=>[(x-view[0])/(view[1]-view[0])*W,(1-(y-view[2])/(view[3]-view[2]))*H];
+function resize(){ DPR=window.devicePixelRatio||1; const w=board.clientWidth; for(const c of [gridC,flowC,overC]){ c.width=Math.round(w*DPR); c.height=Math.round(w*DPR); } W=gridC.width; H=gridC.height; drawGrid(); fx.clearRect(0,0,W,H); }
+function niceStep(span){ const raw=span/8,p=Math.pow(10,Math.floor(Math.log10(raw))); for(const m of [1,2,5,10]) if(m*p>=raw) return m*p; return 10*p; }
+function drawGrid(){
+  gx.clearRect(0,0,W,H); const P=R.prob; if(!P) return;
+  if(P.kind==='none'){
+    gx.fillStyle=C.mist; gx.textAlign='center'; gx.textBaseline='middle';
+    gx.font=`${15*DPR}px Atkinson Hyperlegible, sans-serif`; gx.fillText('No graph for this one.',W/2,H/2-12*DPR);
+    gx.font=`${13*DPR}px Atkinson Hyperlegible, sans-serif`; gx.fillText('It’s all algebra and calculus. Work it on paper.',W/2,H/2+14*DPR); return; }
+  const isT=P.kind!=='phase', sx=niceStep(view[1]-view[0]), sy=niceStep(view[3]-view[2]);
+  gx.lineWidth=1*DPR; gx.strokeStyle=C.rule;
+  for(let x=Math.ceil(view[0]/sx)*sx;x<=view[1]+1e-9;x+=sx){ const [px]=toS(x,0); gx.beginPath(); gx.moveTo(px,0); gx.lineTo(px,H); gx.stroke(); }
+  for(let y=Math.ceil(view[2]/sy)*sy;y<=view[3]+1e-9;y+=sy){ const [,py]=toS(0,y); gx.beginPath(); gx.moveTo(0,py); gx.lineTo(W,py); gx.stroke(); }
+  gx.strokeStyle='rgba(232,239,230,.4)'; gx.lineWidth=1.3*DPR; const [ax,ay]=toS(0,0);
+  gx.beginPath(); gx.moveTo(0,ay); gx.lineTo(W,ay); gx.moveTo(ax,0); gx.lineTo(ax,H); gx.stroke();
+  gx.fillStyle=C.mist; gx.font=`${10*DPR}px JetBrains Mono, monospace`; const lab=v=>String(Math.round(v*100)/100).replace('-','−');
+  const ly=Math.min(Math.max(ay+4*DPR,2*DPR),H-14*DPR), lx=Math.min(Math.max(ax+5*DPR,4*DPR),W-30*DPR);
+  gx.textAlign='center'; gx.textBaseline='top';
+  for(let x=Math.ceil(view[0]/sx)*sx;x<=view[1]+1e-9;x+=sx){ if(Math.abs(x)<1e-9) continue; const [px]=toS(x,0); if(px<10*DPR||px>W-10*DPR) continue; gx.fillText(lab(x),px,ly); }
+  gx.textAlign='left'; gx.textBaseline='middle';
+  for(let y=Math.ceil(view[2]/sy)*sy;y<=view[3]+1e-9;y+=sy){ if(Math.abs(y)<1e-9) continue; const [,py]=toS(0,y); if(py<8*DPR||py>H-8*DPR) continue; gx.fillText(lab(y),lx,py); }
+  gx.font=`italic ${13*DPR}px Atkinson Hyperlegible, sans-serif`; gx.fillStyle=C.chalk;
+  gx.fillText(P.var||(isT?'t':'x'),W-16*DPR,Math.min(Math.max(ay-12*DPR,12*DPR),H-12*DPR)); gx.fillText(P.ylab||'y',Math.min(Math.max(ax+8*DPR,8*DPR),W-20*DPR),12*DPR);
+  if(!field||!arrowsOn) return;
+  if(isT){ gx.strokeStyle='rgba(232,239,230,.4)'; gx.lineWidth=1.4*DPR; const nx=22,ny=20,L=7*DPR;
+    for(let i=0;i<nx;i++) for(let j=0;j<ny;j++){ const t=view[0]+(i+.5)*(view[1]-view[0])/nx,y=view[2]+(j+.5)*(view[3]-view[2])/ny; const [vx,vy]=field(t,y); let a=vx*W/(view[1]-view[0]),b=-vy*H/(view[3]-view[2]); const n=Math.hypot(a,b); if(!isFinite(n)||!n) continue; a*=L/n; b*=L/n; const [px,py]=toS(t,y); gx.beginPath(); gx.moveTo(px-a,py-b); gx.lineTo(px+a,py+b); gx.stroke(); } }
+  else { gx.strokeStyle='rgba(143,169,171,.35)'; gx.fillStyle='rgba(143,169,171,.35)'; gx.lineWidth=1.1*DPR; const n=17,L=9*DPR;
+    for(let i=0;i<n;i++) for(let j=0;j<n;j++){ const x=view[0]+(i+.5)*(view[1]-view[0])/n,y=view[2]+(j+.5)*(view[3]-view[2])/n; const [vx,vy]=field(x,y); let a=vx*W/(view[1]-view[0]),b=-vy*H/(view[3]-view[2]); const m=Math.hypot(a,b); if(!isFinite(m)||m<1e-9) continue; const ux=a/m*L,uy=b/m*L,[px,py]=toS(x,y);
+      gx.beginPath(); gx.moveTo(px-ux,py-uy); gx.lineTo(px+ux,py+uy); gx.stroke(); const an=Math.atan2(uy,ux); gx.beginPath(); gx.moveTo(px+ux,py+uy); gx.lineTo(px+ux-4*DPR*Math.cos(an-.5),py+uy-4*DPR*Math.sin(an-.5)); gx.lineTo(px+ux-4*DPR*Math.cos(an+.5),py+uy-4*DPR*Math.sin(an+.5)); gx.fill(); } }
+}
+let parts=[];
+function spawn(p){ p.x=view[0]+Math.random()*(view[1]-view[0]); p.y=view[2]+Math.random()*(view[3]-view[2]); p.age=0; p.max=60+Math.random()*90; return p; }
+function initParts(){ parts=[]; const n=reduce?0:280; for(let i=0;i<n;i++){ const p=spawn({}); p.age=Math.random()*p.max; parts.push(p); } fx.clearRect(0,0,W,H); }
+function stepFlow(){
+  fx.globalCompositeOperation='destination-out'; fx.fillStyle='rgba(0,0,0,0.07)'; fx.fillRect(0,0,W,H); fx.globalCompositeOperation='source-over';
+  if(!flowOn||!field) return; const spx=view[1]-view[0],spy=view[3]-view[2];
+  fx.strokeStyle=`rgba(${C.current},.7)`; fx.lineWidth=1.3*DPR; fx.beginPath();
+  for(const p of parts){ const [vx,vy]=field(p.x,p.y); let u=vx/spx*0.012,v=vy/spy*0.012; const m=Math.hypot(u,v);
+    if(!isFinite(m)){ spawn(p); continue; } if(m>0.008){ u*=0.008/m; v*=0.008/m; }
+    const a=toS(p.x,p.y); p.x+=u*spx; p.y+=v*spy; p.age++; const b=toS(p.x,p.y); fx.moveTo(a[0],a[1]); fx.lineTo(b[0],b[1]);
+    if(p.age>p.max||p.x<view[0]||p.x>view[1]||p.y<view[2]||p.y>view[3]||m<1e-5) spawn(p); }
+  fx.stroke();
+}
+function path(ctx,pts,n){ if(!pts||pts.length<2) return; ctx.beginPath(); let started=false; const m=n==null?pts.length:Math.max(1,n);
+  for(let i=0;i<m;i++){ const p=toS(pts[i][0],pts[i][1]); if(!isFinite(p[1])||!isFinite(p[0])){ started=false; continue; } const y=Math.max(-H,Math.min(2*H,p[1])); if(!started){ ctx.moveTo(p[0],y); started=true; } else ctx.lineTo(p[0],y); }
+  ctx.stroke(); }
+function lantern(x,y){ const [px,py]=toS(x,y); ox.save(); ox.shadowColor=C.lantern; ox.shadowBlur=14*DPR; ox.fillStyle=C.lantern; ox.beginPath(); ox.arc(px,py,6*DPR,0,7); ox.fill(); ox.restore(); }
+function buoy(x,y){ const [px,py]=toS(x,y); ox.strokeStyle=C.lantern; ox.lineWidth=2*DPR; ox.beginPath(); ox.arc(px,py,9*DPR,0,7); ox.stroke(); ox.fillStyle=C.lantern; ox.beginPath(); ox.arc(px,py,3*DPR,0,7); ox.fill(); }
+function drawExtras(){
+  ox.save(); ox.strokeStyle='rgba(242,165,65,.6)'; ox.lineWidth=1.6*DPR; ox.setLineDash([4*DPR,6*DPR]); ox.font=`${11*DPR}px JetBrains Mono, monospace`; ox.fillStyle=C.lantern;
+  for(const e of R.extras){
+    if('h' in e){ path(ox,[[view[0],e.h],[view[1],e.h]]); const [,py]=toS(0,e.h); ox.fillText(`${R.prob.ylab||'y'} = ${fmt(e.h)}`,W-110*DPR,py-8*DPR); }
+    if(e.line){ const [A,B]=e.line; path(ox,[[view[0],A*view[0]+B],[view[1],A*view[1]+B]]); }
+    if(e.dir){ const [a,b]=e.dir,n=Math.hypot(a,b),L=20; path(ox,[[-L*a/n,-L*b/n],[L*a/n,L*b/n]]); }
+    if(e.pt){ const [px,py]=toS(...e.pt); ox.setLineDash([]); ox.beginPath(); ox.arc(px,py,6*DPR,0,7); ox.stroke(); ox.setLineDash([4*DPR,6*DPR]); }
+  }
+  ox.restore();
+}
+function drawOverlay(now){
+  ox.clearRect(0,0,W,H); ox.lineCap='round'; ox.lineJoin='round'; const P=R.prob; if(!P||P.kind==='none') return;
+  if(P.ghost){ ox.save(); ox.strokeStyle='rgba(143,169,171,.7)'; ox.lineWidth=1.6*DPR; ox.setLineDash([6*DPR,6*DPR]); P.ghost.forEach(g=>path(ox,g)); ox.restore(); }
+  if(R.extras) drawExtras();
+  if(R.mine){ ox.strokeStyle=C.chalk; ox.lineWidth=2.6*DPR; path(ox,R.mine); if(R.mine.length<8) R.mine.forEach(p=>{ const [px,py]=toS(...p); ox.fillStyle=C.chalk; ox.beginPath(); ox.arc(px,py,4*DPR,0,7); ox.fill(); }); }
+  if(P.start) buoy(...P.start);
+  if(R.anim){ const f=reduce?1:Math.min(1,(now-R.anim.t0)/R.anim.dur),pts=R.anim.pts,n=Math.max(2,Math.floor(f*pts.length));
+    ox.save(); ox.strokeStyle=C.lantern; ox.lineWidth=3*DPR; ox.shadowColor=C.lantern; ox.shadowBlur=8*DPR; path(ox,pts,n); ox.restore();
+    const p=pts[Math.min(n,pts.length)-1]; if(isFinite(toS(...p)[1])) lantern(p[0],p[1]);
+    if(f>=1&&!R.anim.done){ R.anim.done=true; R.anim.onDone(); } }
+}
+function frame(now){ stepFlow(); drawOverlay(now); requestAnimationFrame(frame); }
+
+/* ---------- answer checking ---------- */
+function checkNum(str,ans,tol){
+  if(!str.trim()) return {err:'Enter a value first.'};
+  let v; try{ v=compile(str)({}); }catch(e){ return {err:e.message||'Could not read that.'}; }
+  if(!isFinite(v)) return {err:'That doesn’t evaluate to a real number.'};
+  return {ok:Math.abs(v-ans)<=(tol!=null?tol:Math.max(0.011,0.005*Math.abs(ans))),v};
+}
+const desc=e=>Object.entries(e).filter(([k])=>k!=='__vars').map(([k,v])=>`${k} = ${fmt(v)}`).join(', ');
+function fitBasis(D,B){ // least squares of D on basis columns B (arrays)
+  const k=B.length,M=Array.from({length:k},(_,i)=>Array.from({length:k},(_,j)=>B[i].reduce((s,v,n)=>s+v*B[j][n],0))),r=B.map(b=>b.reduce((s,v,n)=>s+v*D[n],0));
+  const det=M[0][0]*M[1][1]-M[0][1]*M[1][0]; const c=[(r[0]*M[1][1]-r[1]*M[0][1])/det,(M[0][0]*r[1]-M[1][0]*r[0])/det];
+  return D.map((d,n)=>d-c[0]*B[0][n]-c[1]*B[1][n]); }
+function checkFormula(strs,fs,at,st){
+  const vars=Object.keys(at[0]).join(', ');
+  const fns=[]; for(const s of strs){ if(!s.trim()) return {err:'Enter a formula first.'}; try{ fns.push(compile(s)); }catch(e){ return {err:e.message}; } }
+  for(let k=0;k<fns.length;k++){
+    const nm=strs.length>1?(k?'y(t)':'x(t)'):'answer';
+    let U=[]; for(const e of at){ try{ U.push(fns[k](Object.assign({__vars:vars},e))); }catch(err){ return {err:err.message}; } }
+    const V=at.map(e=>fs[k](e)); const bi=U.findIndex(u=>!isFinite(u)); if(bi>=0) return {bad:`Your ${nm} isn’t defined at ${desc(at[bi])}.`};
+    let D=U.map((u,i)=>u-V[i]), allow='';
+    if(st.mode==='const'){ const d0=D[0]; D=D.map(d=>d-d0); allow=' (even allowing a different constant)'; }
+    if(st.mode==='scale'){ let nn=0,dd=0; V.forEach((v,i)=>{ nn+=U[i]*v; dd+=v*v; }); const c=nn/dd; if(!isFinite(c)||Math.abs(c)<1e-6) return {bad:'That’s zero (or not a multiple of an eigenfunction). Eigenfunctions must be nonzero.'}; D=U.map((u,i)=>(u-c*V[i])/Math.abs(c)); allow=' (even allowing any constant multiple)'; }
+    if(st.mode==='basis'){ D=fitBasis(D,st.basis.map(b=>at.map(e=>b(e.t)))); allow=' (even allowing extra homogeneous terms)'; }
+    const i=D.findIndex((d,j)=>Math.abs(d)/Math.max(1,Math.abs(V[j]))>0.01);
+    if(i>=0) return {bad: allow?`Your ${nm} doesn’t match${allow}. Recheck your algebra.`:`At ${desc(at[i])}, your ${nm} gives ${fmt(U[i])} but it should be ${fmt(V[i])}.`};
+  }
+  return {ok:true,fns};
+}
+function stepTarget(st){ const P=R.prob, v=P.var||'t';
+  if(st.type==='formula2') return {fs:P.exact2.map(f=>e=>f(e.t)),at:P.sample.map(t=>({t}))};
+  if(st.f) return {fs:[st.f],at:st.at};
+  return {fs:[e=>P.exact(e[v])],at:P.sample.map(x=>({[v]:x}))}; }
+
+/* ---------- game flow ---------- */
+function save(){ try{ localStorage.setItem('twinrivers-course',JSON.stringify(S)); }catch(e){} renderNav(); }
+function newProblem(){
+  const L=LEVELS[S.level]; let prob; for(let i=0;i<5;i++){ try{ prob=G[pick(L.gens)](); break; }catch(e){ console.error(e); } }
+  R={prob,step:0,wrong:0,reveals:0,tries:0,hint:false,fb:null,answers:[],extras:[],mine:null,anim:null,mode:'solve',lastInputs:null,myFns:null};
+  view=prob.view?prob.view.slice():[-4,4,-4,4];
+  field=prob.kind==='phase'?prob.field:prob.kind==='slope'?((t,y)=>[1,prob.f(t,y)]):null;
+  flowOn=!!field; arrowsOn=!!field; drawGrid(); initParts(); renderNav(); renderPanel();
+}
+function stars(i){ const p=S.progress[LEVELS[i].id]; if(!p) return 0; const sc=[0,1,2].map(k=>p[k]||0); if(sc.some(s=>s<PASS)) return 0; const a=(sc[0]+sc[1]+sc[2])/3; return a>=85?3:a>=70?2:1; }
+function renderNav(){
+  const nav=$('#levels'); let total=0,h='',lastCh=''; const keep=nav.scrollTop;
+  LEVELS.forEach((L,i)=>{ const st=stars(i); total+=st; if(L.ch!==lastCh){ h+=`<div class="ch">${L.ch}</div>`; lastCh=L.ch; }
+    h+=`<button class="lvl ${i===S.level?'on':''}" data-i="${i}" ${i===S.level?'aria-current="true"':''}><span class="num">${String(i+1).padStart(2,'0')}</span><span class="nm">${L.name}</span><span class="st">${'★'.repeat(st)}<span class="off">${'★'.repeat(3-st)}</span></span></button>`; });
+  nav.innerHTML=h; nav.scrollTop=keep; $('#starCount').textContent=total; $('#starMax').textContent=`of ${LEVELS.length*3} stars`;
+  nav.querySelectorAll('.lvl').forEach(b=>b.onclick=()=>{ S.level=+b.dataset.i; S.round=0; save(); newProblem(); window.scrollTo({top:0,behavior:reduce?'auto':'smooth'}); });
+}
+const scoreNow=()=>Math.max(0,100-10*R.wrong-30*R.reveals);
+function isPlot(st){ return st.type==='formula2'||(st.type==='formula'&&(st.plot||!st.f)); }
+function advance(display,revealed){
+  R.answers[R.step]={display,revealed}; const st=R.prob.steps[R.step]; if(st.extra) R.extras.push(st.extra);
+  R.step++; R.tries=0; R.hint=false; R.fb=null; R.lastInputs=null;
+  if(R.step>=R.prob.steps.length) finish();
+  renderPanel(); const inp=$('#panel input'); if(inp) inp.focus({preventScroll:true});
+}
+function finish(){
+  const P=R.prob; R.mode='sailing';
+  if(P.mineStatic) R.mine=P.mineStatic;
+  else if(R.myFns){ try{
+    if(P.kind==='phase'){ const tm=P.sample[P.sample.length-1]; R.mine=range(0,tm,300).map(t=>[R.myFns[0]({t}),R.myFns[1]({t})]); }
+    else { const v=P.var||'t'; R.mine=range(view[0],view[1],300).map(x=>[x,R.myFns[0]({[v]:x})]); } }catch(e){ R.mine=null; } }
+  const done=()=>{ R.mode='result'; const sc=scoreNow(),id=LEVELS[S.level].id,p=S.progress[id]||(S.progress[id]=[]); p[S.round]=Math.max(p[S.round]||0,sc); R.score=sc; save(); renderPanel(); };
+  if(P.truth&&P.kind!=='none'){ if(P.kind==='graph') flowOn=false; R.anim={pts:P.truth,t0:performance.now(),dur:Math.min(3200,Math.max(1400,P.truth.length*5)),done:false,onDone:done}; }
+  else setTimeout(done,0);
+}
+function submit(){
+  const st=R.prob.steps[R.step]; let res;
+  if(st.type==='formula'||st.type==='formula2'){
+    const strs=[...document.querySelectorAll('#panel input.fx')].map(i=>i.value), tg=stepTarget(st);
+    res=checkFormula(strs,tg.fs,tg.at,st);
+    if(res.ok){ if(isPlot(st)) R.myFns=res.fns; return advance(strs.join(' ; '),false); }
+    R.lastInputs=strs;
+  } else { const v=$('#panel input.nx').value; res=checkNum(v,st.ans,st.tol); if(res.ok) return advance(v.trim(),false); R.lastInputs=[v]; }
+  if(res.err) R.fb={msg:res.err}; else { R.wrong++; R.tries++; R.fb={msg:res.bad||'Not quite. Recheck your arithmetic.'}; }
+  renderPanel(); const inp=$('#panel input'); if(inp) inp.focus({preventScroll:true});
+}
+function choose(opt){ const st=R.prob.steps[R.step]; if(opt===st.ans) return advance(opt,false); R.wrong++; R.tries++; R.fb={msg:'Not that one.'}; renderPanel(); }
+function reveal(){ const st=R.prob.steps[R.step]; R.reveals++;
+  if(st.type==='formula'||st.type==='formula2'){ const shows=[].concat(st.show); if(isPlot(st)) R.myFns=shows.map(s=>compile(s)); return advance(shows.join(' ; '),true); }
+  advance(st.type==='choice'?st.ans:fmt(st.ans),true); }
+const esc=s=>(s||'').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
+function stepHTML(st,i){
+  if(i<R.step){ const a=R.answers[i]; return `<li class="${a.revealed?'rev':'done'}"><div class="body"><span class="q">${st.q}</span><span class="a">${st.type==='choice'||st.labels?'':(st.label||'')} ${esc(a.display)}${a.revealed?' (shown)':''}</span></div></li>`; }
+  let h=`<li class="now"><div class="body"><span class="q">${st.q}</span>`; const last=R.lastInputs||[];
+  if(st.type==='choice') h+=`<div class="choices">${st.options.map(o=>`<button class="btn" data-o="${esc(o)}">${o}</button>`).join('')}</div>`;
+  else if(st.type==='formula'||st.type==='formula2'){ const labels=st.labels||[st.label];
+    h+=labels.map((l,k)=>`<div class="row"><label for="fx${k}">${l}</label><input class="fx" id="fx${k}" autocomplete="off" spellcheck="false" autocapitalize="off" value="${esc(last[k])}"></div>`).join('');
+    h+=`<span class="syntax">Examples: 3e^(-2t), sqrt(t^2+4), ln(cos(t)), 2/(s^2+4), e^(-t)*(cos(2t) + 0.5sin(2t))</span><div class="btns"><button class="btn primary" id="check">Check</button></div>`; }
+  else h+=`<div class="row"><label for="nx">${st.label}</label><input class="nx" id="nx" autocomplete="off" autocapitalize="off" value="${esc(last[0])}"><button class="btn primary" id="check">Check</button></div>`;
+  if(R.fb) h+=`<span class="fb bad">${R.fb.msg}</span>`;
+  if(R.hint&&st.hint) h+=`<span class="hint">${st.hint}</span>`;
+  h+=`<div class="btns">${st.hint&&!R.hint?'<button class="btn ghost" id="hintb">Hint</button>':''}${R.tries>=2?'<button class="btn ghost" id="revealb">Show answer (−30)</button>':''}</div>`;
+  return h+`</div></li>`;
+}
+function renderPanel(){
+  const L=LEVELS[S.level],P=R.prob,Pn=$('#panel');
+  let h=`<div class="eyebrow">Ch ${L.ch.split(' · ')[0]} · Problem ${S.round+1} of ${ROUNDS}</div><h2>${L.name}</h2>`;
+  h+=`<div class="prob"><div class="eq">${P.eq}</div><div class="given">${P.given}</div></div>`;
+  if(R.mode==='solve'){
+    h+=`<ol class="steps">${P.steps.slice(0,R.step+1).map(stepHTML).join('')}</ol>`;
+    const left=P.steps.length-R.step-1; if(left>0) h+=`<p class="later">${left} more step${left>1?'s':''} after this.</p>`;
+    h+=`<div class="row" style="justify-content:space-between"><span class="muted">Score so far: ${scoreNow()}</span><button class="btn ghost" id="newp">Skip to a new problem</button></div>`;
+  } else {
+    h+=`<ol class="steps">${P.steps.map(stepHTML).join('')}</ol>`;
+    if(R.mode==='sailing') h+=`<p class="muted">Drawing the true solution…</p>`;
+    else { const sc=R.score,msg=sc>=85?'Clean work.':sc>=PASS?'Solved, with a few corrections along the way.':'Finished, but too many steps needed help. Try another.',last=S.round>=ROUNDS-1;
+      h+=`<div class="result ${sc>=PASS?'pass':''}"><div class="score"><span class="big">${sc}</span><span>/ 100</span></div><div class="bar"><i style="width:${sc}%"></i></div><p>${msg} ${R.wrong} wrong attempt${R.wrong===1?'':'s'}, ${R.reveals} answer${R.reveals===1?'':'s'} shown.</p></div>
+        <div class="btns"><button class="btn" id="again">Another like this</button><button class="btn primary" id="next">${last?(S.level<LEVELS.length-1?'Next level':'Back to level 1'):'Next problem'}</button></div>`; }
+  }
+  Pn.innerHTML=h;
+  const on=(id,fn)=>{ const b=Pn.querySelector('#'+id); if(b) b.onclick=fn; };
+  on('check',submit); on('hintb',()=>{ R.hint=true; renderPanel(); }); on('revealb',reveal); on('newp',newProblem); on('again',newProblem);
+  on('next',()=>{ if(S.round<ROUNDS-1) S.round++; else { S.level=(S.level+1)%LEVELS.length; S.round=0; } save(); newProblem(); });
+  Pn.querySelectorAll('.choices .btn').forEach(b=>b.onclick=()=>choose(b.dataset.o));
+  Pn.querySelectorAll('input').forEach(i=>i.onkeydown=e=>{ if(e.key==='Enter'){ e.preventDefault(); submit(); } });
+}
+
+window.addEventListener('resize',resize);
+function boot(data){
+  if(data&&data.progress) S=Object.assign(S,data);
+  else { try{ const s=JSON.parse(localStorage.getItem('twinrivers-course')); if(s&&s.progress) S=Object.assign(S,s); }catch(e){} }
+  if(!(S.level<LEVELS.length)) S.level=0;
+  try{ window.claude?.hot?.snapshot?.(()=>({level:S.level,round:S.round,progress:S.progress})); }catch(e){}
+  resize(); newProblem(); requestAnimationFrame(frame);
+}
+window.__test={G,compile,checkFormula,stepTarget:(P,st)=>{ const old=R.prob; R.prob=P; const r=stepTarget(st); R.prob=old; return r; },LEVELS};
+window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data ?? {});
+})();
+</script>
+</body>
+</html>

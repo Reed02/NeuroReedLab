@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>AI Tools | NeuroReedLab</title>
+  <meta name="description" content="Small tools I built with help from AI. Run them in your browser.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;1,9..40,300&family=DM+Serif+Display:ital@0;1&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/tools.css">
+</head>
+<body>
+  <div id="navbar"></div>
+
+  <header class="hero">
+    <div class="hero-badge">
+      <span class="hero-badge-dot"></span>
+      AI Tools
+    </div>
+    <h1>Tools I built <em>with AI</em></h1>
+    <p>I came up with these and built them with help from AI, mainly Claude and ChatGPT. Most of them run right in your browser. Pick one to see what it does and try it.</p>
+  </header>
+
+  <div class="divider"><hr /></div>
+
+  <!-- Cards injected by tools.js from data/tools.json -->
+  <div class="tools-list" id="tools-list"><p class="tool-note">Loading…</p></div>
+
+  <div id="footer"></div>
+
+  <script src="js/nav.js"></script>
+  <script src="js/projects.js"></script>
+  <script src="js/tools.js"></script>
+</body>
+</html>

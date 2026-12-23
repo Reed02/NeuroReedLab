@@ -464,6 +464,17 @@ body {
 .featured-card:hover .featured-arrow { opacity: 1; color: var(--accent); }
 
 /* ── RESPONSIVE ── */
+.nav-toggle { display: none; }
+@media (max-width: 900px) {
+  .nav-toggle { display: block; font: 500 14px 'DM Sans', sans-serif; color: var(--accent-dark); background: var(--accent-light); border: 0; border-radius: 99px; padding: 9px 18px; cursor: pointer; }
+  .nav-links { display: none; position: absolute; top: 60px; left: 0; right: 0; flex-direction: column; align-items: stretch; background: var(--bg); border-bottom: 1px solid var(--border); padding: 8px 12px 14px; box-shadow: 0 12px 24px rgba(0,0,0,0.08); }
+  .nav-open .nav-links { display: flex; }
+  .nav-links a { display: block; font-size: 15px; padding: 11px 14px; }
+  .navbar--transparent .nav-links a { color: var(--text-secondary); }
+  .navbar--transparent .nav-links a:hover { background: var(--bg-surface); color: var(--text-primary); }
+  .navbar--transparent .nav-links a.active { background: var(--accent-light); color: var(--accent-dark); }
+  .dropdown .dropdown-menu, .dropdown:hover .dropdown-menu { display: none; }
+}
 @media (max-width: 768px) {
   .hero--photo { background-attachment: scroll; height: 420px; }
   .hero--photo h1 { font-size: 38px; }
@@ -474,7 +485,6 @@ body {
 }
 @media (max-width: 640px) {
   .navbar { padding: 0 20px; }
-  .nav-links { display: none; }
   .hero { padding: 56px 24px 40px; }
   .hero h1 { font-size: 36px; }
   .projects-section, .testimonials-content, .form-content, .contact-content, .index-content { padding-left: 24px; padding-right: 24px; }
